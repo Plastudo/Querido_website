@@ -22,5 +22,10 @@ export function liveBudgetToProjectBudget(live: LiveBudget): Budget {
   return {
     sections,
     totalPrice: Math.round(live.totals.grand * 100) / 100,
+    breakdown: {
+      material: Math.round(live.totals.material * 100) / 100,
+      labor:    Math.round(live.totals.labor    * 100) / 100,
+      overhead: Math.round(live.totals.overhead * 100) / 100,
+    },
   };
 }

@@ -1,115 +1,146 @@
 /* ============================================================
-   tokens.css — Design System: Orçamentos de Obras
+   tokens.css — Design System: Querido
+   "Blueprint encontra lar" — planta de arquitetura com calor humano
    ============================================================ */
 
 :root {
-  /* --------------------------------------------------
-     FONTE
-  -------------------------------------------------- */
-  --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text",
-    "Helvetica Neue", sans-serif;
+  /* ── Tinta & papel ── */
+  --ink:         #1a1a18;
+  --ink-soft:    #2d2c28;
+  --paper:       #ffffff;
+  --paper-warm:  #faf7f2;
+  --paper-warm2: #f4efe6;
 
-  /* --------------------------------------------------
-     CORES — MARCA
-  -------------------------------------------------- */
-  --color-primary:        rgb(83, 74, 183);
-  --color-primary-bg:     rgba(83, 74, 183, 0.08);
-  --color-primary-hover:  rgb(70, 62, 160);
-  --color-primary-light:  rgb(241, 235, 244);
+  /* ── Areia / bege ── */
+  --sand:        #e6ddd0;
+  --sand-deep:   #d8cdbb;
+  --sand-line:   #cfc3b0;
 
-  /* --------------------------------------------------
-     CORES — TEXTO
-  -------------------------------------------------- */
-  --color-text-primary:   rgb(29, 29, 31);
-  --color-text-secondary: rgba(29, 29, 31, 0.60);
-  --color-text-tertiary:  rgba(29, 29, 31, 0.45);
-  --color-text-muted:     rgba(29, 29, 31, 0.55);
+  /* ── Barro — O ÚNICO ACENTO ── */
+  --clay:        #d97742;
+  --clay-deep:   #bd5f2f;
+  --clay-soft:   #eac3a8;
 
-  /* --------------------------------------------------
-     CORES — FUNDOS
-  -------------------------------------------------- */
-  --color-bg-page:    rgb(255, 255, 255);
-  --color-bg-card:    rgb(255, 255, 255);
-  --color-bg-surface: rgb(249, 248, 246);
+  /* ── Cinza quente ── */
+  --stone:       #8c8378;
+  --stone-soft:  #b3a89c;
+  --stone-pale:  #d9d2c8;
 
-  /* --------------------------------------------------
-     CORES — BORDAS
-  -------------------------------------------------- */
-  --color-border-card:   rgba(0, 0, 0, 0.10);
-  --color-border-subtle: rgba(29, 29, 31, 0.12);
-  --color-border-input:  rgba(0, 0, 0, 0.15);
-  --color-border-focus:  rgb(83, 74, 183);
+  /* ── Linhas técnicas (hairlines) ── */
+  --line:        rgba(26,26,24,0.12);
+  --line-2:      rgba(26,26,24,0.22);
+  --line-strong: rgba(26,26,24,0.42);
+  --line-light:  rgba(255,255,255,0.14);
 
-  /* --------------------------------------------------
-     CORES — CATEGORIAS DE OBRA
-     Cada categoria tem fundo (bg) + cor do ícone (icon)
-  -------------------------------------------------- */
-  --cat-cozinha-bg:        rgb(244, 239, 231);
-  --cat-cozinha-icon:      rgb(138, 106, 59);
+  /* ── Semânticos ── */
+  --bg:           var(--paper-warm);
+  --surface:      var(--paper);
+  --surface-sand: var(--sand);
+  --surface-dark: var(--ink);
+  --on-dark:      #ffffff;
+  --fg:           var(--ink);
+  --fg-soft:      var(--ink-soft);
+  --fg-muted:     var(--stone);
+  --accent:       var(--clay);
+  --accent-hover: var(--clay-deep);
+  --border:       var(--line-2);
+  --divider:      var(--line);
 
-  --cat-casabanho-bg:      rgb(234, 241, 244);
-  --cat-casabanho-icon:    rgb(63, 106, 130);
+  /* ── Tipografia ── */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body:    "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono:    "Space Mono", ui-monospace, monospace;
 
-  --cat-pintura-bg:        rgb(241, 235, 244);
-  --cat-pintura-icon:      rgb(83, 74, 183);
+  /* ── Escala tipográfica ── */
+  --display-1: 700 clamp(40px,5.6vw,70px)/0.98 var(--font-display);
+  --display-2: 600 clamp(32px,4.4vw,52px)/1.0  var(--font-display);
+  --h1:        600 clamp(30px,4vw,46px)/1.02   var(--font-display);
+  --h2:        600 28px/1.05 var(--font-display);
+  --h3:        600 22px/1.15 var(--font-display);
+  --body-lg:   400 19px/1.6  var(--font-body);
+  --body:      400 17px/1.6  var(--font-body);
+  --body-sm:   400 15px/1.55 var(--font-body);
+  --label:     400 12px/1.4  var(--font-mono);
+  --price:     700 13px/1.2  var(--font-mono);
 
-  --cat-pavimentos-bg:     rgb(242, 238, 230);
-  --cat-pavimentos-icon:   rgb(122, 90, 46);
+  /* ── Forma & elevação ── */
+  --radius:      3px;
+  --radius-lg:   8px;
+  --radius-pill: 100px;
+  --maxw:        1240px;
+  --gutter:      40px;
+  --section-y:   96px;
 
-  --cat-eletricidade-bg:   rgb(245, 240, 226);
-  --cat-eletricidade-icon: rgb(155, 122, 31);
+  --shadow-sm:   0 1px 2px rgba(26,26,24,.06), 0 2px 8px rgba(26,26,24,.05);
+  --shadow-md:   0 2px 6px rgba(26,26,24,.06), 0 14px 40px rgba(26,26,24,.09);
+  --shadow-lg:   0 8px 28px rgba(26,26,24,.10), 0 40px 80px rgba(26,26,24,.14);
+  --shadow-clay: 0 10px 24px rgba(189,95,47,.28);
 
-  --cat-canalizacao-bg:    rgb(232, 240, 238);
-  --cat-canalizacao-icon:  rgb(63, 111, 98);
+  /* ── Backward-compat aliases (componentes existentes) ── */
+  --font-family:          var(--font-body);
+  --color-primary:        var(--clay);
+  --color-primary-bg:     rgba(217,119,66,0.10);
+  --color-primary-hover:  var(--clay-deep);
+  --color-primary-light:  rgba(217,119,66,0.15);
+  --color-text-primary:   var(--ink);
+  --color-text-secondary: var(--stone);
+  --color-text-tertiary:  var(--stone-soft);
+  --color-text-muted:     var(--stone);
+  --color-bg-page:        var(--paper-warm);
+  --color-bg-card:        var(--paper);
+  --color-bg-surface:     var(--paper-warm2);
+  --color-border-card:    var(--line-2);
+  --color-border-subtle:  var(--line);
+  --color-border-input:   var(--line-2);
+  --color-border-focus:   var(--clay);
 
-  --cat-janelas-bg:        rgb(236, 239, 244);
-  --cat-janelas-icon:      rgb(79, 94, 120);
+  /* ── Categorias — tons neutros Querido ── */
+  --cat-cozinha-bg:        var(--sand);
+  --cat-cozinha-icon:      var(--ink);
+  --cat-casabanho-bg:      var(--sand);
+  --cat-casabanho-icon:    var(--ink);
+  --cat-pintura-bg:        var(--sand);
+  --cat-pintura-icon:      var(--ink);
+  --cat-pavimentos-bg:     var(--sand);
+  --cat-pavimentos-icon:   var(--ink);
+  --cat-eletricidade-bg:   var(--sand);
+  --cat-eletricidade-icon: var(--ink);
+  --cat-canalizacao-bg:    var(--sand);
+  --cat-canalizacao-icon:  var(--ink);
+  --cat-janelas-bg:        var(--sand);
+  --cat-janelas-icon:      var(--ink);
+  --cat-jardim-bg:         var(--sand);
+  --cat-jardim-icon:       var(--ink);
+  --cat-outros-bg:         var(--sand);
+  --cat-outros-icon:       var(--ink);
 
-  --cat-jardim-bg:         rgb(236, 241, 232);
-  --cat-jardim-icon:       rgb(90, 122, 69);
+  /* ── Tipografia (aliases legados) ── */
+  --text-hero-size:            clamp(40px,5.6vw,70px);
+  --text-hero-weight:          700;
+  --text-hero-tracking:        -0.035em;
+  --text-hero-height:          0.98;
+  --text-h1-size:              clamp(30px,4vw,46px);
+  --text-h1-weight:            600;
+  --text-h1-tracking:          -0.03em;
+  --text-h2-size:              28px;
+  --text-h2-weight:            600;
+  --text-h2-tracking:          -0.03em;
+  --text-card-title-size:      18px;
+  --text-card-title-weight:    600;
+  --text-card-title-tracking:  -0.02em;
+  --text-body-size:            17px;
+  --text-body-weight:          400;
+  --text-body-height:          1.6;
+  --text-body-sm-size:         15px;
+  --text-body-sm-weight:       400;
+  --text-label-size:           12px;
+  --text-label-height:         1.4;
+  --text-badge-size:           11px;
+  --text-badge-weight:         500;
+  --text-badge-tracking:       0.14em;
+  --text-footer-size:          12px;
 
-  --cat-outros-bg:         rgb(241, 236, 236);
-  --cat-outros-icon:       rgb(122, 90, 90);
-
-  /* --------------------------------------------------
-     TIPOGRAFIA — ESCALAS
-  -------------------------------------------------- */
-  --text-hero-size:       56px;
-  --text-hero-weight:     500;
-  --text-hero-tracking:   -1.6px;
-  --text-hero-height:     1.05;
-
-  --text-h1-size:         40px;
-  --text-h1-weight:       500;
-  --text-h1-tracking:     -1px;
-
-  --text-h2-size:         24px;
-  --text-h2-weight:       500;
-  --text-h2-tracking:     -0.5px;
-
-  --text-card-title-size: 17px;
-  --text-card-title-weight: 500;
-  --text-card-title-tracking: -0.2px;
-
-  --text-body-size:       19px;
-  --text-body-weight:     400;
-  --text-body-height:     1.45;
-
-  --text-body-sm-size:    16px;
-  --text-body-sm-weight:  400;
-
-  --text-label-size:      13.5px;
-  --text-label-height:    1.4;
-
-  --text-badge-size:      12.5px;
-  --text-badge-weight:    500;
-  --text-badge-tracking:  0.2px;
-
-  --text-footer-size:     13px;
-
-  /* --------------------------------------------------
-     ESPAÇAMENTO
-  -------------------------------------------------- */
+  /* ── Espaçamento ── */
   --space-1:  4px;
   --space-2:  8px;
   --space-3:  12px;
@@ -122,41 +153,31 @@
   --space-16: 64px;
   --space-22: 88px;
 
-  /* --------------------------------------------------
-     LAYOUT
-  -------------------------------------------------- */
-  --layout-max-width:   1040px;
-  --layout-padding-x:   120px;
+  /* ── Layout ── */
+  --layout-max-width:    var(--maxw);
+  --layout-padding-x:    80px;
   --layout-padding-x-sm: 24px;
-  --section-padding-y:  88px;
+  --section-padding-y:   var(--section-y);
+  --card-gap:            10px;
+  --card-min-height:     200px;
+  --card-padding:        22px;
+  --icon-container-size:   44px;
+  --icon-container-radius: var(--radius);
+  --icon-size:             24px;
+  --icon-stroke:           1px;
 
-  /* Cards de categoria */
-  --card-gap:        16px;
-  --card-min-height: 168px;
-  --card-padding:    28px;
+  /* ── Raios (aliases legados) ── */
+  --radius-card:     var(--radius);
+  --radius-icon:     var(--radius);
+  --radius-button:   var(--radius);
+  --radius-input:    var(--radius);
+  --radius-badge:    999px;
+  --radius-badge-sm: var(--radius);
+  --radius-progress: var(--radius);
 
-  /* Ícone */
-  --icon-container-size:   48px;
-  --icon-container-radius: 12px;
-  --icon-size:             28px;
-  --icon-stroke:           1.4px;
-
-  /* --------------------------------------------------
-     RAIOS DE BORDA
-  -------------------------------------------------- */
-  --radius-card:      16px;
-  --radius-icon:      12px;
-  --radius-button:    12px;
-  --radius-input:     10px;
-  --radius-badge:     999px;
-  --radius-badge-sm:  3px;
-  --radius-progress:  2px;
-
-  /* --------------------------------------------------
-     ANIMAÇÕES
-  -------------------------------------------------- */
-  --transition-fast:   0.10s ease;
-  --transition-base:   0.15s ease;
-  --transition-card:   0.20s ease;
-  --transition-slow:   0.30s ease;
+  /* ── Animações ── */
+  --transition-fast: 0.10s ease;
+  --transition-base: 0.15s ease;
+  --transition-card: 0.18s ease;
+  --transition-slow: 0.25s ease;
 }

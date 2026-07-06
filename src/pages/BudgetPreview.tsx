@@ -26,7 +26,7 @@ export default function BudgetPreview() {
     return null;
   }
 
-  const { sections, title, region, multiplier, materialTotal, laborTotal, grandTotal } = data;
+  const { sections, title, multiplier, materialTotal, laborTotal, overheadTotal = 0, grandTotal } = data;
 
   const now = new Date();
   const dateLabel = now.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' });
@@ -41,14 +41,14 @@ export default function BudgetPreview() {
   );
 
   const C = {
-    primary:   'rgb(83, 74, 183)',
-    text:      'rgb(29, 29, 31)',
-    textSec:   'rgba(29,29,31,0.55)',
-    textTert:  'rgba(29,29,31,0.40)',
-    surface:   'rgb(249, 248, 246)',
-    border:    'rgba(29,29,31,0.09)',
-    borderMid: 'rgba(29,29,31,0.12)',
-    material:  'rgb(138, 106, 59)',
+    primary:   'var(--clay)',
+    text:      'var(--ink)',
+    textSec:   'var(--stone)',
+    textTert:  'var(--stone-soft)',
+    surface:   'var(--paper-warm)',
+    border:    'var(--line)',
+    borderMid: 'var(--line-2)',
+    material:  'var(--clay-deep)',
   };
 
   return (
@@ -150,24 +150,13 @@ export default function BudgetPreview() {
             padding: '14px 48px',
             borderBottom: `1px solid ${C.border}`,
             background: C.surface,
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr',
-            gap: 24,
           }}>
-            {[
-              { label: 'Localização', value: `${region}, Portugal` },
-              { label: 'Data', value: dateLabel },
-              { label: 'Tabela de preços', value: 'Médios de mercado 2024/2025' },
-            ].map(({ label, value }) => (
-              <div key={label}>
-                <div style={{ fontSize: 9.5, fontWeight: 600, color: C.textTert, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 4 }}>
-                  {label}
-                </div>
-                <div style={{ fontSize: 12.5, color: C.text, fontWeight: 500 }}>
-                  {value}
-                </div>
-              </div>
-            ))}
+            <div style={{ fontSize: 9.5, fontWeight: 600, color: C.textTert, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 4 }}>
+              Data
+            </div>
+            <div style={{ fontSize: 12.5, color: C.text, fontWeight: 500 }}>
+              {dateLabel}
+            </div>
           </div>
 
           {/* ── Sections ────────────────────────────────────────────────────── */}
@@ -175,17 +164,11 @@ export default function BudgetPreview() {
             {filledSections.map(section => {
               const filledItems = section.items.filter(i => i.name.trim() || i.quantity > 0);
               const sectionTotal = filledItems.reduce((sum, i) => sum + i.totalPrice * multiplier, 0);
-              const itemCount = filledItems.length;
 
               return (
                 <div key={section.title}>
-                  {/* Section label + badge */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    marginBottom: 10,
-                  }}>
+                  {/* Section label */}
+                  <div style={{ marginBottom: 10 }}>
                     <span style={{
                       fontSize: 11, fontWeight: 700,
                       color: C.text,
@@ -193,15 +176,6 @@ export default function BudgetPreview() {
                       letterSpacing: '0.07em',
                     }}>
                       {section.title}
-                    </span>
-                    <span style={{
-                      fontSize: 10.5, fontWeight: 500,
-                      color: C.textTert,
-                      background: 'rgba(29,29,31,0.06)',
-                      padding: '2px 9px',
-                      borderRadius: 99,
-                    }}>
-                      {itemCount} {itemCount === 1 ? 'item' : 'itens'}
                     </span>
                   </div>
 
@@ -319,6 +293,19 @@ export default function BudgetPreview() {
               </div>
               <span style={{ fontSize: 13, fontWeight: 600, color: C.primary }}>{fmt(laborTotal)}</span>
             </div>
+            {overheadTotal > 0 && (
+              <div style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                padding: '13px 18px',
+                borderBottom: `1px solid ${C.border}`,
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                  <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: C.textSec, flexShrink: 0 }} />
+                  <span style={{ fontSize: 13, color: C.textSec }}>Custos indiretos</span>
+                </div>
+                <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{fmt(overheadTotal)}</span>
+              </div>
+            )}
             <div style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               padding: '16px 18px',

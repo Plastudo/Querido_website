@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDivisions, type Division } from '../hooks/useDivisions';
-import { ICON_PATHS } from '../config/divisionIcons';
 import type { Region, Project } from '../types';
 
 const REGIONS: { value: Region; label: string }[] = [
@@ -12,6 +11,137 @@ const REGIONS: { value: Region; label: string }[] = [
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
+
+/* ── Plantas técnicas (vista de cima) por tipo de divisão ── */
+const FLOOR_PLANS: Record<string, React.ReactNode> = {
+  cozinha: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 9 H38"/>
+    <rect x="5" y="2.5" width="11" height="5.5"/>
+    <circle cx="8" cy="4.4" r="0.8"/><circle cx="13" cy="4.4" r="0.8"/>
+    <circle cx="8" cy="6.4" r="0.8"/><circle cx="13" cy="6.4" r="0.8"/>
+    <rect x="22" y="2.5" width="11" height="5.5" rx="1"/>
+    <circle cx="27.5" cy="5.2" r="1.3"/>
+    <path d="M9 9 V25"/>
+    <rect x="2.5" y="11" width="6.5" height="8"/>
+    <rect x="22" y="23" width="21" height="12" rx="1"/>
+    <path d="M44 43 V33"/><path d="M44 33 A10 10 0 0 1 54 43"/>
+  </>,
+  casabanho: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="3" y="3" width="20" height="9" rx="2.5"/>
+    <circle cx="6.5" cy="7.5" r="0.9"/>
+    <rect x="39" y="3" width="14" height="7" rx="1"/>
+    <path d="M42.5 3.5 a4 3 0 0 0 7 0"/>
+    <rect x="5" y="25" width="7.5" height="3.4"/>
+    <ellipse cx="8.7" cy="34" rx="4" ry="5"/>
+    <path d="M51 41 V31"/><path d="M51 31 A10 10 0 0 0 41 41"/>
+  </>,
+  sala: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="4" y="29" width="27" height="10" rx="1.5"/>
+    <path d="M4 33 H31 M13 29 V33 M22 29 V33"/>
+    <rect x="9" y="17" width="16" height="8" rx="1"/>
+    <rect x="4" y="3" width="9" height="9" rx="1.5"/>
+    <path d="M4 8 H13"/>
+    <rect x="46" y="5" width="7" height="16" rx="1"/>
+    <path d="M44 42 V32"/><path d="M44 32 A10 10 0 0 1 54 42"/>
+  </>,
+  quarto: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="13" y="9" width="30" height="27" rx="1.5"/>
+    <path d="M13 18 H43"/>
+    <rect x="16" y="11" width="11" height="5.5" rx="1"/>
+    <rect x="29" y="11" width="11" height="5.5" rx="1"/>
+    <rect x="3" y="9" width="8" height="7"/>
+    <rect x="45" y="9" width="8" height="7"/>
+    <path d="M44 43 V33"/><path d="M44 33 A10 10 0 0 1 54 43"/>
+  </>,
+  corredor: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 14 H40 M1 30 H40"/>
+    <path d="M12 14 V6"/><path d="M12 6 A8 8 0 0 1 20 14"/>
+    <path d="M30 30 V38"/><path d="M30 38 A8 8 0 0 0 22 30"/>
+    <rect x="44" y="5" width="8" height="13" rx="1"/>
+    <path d="M52 40 V30"/><path d="M52 30 A10 10 0 0 0 42 40"/>
+  </>,
+  jardim: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 8 H55"/>
+    <path d="M7 1 V8 M13 1 V8 M19 1 V8 M25 1 V8 M31 1 V8 M37 1 V8 M43 1 V8 M49 1 V8"/>
+    <circle cx="16" cy="25" r="6.5"/>
+    <rect x="9.5" y="23" width="4" height="4" rx="1"/>
+    <rect x="18.5" y="23" width="4" height="4" rx="1"/>
+    <path d="M40 31 h8 l-1.2 8 h-5.6 z"/>
+    <path d="M22 43 V37 H38 V43"/>
+  </>,
+  outros: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M20 1 V43 M1 23 H20 M37 1 V43 M37 24 H55"/>
+    <rect x="4" y="4" width="12" height="8" rx="1"/>
+    <path d="M4 8 H16"/>
+    <rect x="25" y="29" width="9" height="6" rx="1"/>
+    <circle cx="46" cy="9" r="3"/>
+    <rect x="42" y="30" width="9" height="6" rx="1.5"/>
+    <path d="M20 9 A6 6 0 0 0 14 15"/>
+    <path d="M37 15 A6 6 0 0 1 31 21"/>
+  </>,
+  pavimentos: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 15 H55 M1 29 H55"/>
+    <path d="M14 1 V15 M28 1 V15 M42 1 V15"/>
+    <path d="M7 15 V29 M21 15 V29 M35 15 V29 M49 15 V29"/>
+    <path d="M14 29 V43 M28 29 V43 M42 29 V43"/>
+  </>,
+  pintura: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="8" y="8" width="38" height="28"/>
+    <path d="M8 8 L1 1 M46 8 L55 1 M8 36 L1 43 M46 36 L55 43"/>
+    <path d="M24 8 V36 M8 22 H46"/>
+    <circle cx="38" cy="15" r="3"/>
+  </>,
+  eletricidade: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <circle cx="28" cy="22" r="12"/>
+    <path d="M28 10 V4 M28 34 V40 M16 22 H10 M40 22 H46"/>
+    <path d="M19.5 13.5 L15 9 M36.5 30.5 L41 37 M19.5 30.5 L15 37 M36.5 13.5 L41 9"/>
+    <circle cx="28" cy="22" r="4"/>
+  </>,
+  canalizacao: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M10 8 H46"/>
+    <path d="M10 8 V36 M46 8 V36"/>
+    <path d="M10 36 H46"/>
+    <circle cx="22" cy="22" r="4"/>
+    <circle cx="34" cy="22" r="4"/>
+    <path d="M22 18 V8 M34 18 V8 M22 26 V36 M34 26 V36"/>
+    <path d="M26 22 H30"/>
+  </>,
+  janelas: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="8" y="8" width="38" height="28"/>
+    <path d="M8 8 H46 V36 H8 Z"/>
+    <path d="M8 22 H46 M27 8 V36"/>
+    <path d="M27 8 V1 M8 22 H1 M46 22 H55 M27 36 V43"/>
+  </>,
+  escritorio: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="8" y="14" width="38" height="20" rx="1"/>
+    <rect x="20" y="8" width="14" height="6" rx="1"/>
+    <path d="M8 30 H46"/>
+    <rect x="14" y="35" width="26" height="4" rx="1"/>
+    <circle cx="15" cy="19" r="1.5"/>
+    <circle cx="15" cy="24" r="1.5"/>
+  </>,
+  garagem: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 20 H55"/>
+    <path d="M8 1 V20 M16 1 V20 M24 1 V20 M32 1 V20 M40 1 V20 M48 1 V20"/>
+    <ellipse cx="17" cy="32" rx="7" ry="4"/>
+    <ellipse cx="37" cy="32" rx="7" ry="4"/>
+    <rect x="10" y="28" width="34" height="8" rx="1"/>
+  </>,
+};
 
 export default function Home() {
   const location = useLocation();
@@ -34,157 +164,348 @@ export default function Home() {
 
   return (
     <main style={hasProject ? { paddingBottom: 80 } : undefined}>
-      {/* Hero */}
-      <div className="screen-hero" style={{ textAlign: 'center' }}>
-        <span className="badge-start">
-          <span className="badge-start__dot" />
-          {hasProject
-            ? `Obra em curso · ${project!.divisions.length} ${project!.divisions.length === 1 ? 'divisão' : 'divisões'}`
-            : 'Orçamentos gratuitos'
-          }
-        </span>
 
-        <h1 className="hero-title" style={{ margin: '0 auto var(--space-6)' }}>
-          {hasProject ? (
-            <>Adicionar outra divisão</>
-          ) : (
-            <>O que está a planear<br />renovar?</>
+      {/* ── HERO ── */}
+      <section className="home-hero">
+        <div className="home-hero__in wrap">
+          <span className="home-hero__kicker q-label">
+            <span className="q-plus" style={{ width: 9, height: 9 }} />
+            {hasProject
+              ? `Obra em curso · ${project!.divisions.length} ${project!.divisions.length === 1 ? 'divisão' : 'divisões'}`
+              : 'Orçamentos de remodelação · em tempo real'
+            }
+          </span>
+
+          <h1 className="home-hero__h1">
+            {hasProject ? (
+              <>Adicione outra <em>divisão.</em></>
+            ) : (
+              <>A sua remodelação<em>,</em><br />orçamen<img src="/t-logo.webp" className="hero-t-img" alt="t" />ada ao milímetro<em>.</em></>
+
+            )}
+          </h1>
+
+          <p className="home-hero__sub">
+            {hasProject
+              ? 'Escolha a próxima divisão para incluir no orçamento da sua obra.'
+              : 'Escolha as divisões, responda a algumas perguntas e veja o orçamento calcular-se em tempo real — com os preços atuais de materiais e mão de obra.'
+            }
+          </p>
+
+          {!hasProject && (
+            <div className="home-hero__actions">
+              <button
+                className="q-btn q-btn--lg"
+                onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Cria o teu orçamento <span className="q-btn__arrow">→</span>
+              </button>
+              <button
+                className="q-btn q-btn--ghost q-btn--lg"
+                onClick={() => document.getElementById('como')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Como funciona
+              </button>
+            </div>
           )}
-        </h1>
 
-        <p className="hero-body" style={{ margin: '0 auto var(--space-8)' }}>
-          {hasProject
-            ? 'Escolha a próxima divisão para incluir no orçamento da sua obra.'
-            : 'Comece por uma divisão — pode juntar cozinha, casas de banho e mais na mesma obra.'
-          }
-        </p>
+          {!hasProject && (
+            <div className="home-hero__meta">
+              <div>
+                <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Divisões</span>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                  <b className="home-hero__meta-val">
+                    {isLoading ? '—' : divisions.filter(d => !!d.prefix).length}
+                  </b>
+                  {!isLoading && divisions.some(d => !d.prefix) && (
+                    <span className="home-hero__soon"><em>+</em> em breve</span>
+                  )}
+                </div>
+              </div>
+              <div>
+                <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Cálculo</span>
+                <b className="home-hero__meta-val">Instantâneo</b>
+              </div>
+              <div>
+                <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Preços</span>
+                <b className="home-hero__meta-val">Atualizados</b>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
-        {/* Region selector — apenas quando não há obra iniciada */}
-        {!hasProject && (
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 'var(--space-3)',
-            marginBottom: 'var(--space-10)',
-          }}>
-            <span style={{ fontSize: 'var(--text-label-size)', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
-              Região:
-            </span>
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              {REGIONS.map(r => (
-                <button
-                  key={r.value}
-                  onClick={() => setRegion(r.value)}
-                  className={`btn btn--sm ${region === r.value ? 'btn-primary' : 'btn-secondary'}`}
-                >
-                  {r.label}
-                </button>
+      {/* ── COMO FUNCIONA (apenas sem projeto) ── */}
+      {!hasProject && (
+        <section className="home-sec" id="como">
+          <div className="wrap">
+            <div className="home-sec__head">
+              <div>
+                <span className="home-sec__num">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11 1.5 l3.5 3.5 -8.5 8.5 -4.5 1 1 -4.5 z"/><path d="M9.8 2.7 l3.5 3.5"/>
+                  </svg>
+                  01 / O PROCESSO
+                </span>
+                <h2 className="home-sec__h2">Três passos entre a ideia e o orçamento.</h2>
+              </div>
+              <span className="q-annot">tempo médio · 4 min</span>
+            </div>
+
+            <div className="home-steps">
+              <div className="home-step">
+                <span className="home-step__bar" />
+                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7 5 V27 H29 Z"/><path d="M11 27 v-3 M15 27 v-3 M19 27 v-3 M23 27 v-3"/>
+                </svg>
+                <span className="home-step__n">PASSO 01</span>
+                <h3>Escolha as divisões</h3>
+                <p>Cozinha, casa de banho, sala, quarto… Selecione tudo o que quer remodelar. Pode somar quantas divisões precisar.</p>
+              </div>
+              <div className="home-step">
+                <span className="home-step__bar" />
+                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 4 l7 7 -15 15 -8 2 2 -8 z"/><path d="M19 6 l7 7"/>
+                </svg>
+                <span className="home-step__n">PASSO 02</span>
+                <h3>Responda ao questionário</h3>
+                <p>Materiais, acabamentos e dimensões. Perguntas claras e visuais, divisão a divisão — sem jargão técnico.</p>
+              </div>
+              <div className="home-step">
+                <span className="home-step__bar" />
+                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="13" width="28" height="6" rx="1.5"/><rect x="13" y="14.3" width="6" height="3.4" rx="1.7"/>
+                  <path d="M14.6 14.3 v3.4 M17.4 14.3 v3.4"/>
+                </svg>
+                <span className="home-step__n">PASSO 03</span>
+                <h3>Veja o orçamento ao vivo</h3>
+                <p>Cada resposta atualiza o valor na hora. Guarde, reveja e compare os cenários na sua área de cliente.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── DIVISÕES ── */}
+      <section className="home-sec" id="divisoes" style={{ paddingTop: 48 }}>
+        <div className="wrap">
+          {!hasProject && (
+            <div className="home-sec__head">
+              <div>
+                <span className="home-sec__num">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2.5 2 V14 H14.5 Z"/><path d="M5.5 14 v-2 M8.5 14 v-2 M11.5 14 v-2"/>
+                  </svg>
+                  02 / DIVISÕES
+                </span>
+                <h2 className="home-sec__h2">O que está a planear renovar?</h2>
+                <p className="home-sec__sub">Comece por uma divisão — depois pode juntar cozinha, casa de banho e mais divisões na mesma obra.</p>
+              </div>
+              <span className="q-annot">clique para começar</span>
+            </div>
+          )}
+
+          <div id="rooms-grid" className="home-rooms">
+            {isLoading
+              ? [...Array(8)].map((_, i) => (
+                  <div key={i} className="home-room" style={{ opacity: 0.3, pointerEvents: 'none', minHeight: 210 }} />
+                ))
+              : divisions.map(div => {
+                  const isAvailable = !!div.prefix;
+                  const plan = FLOOR_PLANS[div.icon_type];
+                  return (
+                    <div
+                      key={div.id}
+                      role={isAvailable ? 'button' : undefined}
+                      tabIndex={isAvailable ? 0 : undefined}
+                      onClick={() => isAvailable && handleCategoryClick(div)}
+                      onKeyDown={e => { if (isAvailable && (e.key === 'Enter' || e.key === ' ')) handleCategoryClick(div); }}
+                      className="home-room"
+                      style={!isAvailable ? { cursor: 'default' } : undefined}
+                    >
+                      <svg className="home-room__tag" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="var(--clay)" strokeWidth="1.5" strokeLinecap="round">
+                        <line x1="6" y1="0" x2="6" y2="12"/>
+                        <line x1="0" y1="6" x2="12" y2="6"/>
+                      </svg>
+                      {plan ? (
+                        <svg
+                          className="home-room__plan"
+                          viewBox="0 0 56 44"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          {plan}
+                        </svg>
+                      ) : (
+                        <svg
+                          className="home-room__plan"
+                          viewBox="0 0 56 44"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect x="1" y="1" width="54" height="42"/>
+                          <path d="M28 22 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0"/>
+                        </svg>
+                      )}
+                      <div className="home-room__name">
+                        {div.label}
+                        {!isAvailable && (
+                          <span style={{ marginLeft: 8, fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', color: 'var(--stone)', textTransform: 'uppercase' }}>
+                            em breve
+                          </span>
+                        )}
+                      </div>
+                      <div className="home-room__price">{div.subtitle}</div>
+                    </div>
+                  );
+                })
+            }
+          </div>
+        </div>
+      </section>
+
+      {/* ── PORQUÊ QUERIDO (apenas sem projeto) ── */}
+      {!hasProject && (
+        <section className="home-why" id="porque">
+          <div className="wrap home-sec" style={{ paddingBottom: 96 }}>
+            <div className="home-sec__head">
+              <div>
+                <span className="home-sec__num" style={{ color: 'var(--stone-soft)' }}>
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="1" y="6" width="14" height="4" rx="1"/><rect x="6" y="6.8" width="4" height="2.4" rx="1.2"/>
+                  </svg>
+                  03 / PORQUÊ QUERIDO
+                </span>
+                <h2 className="home-sec__h2" style={{ color: '#fff' }}>Números honestos, antes da primeira parede.</h2>
+              </div>
+            </div>
+            <div className="home-feats">
+              {[
+                { n: '// 01', t: 'Preços sempre atuais', p: 'Ligado a uma base de dados de preços de materiais e mão de obra, atualizada continuamente. O que vê reflete o mercado de hoje.' },
+                { n: '// 02', t: 'Cálculo em tempo real', p: 'O valor muda à medida que decide. Sem formulários para enviar, sem esperar dias por um técnico.' },
+                { n: '// 03', t: 'A sua área de cliente', p: 'Guarde vários cenários lado a lado, reveja e reabra os orçamentos quando quiser. A sua remodelação, organizada.' },
+                { n: '// 04', t: 'Sem surpresas', p: 'Mostramos o intervalo provável — o mínimo e o máximo realistas. Não um número de fachada que muda na obra.' },
+              ].map(f => (
+                <div key={f.n} className="home-feat">
+                  <span className="q-label" style={{ color: 'var(--clay)', display: 'block', marginBottom: 14 }}>{f.n}</span>
+                  <h3 style={{ color: '#fff', fontSize: 22, letterSpacing: '-0.02em' }}>{f.t}</h3>
+                  <p style={{ color: 'var(--stone-soft)', marginTop: 11, fontSize: 16 }}>{f.p}</p>
+                </div>
               ))}
             </div>
           </div>
-        )}
-      </div>
+        </section>
+      )}
 
-      {/* Grelha de categorias */}
-      <div className="categories-grid">
-        {isLoading
-          ? [...Array(10)].map((_, i) => (
-              <div key={i} className="category-card" style={{ opacity: 0.4, pointerEvents: 'none' }} />
-            ))
-          : divisions.map(div => {
-              const isAvailable = !!div.prefix;
-              return (
-                <div
-                  key={div.id}
-                  role={isAvailable ? 'button' : undefined}
-                  tabIndex={isAvailable ? 0 : undefined}
-                  onClick={() => isAvailable && handleCategoryClick(div)}
-                  onKeyDown={e => { if (isAvailable && (e.key === 'Enter' || e.key === ' ')) handleCategoryClick(div); }}
-                  className={`category-card category-card--${div.icon_type}`}
-                  style={!isAvailable ? { opacity: 0.5, cursor: 'default' } : undefined}
-                >
-                  <div className="category-card__icon" style={{ background: div.bg_color }}>
-                    <svg
-                      width="var(--icon-size)" height="var(--icon-size)"
-                      viewBox="0 0 24 24" fill="none"
-                      stroke={div.icon_color}
-                      strokeWidth="var(--icon-stroke)"
-                      strokeLinecap="round" strokeLinejoin="round"
-                    >
-                      {ICON_PATHS[div.icon_type] ?? ICON_PATHS['outros']}
-                    </svg>
-                  </div>
-                  <div className="category-card__label">
-                    <p className="category-card__title">
-                      {div.label}
-                      {!isAvailable && (
-                        <span style={{
-                          marginLeft: 8, fontSize: 10, fontWeight: 500,
-                          color: 'var(--color-text-tertiary)',
-                          background: 'var(--color-bg-surface)',
-                          padding: '2px 6px', borderRadius: 'var(--radius-badge)',
-                        }}>
-                          em breve
-                        </span>
-                      )}
-                    </p>
-                    <p className="category-card__subtitle">{div.subtitle}</p>
-                  </div>
-                </div>
-              );
-            })
-        }
-      </div>
+      {/* ── CTA (apenas sem projeto) ── */}
+      {!hasProject && (
+        <section className="home-cta-sec">
+          <div className="wrap">
+            <div className="home-cta-box">
+              <span className="q-tick" style={{ top: -7, left: -7 }} />
+              <span className="q-tick" style={{ bottom: -7, right: -7 }} />
+              <div>
+                <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>Comece grátis · sem cartão</span>
+                <h2 style={{ fontSize: 'clamp(28px,3.6vw,46px)', letterSpacing: '-0.03em', maxWidth: '18ch' }}>
+                  Pronto para orçamentar a sua casa?
+                </h2>
+                <p style={{ color: 'var(--stone)', marginTop: 14, fontSize: 17 }}>
+                  Crie o primeiro orçamento em minutos. Guarde, ajuste e compare quando quiser.
+                </p>
+              </div>
+              <button
+                className="q-btn q-btn--lg"
+                onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Criar orçamento grátis <span className="q-btn__arrow">→</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
-      <p className="footer-legal">
-        Estimativas baseadas em preços médios de mercado 2024/2025 · Portugal Continental
-      </p>
+      {/* ── FOOTER ── */}
+      <footer className="home-foot">
+        <div className="wrap">
+          <div className="home-foot__grid">
+            <div>
+              <div className="home-brand" style={{ marginBottom: 16 }}>
+                <span className="home-brand__mark" />
+                <span className="home-brand__name">Querido<sup>®</sup></span>
+              </div>
+              <p style={{ color: 'var(--stone-soft)', fontSize: 15, maxWidth: '30ch' }}>
+                Orçamentos de remodelação ao milímetro. Decida com números, não com surpresas.
+              </p>
+            </div>
+            <div>
+              <h4 className="home-foot__h4">Produto</h4>
+              <a href="#como" className="home-foot__link">Como funciona</a>
+              <a href="#divisoes" className="home-foot__link">Divisões</a>
+              <a href="#porque" className="home-foot__link">Porquê Querido</a>
+            </div>
+            <div>
+              <h4 className="home-foot__h4">Empresa</h4>
+              <a href="/sobre" className="home-foot__link">Sobre</a>
+              <a href="/contacto" className="home-foot__link">Contacto</a>
+            </div>
+            <div>
+              <h4 className="home-foot__h4">Legal</h4>
+              <a href="/termos" className="home-foot__link">Termos</a>
+              <a href="/privacidade" className="home-foot__link">Privacidade</a>
+            </div>
+          </div>
+          <div className="home-foot__bot">
+            <span>© 2026 QUERIDO · LISBOA, PT</span>
+            <span>38.7223° N · 9.1393° W</span>
+          </div>
+        </div>
+      </footer>
 
-      {/* Friso fixo em baixo — resumo da obra em curso */}
+      {/* ── Friso fixo — obra em curso ── */}
       {hasProject && (
         <div style={{
           position: 'fixed', bottom: 0, left: 0, right: 0,
-          background: 'var(--color-bg-card)',
-          borderTop: '1px solid var(--color-border-card)',
-          boxShadow: '0 -4px 24px rgba(0,0,0,0.07)',
+          background: 'var(--paper)',
+          borderTop: '1px solid var(--line-2)',
+          boxShadow: '0 -4px 24px rgba(26,26,24,0.08)',
           zIndex: 50,
           display: 'flex', alignItems: 'center',
-          padding: '0 32px',
+          padding: '0 40px',
           height: 72,
           gap: 16,
         }}>
-          <span style={{
-            fontSize: 11, fontWeight: 600, color: 'var(--color-text-tertiary)',
-            textTransform: 'uppercase', letterSpacing: '0.07em',
-            whiteSpace: 'nowrap', flexShrink: 0,
-          }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 400, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.12em', whiteSpace: 'nowrap', flexShrink: 0 }}>
             Obra em curso
           </span>
-          <div style={{ width: 1, height: 32, background: 'var(--color-border-subtle)', flexShrink: 0 }} />
+          <div style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden', flex: 1 }}>
             {project!.divisions.map((d, i) => (
               <div key={i} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '5px 12px',
-                background: 'var(--color-primary-bg)',
-                borderRadius: 'var(--radius-badge)',
+                background: 'rgba(217,119,66,0.08)',
+                border: '1px solid rgba(217,119,66,0.22)',
+                borderRadius: 'var(--radius)',
                 whiteSpace: 'nowrap', flexShrink: 0,
               }}>
-                <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--color-primary)', display: 'inline-block' }} />
-                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-primary)' }}>{d.label}</span>
-                <span style={{ fontSize: 12, color: 'var(--color-primary)', opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--clay)', display: 'inline-block' }} />
+                <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: 'var(--clay)' }}>{d.label}</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--clay)', opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
                   {fmt(d.budget.totalPrice)}
                 </span>
               </div>
             ))}
           </div>
-          <div style={{ width: 1, height: 32, background: 'var(--color-border-subtle)', flexShrink: 0 }} />
+          <div style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
           <div style={{ flexShrink: 0, textAlign: 'right' }}>
-            <div style={{
-              fontSize: 10, fontWeight: 600, color: 'var(--color-text-tertiary)',
-              textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 1,
-            }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>
               Total parcial
             </div>
-            <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--color-text-primary)', letterSpacing: -0.3 }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.02em' }}>
               {fmt(projectTotal)}
             </div>
           </div>

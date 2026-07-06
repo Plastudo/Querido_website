@@ -86,6 +86,7 @@ export interface BudgetSection {
 export interface Budget {
   sections: BudgetSection[];
   totalPrice: number;
+  breakdown?: { material: number; labor: number; overhead: number };
 }
 
 // ─── Multi-division project ───────────────────────────────────────────────────

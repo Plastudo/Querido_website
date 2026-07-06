@@ -47,7 +47,7 @@ const labelCss: React.CSSProperties = {
 function blank(): AdminQuestion {
   return {
     index: '', text: '', type: 'choice', required: true,
-    help_text: '', order_index: 1, parent_index: '', next_question_index: '', options: [],
+    help_text: '', tip: '', order_index: 1, parent_index: '', next_question_index: '', options: [],
   };
 }
 
@@ -329,6 +329,22 @@ function QuestionPanel({
             <input style={inputCss} value={editQ.help_text}
               onChange={e => onQuestionChange({ help_text: e.target.value })}
               placeholder="Instrução adicional (opcional)" />
+          </div>
+
+          {/* Tip */}
+          <div style={{ marginTop: 12 }}>
+            <label style={labelCss}>
+              Nota / Dica{' '}
+              <span style={{ fontWeight: 400, color: C.textTert, textTransform: 'none', letterSpacing: 0 }}>
+                — aparece no questionário como nota de rodapé
+              </span>
+            </label>
+            <textarea
+              style={{ ...inputCss, minHeight: 68, resize: 'vertical' }}
+              value={editQ.tip}
+              onChange={e => onQuestionChange({ tip: e.target.value })}
+              placeholder="Dica ou contexto extra para o utilizador (opcional). Deixar vazio para não mostrar."
+            />
           </div>
         </section>
 

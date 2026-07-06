@@ -7,6 +7,7 @@ export interface DBQuestion {
   type: 'boolean' | 'numeric' | 'choice' | 'text';
   required: boolean;
   help_text: string | null;
+  tip: string | null;
   order_index: number;
   parent_index: string | null;
   next_question_index: string | null;

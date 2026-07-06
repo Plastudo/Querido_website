@@ -1,13 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSupabaseQuestionnaire } from '../hooks/useSupabaseQuestionnaire';
 import QuestionRenderer from '../components/Questionnaire/QuestionRenderer';
 import LiveBudgetPanel from '../components/Questionnaire/LiveBudgetPanel';
-import ConsolidatedBudgetView from '../components/Budget/ConsolidatedBudgetView';
 import ProgressBar from '../components/ProgressBar';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import type { Region, Project } from '../types';
-
-// ── Page ──────────────────────────────────────────────────────────────────────
 
 interface Props {
   questionPrefix?: string;
@@ -27,6 +25,10 @@ export default function SupabaseQuestionnaire({
   const categoryLabel = locationState?.categoryLabel ?? labelProp;
   const region = (searchParams.get('region') as Region) ?? 'Norte';
 
+  // Must be before any conditional returns — Rules of Hooks.
+  // Persists across HMR resets (unlike a module-level variable).
+  const maxCardHeightRef = useRef<number | null>(null);
+
   const {
     currentQuestion,
     answers,
@@ -42,36 +44,13 @@ export default function SupabaseQuestionnaire({
     goBack,
   } = useSupabaseQuestionnaire(questionPrefix);
 
-  // ── Loading ─────────────────────────────────────────────────────────────────
-  if (isLoading) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1 }}>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: 15 }}>
-          A carregar questionário…
-        </p>
-      </div>
-    );
-  }
+  // Once the questionnaire is complete, hand off to the dedicated /orcamento/obra
+  // route instead of rendering the dashboard inline. That route rebuilds the
+  // consolidated view from navigation state, so it survives the PDF preview's
+  // back button — staying on this page's URL would lose all answers on remount.
+  useEffect(() => {
+    if (!isComplete) return;
 
-  // ── Error ───────────────────────────────────────────────────────────────────
-  if (error) {
-    return (
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flex: 1, flexDirection: 'column', gap: 'var(--space-4)',
-      }}>
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: 15 }}>
-          Erro ao carregar: {error}
-        </p>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}>
-          Tentar novamente
-        </button>
-      </div>
-    );
-  }
-
-  // ── Complete: show ConsolidatedBudgetView (same as other questionnaires) ────
-  if (isComplete) {
     const updatedProject: Project = {
       region,
       divisions: [
@@ -85,60 +64,72 @@ export default function SupabaseQuestionnaire({
       ],
     };
 
+    navigate('/orcamento/obra', { replace: true, state: { project: updatedProject } });
+  }, [isComplete]);
+
+  // ── Loading ─────────────────────────────────────────────────────────────────
+  if (isLoading || isComplete) {
     return (
-      <ConsolidatedBudgetView
-        project={updatedProject}
-        onBack={edited => navigate('/', { state: { project: edited } })}
-        onAddDivision={edited => navigate('/', { state: { project: edited } })}
-        onPreview={data => navigate('/orcamento/preview', { state: data })}
-      />
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        height: 'calc(100vh - 70px)', flexDirection: 'column', gap: 'var(--space-3)',
+      }}>
+        <div style={{
+          width: 32, height: 32,
+          border: '1.5px solid var(--line-2)',
+          borderTop: '1.5px solid var(--clay)',
+          borderRadius: '50%',
+          animation: 'btn-spin 0.8s linear infinite',
+        }} />
+        <span className="q-label">A carregar…</span>
+      </div>
+    );
+  }
+
+  // ── Error ───────────────────────────────────────────────────────────────────
+  if (error) {
+    return (
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        height: 'calc(100vh - 70px)', flexDirection: 'column', gap: 'var(--space-5)',
+      }}>
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, color: 'var(--stone)', maxWidth: 360, textAlign: 'center' }}>
+          Não foi possível carregar o questionário.
+        </p>
+        <button className="btn btn-primary btn--sm" onClick={() => window.location.reload()}>
+          Tentar novamente
+        </button>
+      </div>
     );
   }
 
   // ── In progress ─────────────────────────────────────────────────────────────
   return (
-    <div style={{ height: 'calc(100vh - 64px)', display: 'flex', overflow: 'hidden' }}>
+    <div className="q-layout">
 
-      {/* Left: progress + question */}
-      <div style={{
-        width: '50%', flexShrink: 0,
-        display: 'flex', flexDirection: 'column',
-        overflowY: 'auto',
-        padding: 'var(--space-8) var(--space-10)',
-      }}>
-        <div style={{ marginBottom: 'var(--space-10)' }}>
-          <button
-            onClick={() => navigate('/', { state: { project } })}
-            className="btn btn-ghost btn--sm"
-            style={{ padding: '2px 0', marginBottom: 'var(--space-5)', fontSize: 13, color: 'var(--color-text-tertiary)' }}
-          >
-            ← Início
-          </button>
+      {/* ── Esquerda: progresso + pergunta ── */}
+      <div className="q-panel-left">
 
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            marginBottom: 'var(--space-2)',
-          }}>
-            <span style={{
-              fontSize: 13, fontWeight: 600,
-              color: 'var(--color-primary)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.07em',
-            }}>
-              {categoryLabel}
-            </span>
-            <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-              {progress}% concluído
+        {/* Cabeçalho */}
+        <div style={{ marginBottom: 'var(--space-12)', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 'var(--space-2)' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone)', letterSpacing: '0.06em' }}>
+              {progress}%
             </span>
           </div>
           <ProgressBar progress={progress} />
         </div>
 
+        {/* Pergunta */}
         <div style={{ flex: 1 }}>
           {currentQuestion ? (
             <QuestionRenderer
+              key={currentQuestion.id}
               question={currentQuestion}
               savedAnswer={answers[currentQuestion.index]}
+              categoryLabel={categoryLabel}
+              minCardHeight={maxCardHeightRef.current}
+              onCardMeasured={(h) => { if (h > (maxCardHeightRef.current ?? 0)) maxCardHeightRef.current = h; }}
               onAnswerWithOption={answerWithOption}
               onAnswerNumeric={answerNumeric}
               onAnswerText={answerText}
@@ -149,15 +140,8 @@ export default function SupabaseQuestionnaire({
         </div>
       </div>
 
-      {/* Right: live budget */}
-      <div style={{
-        width: '50%', flexShrink: 0,
-        display: 'flex', flexDirection: 'column',
-        overflow: 'hidden',
-        background: 'var(--color-bg-card)',
-        borderLeft: '1px solid var(--color-border-subtle)',
-        padding: 'var(--space-8) var(--space-10)',
-      }}>
+      {/* ── Direita: orçamento ao vivo ── */}
+      <div className="q-panel-right">
         <LiveBudgetPanel budget={budget} />
       </div>
 
