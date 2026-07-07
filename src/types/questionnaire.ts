@@ -8,6 +8,7 @@ export interface DBQuestion {
   required: boolean;
   help_text: string | null;
   unit: string | null;
+  tip: string | null;
   order_index: number;
   parent_index: string | null;
   next_question_index: string | null;

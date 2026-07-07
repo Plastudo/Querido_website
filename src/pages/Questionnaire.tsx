@@ -1,9 +1,9 @@
+import { useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuestionnaire } from '../hooks/useQuestionnaire';
 import type { Region, Project } from '../types';
 import QuestionCard from '../components/QuestionCard';
 import BudgetPanel from '../components/BudgetPanel';
-import ConsolidatedBudgetView from '../components/Budget/ConsolidatedBudgetView';
 import ProgressBar from '../components/ProgressBar';
 
 const REGION_MULTIPLIER: Record<Region, number> = {
@@ -44,18 +44,13 @@ export default function Questionnaire() {
 
   const isFirst = progress === 0;
 
-  if (isLoading) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1 }}>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-body-sm-size)' }}>
-          A carregar questionário…
-        </p>
-      </div>
-    );
-  }
+  // Once complete, hand off to the dedicated /orcamento/obra route instead of
+  // rendering the dashboard inline. That route rebuilds the consolidated view
+  // from navigation state, so it survives the PDF preview's back button —
+  // staying on this page's URL would lose all answers on remount.
+  useEffect(() => {
+    if (!isComplete || !generatedBudget) return;
 
-  // ── Concluído: orçamento consolidado com todas as divisões ────────────────────
-  if (isComplete && generatedBudget) {
     const updatedProject: Project = {
       region,
       divisions: [
@@ -64,13 +59,16 @@ export default function Questionnaire() {
       ],
     };
 
+    navigate('/orcamento/obra', { replace: true, state: { project: updatedProject } });
+  }, [isComplete, generatedBudget]);
+
+  if (isLoading || (isComplete && generatedBudget)) {
     return (
-      <ConsolidatedBudgetView
-        project={updatedProject}
-        onBack={edited => navigate('/', { state: { project: edited } })}
-        onAddDivision={edited => navigate('/', { state: { project: edited } })}
-        onPreview={data => navigate('/orcamento/preview', { state: data })}
-      />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+        <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-body-sm-size)' }}>
+          A carregar questionário…
+        </p>
+      </div>
     );
   }
 

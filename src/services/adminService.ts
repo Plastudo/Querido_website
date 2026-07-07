@@ -80,6 +80,7 @@ export interface AdminQuestion {
   required: boolean;
   help_text: string;
   unit: string;
+  tip: string;
   order_index: number;
   parent_index: string;
   next_question_index: string;
@@ -92,7 +93,7 @@ export async function fetchAdminQuestions(prefix: string): Promise<AdminQuestion
   const { data, error } = await supabase
     .from('questions')
     .select(`
-      id, index, text, type, required, help_text, unit, order_index, parent_index, next_question_index,
+      id, index, text, type, required, help_text, unit, tip, order_index, parent_index, next_question_index,
       options (
         id, value, label, next_question_index, is_final_answer, order_index, is_addon, addon_info, parent_option_id,
         question_rules ( rule_type, quantity_formula ),
@@ -143,6 +144,7 @@ export async function fetchAdminQuestions(prefix: string): Promise<AdminQuestion
       order_index:          q.order_index ?? 0,
       parent_index:         q.parent_index ?? '',
       next_question_index:  q.next_question_index ?? '',
+      tip:                  q.tip ?? '',
       options,
     };
   }).sort((a, b) => compareIndex(a.index, b.index));
@@ -161,6 +163,7 @@ export async function saveQuestion(
     required:            q.required,
     help_text:           q.help_text || null,
     unit:                q.unit || null,
+    tip:                 q.tip || null,
     order_index:         q.order_index,
     parent_index:        q.parent_index || null,
     next_question_index: q.next_question_index || null,

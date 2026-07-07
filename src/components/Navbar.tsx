@@ -31,7 +31,10 @@ export default function Navbar() {
 
   return (
     <nav className="navbar">
-      <Link to="/" className="navbar__logo">Querido</Link>
+      <Link to="/" className="navbar__logo">
+        <span className="navbar__mark" />
+        Querido<sup>®</sup>
+      </Link>
 
       <div className="navbar__actions">
         {isAdmin && (
