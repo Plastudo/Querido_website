@@ -3,12 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useDivisions, type Division } from '../hooks/useDivisions';
 import type { Region, Project } from '../types';
 
-const REGIONS: { value: Region; label: string }[] = [
-  { value: 'Norte',     label: 'Norte' },
-  { value: 'Centro',    label: 'Centro' },
-  { value: 'LisboaSul', label: 'Lisboa e Sul' },
-];
-
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
 
@@ -146,7 +140,7 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
 export default function Home() {
   const location = useLocation();
   const project = (location.state as { project?: Project } | null)?.project;
-  const [region, setRegion] = useState<Region>(project?.region ?? 'Norte');
+  const [region] = useState<Region>(project?.region ?? 'Norte');
   const navigate = useNavigate();
   const { divisions, isLoading } = useDivisions();
 

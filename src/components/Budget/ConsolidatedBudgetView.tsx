@@ -260,13 +260,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
 
   // ── Estilos partilhados ──────────────────────────────────────────────────────
 
-  const cardStyle: React.CSSProperties = {
-    background: 'var(--color-bg-card)',
-    border: '1px solid var(--color-border-card)',
-    borderRadius: 'var(--radius-card)',
-    overflow: 'hidden',
-  };
-
   const thStyle: React.CSSProperties = {
     fontFamily: 'var(--font-mono)',
     fontWeight: 500,
