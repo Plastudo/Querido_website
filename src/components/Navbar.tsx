@@ -33,7 +33,7 @@ export default function Navbar() {
     <nav className="navbar">
       <Link to="/" className="navbar__logo">
         <span className="navbar__mark" />
-        Querido<sup>®</sup>
+        Pato + Bravo
       </Link>
 
       <div className="navbar__actions">

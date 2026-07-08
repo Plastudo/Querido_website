@@ -76,7 +76,7 @@ export interface AdminQuestion {
   id?: number;
   index: string;
   text: string;
-  type: 'boolean' | 'numeric' | 'choice' | 'multi_choice' | 'text';
+  type: 'boolean' | 'numeric' | 'choice' | 'multi_choice' | 'text' | 'counter';
   required: boolean;
   help_text: string;
   unit: string;

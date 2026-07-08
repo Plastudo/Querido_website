@@ -42,6 +42,7 @@ export default function SupabaseQuestionnaire({
     answerMulti,
     answerNumeric,
     answerText,
+    answerCounter,
     goBack,
   } = useSupabaseQuestionnaire(questionPrefix);
 
@@ -135,6 +136,7 @@ export default function SupabaseQuestionnaire({
               onAnswerMulti={answerMulti}
               onAnswerNumeric={answerNumeric}
               onAnswerText={answerText}
+              onAnswerCounter={answerCounter}
               onBack={goBack}
               canGoBack={canGoBack}
             />
