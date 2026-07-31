@@ -139,7 +139,9 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
 
 export default function Home() {
   const location = useLocation();
-  const project = (location.state as { project?: Project } | null)?.project;
+  const locationState = location.state as { project?: Project; savedBudgetId?: string } | null;
+  const project = locationState?.project;
+  const savedBudgetId = locationState?.savedBudgetId;
   const [region] = useState<Region>(project?.region ?? 'Norte');
   const navigate = useNavigate();
   const { divisions, isLoading } = useDivisions();
@@ -152,7 +154,7 @@ export default function Home() {
     if (!div.prefix) return;
     const activeProject: Project = project ?? { region: activeRegion, divisions: [] };
     navigate(`/questionario-v2/${div.prefix}?region=${activeProject.region}`, {
-      state: { project: activeProject, categoryLabel: div.label },
+      state: { project: activeProject, categoryLabel: div.label, savedBudgetId },
     });
   };
 
@@ -504,7 +506,7 @@ export default function Home() {
             </div>
           </div>
           <button
-            onClick={() => navigate('/orcamento/obra', { state: { project } })}
+            onClick={() => navigate('/orcamento/obra', { state: { project, savedBudgetId } })}
             className="btn btn-primary"
             style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}
           >

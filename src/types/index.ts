@@ -76,6 +76,13 @@ export interface BudgetItem {
   totalPrice: number;
   /** Fields the user is allowed to edit manually */
   editableFields: Array<'quantity' | 'unitPrice'>;
+  /** Per-item cost split (material/labor/overhead can all be non-zero on the
+   *  same item — e.g. an appliance's unit cost plus its installation). Optional
+   *  because producers that only ever set a single `category` (the manual
+   *  budget editor, the legacy questionnaire flow) don't populate these. */
+  materialCost?: number;
+  laborCost?: number;
+  overheadCost?: number;
 }
 
 export interface BudgetSection {
@@ -102,4 +109,6 @@ export interface ProjectDivision {
 export interface Project {
   region: Region;
   divisions: ProjectDivision[];
+  /** Orçamento alvo definido pelo cliente, usado para comparação no gráfico */
+  targetBudget?: number | null;
 }

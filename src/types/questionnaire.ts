@@ -79,6 +79,7 @@ export interface ClientBudget {
   user_id: string;
   name: string;
   region: string;
+  target_budget: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -94,6 +95,34 @@ export interface ClientBudgetDivision {
 
 export interface ClientBudgetWithDivisions extends ClientBudget {
   client_budget_divisions: ClientBudgetDivision[];
+}
+
+// ── Contractor budget persistence ─────────────────────────────────────────────
+// A contractor budget targets a single division; its items mirror the system
+// budget's own line items (alíneas), keyed by option_id.
+
+export interface ContractorBudget {
+  id: string;
+  budget_id: string;
+  division_id: number;
+  user_id: string;
+  contractor_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContractorBudgetItem {
+  id: string;
+  contractor_budget_id: string;
+  option_id: number;
+  quantity: number | null;
+  unit_price: number | null;
+  total_price: number;
+  saved_at: string;
+}
+
+export interface ContractorBudgetWithItems extends ContractorBudget {
+  contractor_budget_items: ContractorBudgetItem[];
 }
 
 // ── Budget output ─────────────────────────────────────────────────────────────

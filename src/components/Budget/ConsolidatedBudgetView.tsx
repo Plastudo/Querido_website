@@ -1,12 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Project, ProjectDivision, BudgetItem, Unit } from '../../types';
 import type { PDFData } from '../../utils/exportPDF';
+import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import {
   createClientBudget,
   updateClientBudget,
+  updateBudgetTarget,
   type DivisionToSave,
 } from '../../services/clientBudgetService';
+import {
+  fetchDivisionsByPrefix,
+  fetchContractorBudgets,
+  createContractorBudget,
+  updateContractorBudget,
+  deleteContractorBudget,
+  type ContractorItemInput,
+} from '../../services/contractorBudgetService';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
+import BudgetComparisonView from './BudgetComparisonView';
+import ContractorBudgetForm from './ContractorBudgetForm';
+import Money from './Money';
+import type { DivisionAlinea } from './contractorBudgetTypes';
 
 const REGION_MULTIPLIER = {
   Norte:     1.000,
@@ -16,8 +30,63 @@ const REGION_MULTIPLIER = {
 
 const UNIT_LABEL: Record<Unit, string> = { m2: 'm²', ml: 'ml', un: 'un', hr: 'h', vb: 'vb' };
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
+// Largura "de desenho" do conteúdo do card (título + legenda em linha + gráfico
+// 250×190, centrados) — dimensionada ao mínimo que ainda cabe a legenda (o
+// elemento mais largo) mesmo com valores grandes, para o card ficar o mais
+// estreito possível. O conteúdo é sempre desenhado a esta largura e depois
+// escalado uniformemente (CSS puro — container query de largura + min(), sem
+// JS/ResizeObserver) apenas em função da LARGURA disponível — a altura é automática.
+const CARD_DESIGN_WIDTH = 380;
+const CARD_SCALE_CSS = `min(1, calc(100cqi / ${CARD_DESIGN_WIDTH}px))`;
+// Altura do rodapé fixo (ver estilo do rodapé mais abaixo) — subtraída à altura do
+// ecrã para o card nunca ficar tapado por ele.
+const FOOTER_HEIGHT = 64;
+// Altura da navbar global do site (.navbar em components.css — position: sticky,
+// top: 0, height: 70px) — o cabeçalho fixo desta página tem de começar por baixo
+// dela, não por cima.
+const NAVBAR_HEIGHT = 70;
+// Altura do cabeçalho fixo (ver estilo do cabeçalho mais abaixo) — usada para
+// afastar o conteúdo por baixo dele e para o card do gráfico saber onde parar
+// de colar (position: sticky) sem ficar tapado.
+const HEADER_HEIGHT = 70;
+// Margem fixa entre o card e o cabeçalho/rodapé — a mesma dos dois lados.
+const CARD_MARGIN = 20;
+
+// Gráfico em pétalas — réplica fiel do design "Gráfico donut adaptado": uma tela
+// nativa de 430×430 (mesma técnica do ficheiro de referência) escalada para caber
+// exatamente na caixa de 250×190, sem alterar as dimensões do cartão em redor.
+const PETAL_CHART_WIDTH = 250;
+const PETAL_CHART_HEIGHT = 190;
+const PETAL_CANVAS = 430;
+const PETAL_CANVAS_SCALE = 0.617;
+const PETAL_CANVAS_OFFSET_X = -8;
+const PETAL_CANVAS_OFFSET_Y = -12;
+const PETAL_CENTER_SIZE = 156;
+const PETAL_WIDTH = 126;
+const PETAL_RIN = 60;
+
+// Pontos (pct → h) tal como definidos no ficheiro de referência (7%→112, 24%→138,
+// 69%→170) — não existe fórmula no ficheiro, são valores fixos do exemplo estático.
+// Interpolamos linearmente entre eles (e extrapolamos com o mesmo declive nas pontas)
+// para que, com as mesmas percentagens do exemplo, o resultado seja pixel-a-pixel
+// igual ao ficheiro, e para percentagens diferentes a proporção se mantenha coerente.
+const PETAL_H_POINTS: [number, number][] = [[7, 112], [24, 138], [69, 170]];
+const petalHeightPx = (pct: number) => {
+  const pts = PETAL_H_POINTS;
+  if (pct <= pts[0][0]) {
+    const [x0, y0] = pts[0], [x1, y1] = pts[1];
+    return y0 + ((y1 - y0) / (x1 - x0)) * (pct - x0);
+  }
+  if (pct >= pts[pts.length - 1][0]) {
+    const [x0, y0] = pts[pts.length - 2], [x1, y1] = pts[pts.length - 1];
+    return y1 + ((y1 - y0) / (x1 - x0)) * (pct - x1);
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    if (pct >= x0 && pct <= x1) return y0 + ((y1 - y0) / (x1 - x0)) * (pct - x0);
+  }
+  return pts[0][1];
+};
 
 // ─── Inline editable cell ─────────────────────────────────────────────────────
 
@@ -74,6 +143,55 @@ function CellInput({ value, onChange, min = 0, step = 0.01 }: CellInputProps) {
   );
 }
 
+// ─── Gráfico em pétalas — tipos e ícones ──────────────────────────────────────
+
+type PetalIconName = 'box' | 'tool' | 'dots';
+
+interface PetalSegment {
+  key: 'overhead' | 'material' | 'labor';
+  label: string;
+  icon: PetalIconName;
+  angle: number;
+  value: number;
+  pct: number;
+  g1: string;
+  g2: string;
+  dot: string;
+  h: number;
+  r: number;
+  z: number;
+}
+
+function PetalIcon({ icon, size = 23 }: { icon: PetalIconName; size?: number }) {
+  const common = {
+    width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+    stroke: '#fff', strokeWidth: 2.2,
+    strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const,
+  };
+  if (icon === 'box') {
+    return (
+      <svg {...common}>
+        <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+        <path d="M3 8l9 5 9-5" />
+        <path d="M12 13v8" />
+      </svg>
+    );
+  }
+  if (icon === 'tool') {
+    return (
+      <svg {...common}>
+        <path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.1-.6-.6-2.1 2.4-2.4z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <circle cx="12" cy="6" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="12" cy="18" r="1.4" />
+      <path d="M16 6h3M16 12h3M16 18h3M5 6h3M5 12h3M5 18h3" />
+    </svg>
+  );
+}
+
 // ─── Ícone de lápis para cabeçalhos de colunas editáveis ─────────────────────
 
 function EditableColHeader({ children }: { children: React.ReactNode }) {
@@ -99,8 +217,8 @@ function EditableColHeader({ children }: { children: React.ReactNode }) {
 interface Props {
   project: Project;
   savedBudgetId?: string;
-  onBack?: (editedProject: Project) => void;
-  onAddDivision?: (editedProject: Project) => void;
+  onBack?: (editedProject: Project, savedBudgetId?: string) => void;
+  onAddDivision?: (editedProject: Project, savedBudgetId?: string) => void;
   onPreview?: (data: PDFData) => void;
 }
 
@@ -121,18 +239,73 @@ function cloneDivisions(divisions: ProjectDivision[]): ProjectDivision[] {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack, onAddDivision, onPreview }: Props) {
+export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDivision, onPreview }: Props) {
   const { region } = project;
   const multiplier = REGION_MULTIPLIER[region] ?? 1;
   const { withAuth } = useProtectedAction();
 
   const [divisions, setDivisions] = useState<ProjectDivision[]>(() => cloneDivisions(project.divisions));
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Comportamento em acordeão: nunca mais que uma divisão aberta ao mesmo
+  // tempo — abrir uma fecha automaticamente qualquer outra.
+  const [expandedDivision, setExpandedDivision] = useState<string | null>(() => divisions[0]?.workType ?? null);
+  const divisionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Ao expandir uma divisão, alinha-a automaticamente ao topo da janela (sempre
+  // que houver espaço de scroll para tal) — em vez de deixar o cartão abrir
+  // "no sítio" e ficar parcialmente fora de vista.
+  useEffect(() => {
+    if (!expandedDivision) return;
+    divisionRefs.current[expandedDivision]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [expandedDivision]);
   const [saveMode, setSaveMode] = useState<'idle' | 'choosing' | 'saved'>('idle');
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [activeBudgetId, setActiveBudgetId] = useState<string | undefined>(savedBudgetId);
+  // Um orçamento já guardado abre bloqueado — os campos só ficam editáveis depois
+  // de o utilizador clicar em "Editar orçamento". Um orçamento novo (ainda por
+  // guardar a primeira vez) está sempre editável.
+  const [editingUnlocked, setEditingUnlocked] = useState(!savedBudgetId);
+  const [targetBudget, setTargetBudget] = useState<number | undefined>(project.targetBudget ?? undefined);
+  const [editingBudget, setEditingBudget] = useState(project.targetBudget == null);
+  const [budgetDraft, setBudgetDraft] = useState('');
+  // O budget-alvo grava-se sozinho (independente da edição dos itens, que continua
+  // a exigir "Editar orçamento" + "Guardar alterações"). Sem orçamento ainda guardado
+  // não há onde persistir — o valor fica só em memória até ao primeiro save geral.
+  const [budgetSaveStatus, setBudgetSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [showEditBudgetTip, setShowEditBudgetTip] = useState(false);
+
+  // ── Orçamentos de empreiteiros (comparação) ─────────────────────────────────
+
+  const [divisionIdMap, setDivisionIdMap] = useState<Record<string, number>>({});
+  const [contractorBudgets, setContractorBudgets] = useState<ContractorBudgetWithItems[]>([]);
+  const [contractorForm, setContractorForm] = useState<{
+    divisionId: number;
+    divisionLabel: string;
+    items: DivisionAlinea[];
+    existing?: ContractorBudgetWithItems;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!activeBudgetId) { setDivisionIdMap({}); setContractorBudgets([]); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const prefixes = divisions.map(d => d.workType);
+        const [divRows, cbs] = await Promise.all([
+          fetchDivisionsByPrefix(prefixes),
+          fetchContractorBudgets(activeBudgetId),
+        ]);
+        if (cancelled) return;
+        setDivisionIdMap(Object.fromEntries(divRows.map(d => [d.prefix, d.id])));
+        setContractorBudgets(cbs);
+      } catch {
+        // secção suplementar — falha silenciosa não bloqueia o resto da página
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBudgetId, divisions.length]);
 
   // ── Mutação de itens ─────────────────────────────────────────────────────────
 
@@ -153,42 +326,136 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
         };
       });
       const newTotal = newSections.flatMap(s => s.items).reduce((sum, i) => sum + i.totalPrice, 0);
-      return { ...div, budget: { sections: newSections, totalPrice: newTotal } };
+      // Preserve the original breakdown (material/labor/overhead mix) — it's the
+      // reference ratio the petal chart scales against as items are edited below.
+      return { ...div, budget: { ...div.budget, sections: newSections, totalPrice: newTotal } };
     }));
+  };
+
+  // ── Orçamento alvo do cliente ────────────────────────────────────────────────
+
+  const startEditingBudget = () => {
+    setBudgetDraft(targetBudget ? String(targetBudget) : '');
+    setEditingBudget(true);
+  };
+
+  const persistTargetBudget = async (value: number | undefined) => {
+    if (!activeBudgetId) return; // ainda por guardar — fica só em memória
+    setBudgetSaveStatus('saving');
+    try {
+      await updateBudgetTarget(activeBudgetId, value ?? null);
+      setBudgetSaveStatus('saved');
+      setTimeout(() => setBudgetSaveStatus('idle'), 1800);
+    } catch {
+      setBudgetSaveStatus('error');
+    }
+  };
+
+  const commitBudgetDraft = () => {
+    const parsed = parseFloat(budgetDraft.replace(',', '.'));
+    const next = Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+    setEditingBudget(false);
+    if (next === targetBudget) return;
+    setTargetBudget(next);
+    void persistTargetBudget(next);
   };
 
   // ── Totais reativos ──────────────────────────────────────────────────────────
 
   const allItems      = divisions.flatMap(d => d.budget.sections.flatMap(s => s.items));
   const grandTotal    = allItems.reduce((sum, i) => sum + i.totalPrice * multiplier, 0);
-  const materialTotal = divisions.reduce((sum, d) => sum + (d.budget.breakdown?.material ?? 0) * multiplier, 0);
-  const laborTotal    = divisions.reduce((sum, d) => sum + (d.budget.breakdown?.labor    ?? 0) * multiplier, 0);
-  const overheadTotal = divisions.reduce((sum, d) => sum + (d.budget.breakdown?.overhead ?? 0) * multiplier, 0);
+
+  // Items don't carry their own material/labor/overhead split (they're a single
+  // edited totalPrice each), so as a division's items are edited we scale its
+  // original breakdown proportionally to the current total — this keeps the
+  // petal chart's mix moving with edits instead of staying frozen at the
+  // system's initial estimate.
+  const divisionBreakdown = divisions.map(d => {
+    const bd = d.budget.breakdown;
+    const originalTotal = bd ? bd.material + bd.labor + bd.overhead : 0;
+    const currentTotal = d.budget.sections.flatMap(s => s.items).reduce((sum, i) => sum + i.totalPrice, 0);
+    const scale = bd && originalTotal > 0 ? currentTotal / originalTotal : 0;
+    return {
+      material: (bd?.material ?? 0) * scale,
+      labor:    (bd?.labor    ?? 0) * scale,
+      overhead: (bd?.overhead ?? 0) * scale,
+    };
+  });
+  const materialTotal = divisionBreakdown.reduce((sum, bd) => sum + bd.material * multiplier, 0);
+  const laborTotal    = divisionBreakdown.reduce((sum, bd) => sum + bd.labor    * multiplier, 0);
+  const overheadTotal = divisionBreakdown.reduce((sum, bd) => sum + bd.overhead * multiplier, 0);
   const materialPct   = grandTotal > 0 ? Math.round((materialTotal  / grandTotal) * 100) : 0;
   const laborPct      = grandTotal > 0 ? Math.round((laborTotal     / grandTotal) * 100) : 0;
   const overheadPct   = grandTotal > 0 ? Math.round((overheadTotal  / grandTotal) * 100) : 0;
+
+  /** Alíneas (line items) of a division's system budget, region-adjusted, keyed
+   *  by option_id — the same shape feeding both the input form and the comparison. */
+  const buildAlineas = (division: ProjectDivision): DivisionAlinea[] =>
+    division.budget.sections.flatMap(s => s.items.map(item => ({
+      optionId: Number(item.id),
+      sectionTitle: s.title,
+      name: item.name,
+      unit: UNIT_LABEL[item.unit] ?? item.unit,
+      systemQuantity: item.quantity,
+      systemUnitPrice: item.unitPrice * multiplier,
+      systemTotal: item.totalPrice * multiplier,
+    })));
+
+  const handleSaveContractorBudget = async (name: string, items: ContractorItemInput[]) => {
+    if (!activeBudgetId || !contractorForm) return;
+    if (contractorForm.existing) {
+      await updateContractorBudget(contractorForm.existing.id, name, items);
+    } else {
+      await createContractorBudget(activeBudgetId, contractorForm.divisionId, name, items);
+    }
+    setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
+    setContractorForm(null);
+  };
+
+  const handleDeleteContractorBudget = async (cb: ContractorBudgetWithItems) => {
+    if (!confirm(`Eliminar o orçamento de "${cb.contractor_name}"? Esta ação não pode ser desfeita.`)) return;
+    await deleteContractorBudget(cb.id);
+    setContractorBudgets(prev => prev.filter(c => c.id !== cb.id));
+  };
 
   const divisionCount = divisions.length;
   const title = divisionCount === 1
     ? `Orçamento ${divisions[0].label}`
     : `Obra Completa · ${divisionCount} divisões`;
 
-  // ── Gráfico de anéis concêntricos ───────────────────────────────────────────
+  // ── Gráfico em pétalas (distribuição do orçamento) ──────────────────────────
 
-  const fmtShort = (n: number) =>
-    n >= 1_000_000 ? `€${(n / 1_000_000).toFixed(1)}M`
-    : n >= 1_000   ? `€${Math.round(n / 1_000)}k`
-    : `€${Math.round(n)}`;
+  const fmtRound = (n: number) => `${Math.round(n).toLocaleString('pt-PT')} €`;
 
-  const chartRings = [
-    { label: 'Materiais',        value: materialTotal, pct: materialPct,  color: '#5580A4', r: 38, sw: 5.5 },
-    { label: 'Mão de obra',      value: laborTotal,    pct: laborPct,     color: '#2E6B4F', r: 27, sw: 5.5 },
-    { label: 'Custos indiretos', value: overheadTotal, pct: overheadPct,  color: '#9B8B7A', r: 16, sw: 5.5 },
+  // As 3 posições (ângulos) do gráfico mantêm-se exatamente as mesmas — o que muda é
+  // qual categoria ocupa cada uma: a de maior valor vai sempre para o meio (0°), a de
+  // menor valor para a esquerda (-50°), ficando a intermédia à direita (50°).
+  const petalsByValue = ([
+    { key: 'overhead', label: 'Custos indiretos', icon: 'dots', value: overheadTotal, pct: overheadPct, g1: '#A79279', g2: '#75634E', dot: '#8C7A63' },
+    { key: 'material',  label: 'Materiais',        icon: 'box',  value: materialTotal, pct: materialPct,  g1: '#7690AC', g2: '#47637F', dot: '#4F6D8C' },
+    { key: 'labor',     label: 'Mão de obra',      icon: 'tool', value: laborTotal,    pct: laborPct,     g1: '#6F9576', g2: '#3E6647', dot: '#4C7A55' },
+  ] as const).slice().sort((a, b) => a.value - b.value);
+  const ANGLE_BY_RANK = [-50, 50, 0]; // menor→esquerda, intermédio→direita, maior→meio
+  const petals: PetalSegment[] = petalsByValue.map((seg, i) => {
+    const angle = ANGLE_BY_RANK[i];
+    const h = petalHeightPx(seg.pct);
+    return { ...seg, angle, h, r: PETAL_RIN + h / 2, z: Math.round(h / 10) };
+  });
+
+  const legendItems = [
+    petals.find(p => p.key === 'material')!,
+    petals.find(p => p.key === 'labor')!,
+    petals.find(p => p.key === 'overhead')!,
   ];
+
+  // ── Comparação com o orçamento definido pelo cliente ────────────────────────
+
+  const marginAmount = targetBudget != null ? targetBudget - grandTotal : 0;
+  const marginColor  = marginAmount >= 0 ? '#4C7A55' : '#B4453A';
 
   // ── Callbacks ────────────────────────────────────────────────────────────────
 
-  const editedProject: Project = { region, divisions };
+  const editedProject: Project = { region, divisions, targetBudget };
 
   const handlePreview = () => {
     const sections = divisions.flatMap(d =>
@@ -203,6 +470,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
 
   const confirmSaved = () => {
     setIsDirty(false);
+    setEditingUnlocked(false);
     setSaveMode('saved');
     setTimeout(() => setSaveMode('idle'), 2500);
   };
@@ -218,7 +486,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
     }
     try {
       setIsSaving(true);
-      const newId = await createClientBudget(title, region, buildDivisionsPayload());
+      const newId = await createClientBudget(title, region, buildDivisionsPayload(), targetBudget ?? null);
       setActiveBudgetId(newId);
       confirmSaved();
     } catch (e) {
@@ -232,7 +500,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
     setSaveError(null);
     try {
       setIsSaving(true);
-      await updateClientBudget(activeBudgetId!, buildDivisionsPayload());
+      await updateClientBudget(activeBudgetId!, buildDivisionsPayload(), targetBudget ?? null);
       confirmSaved();
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Erro ao guardar');
@@ -245,7 +513,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
     setSaveError(null);
     try {
       setIsSaving(true);
-      const newId = await createClientBudget(title, region, buildDivisionsPayload());
+      const newId = await createClientBudget(title, region, buildDivisionsPayload(), targetBudget ?? null);
       setActiveBudgetId(newId);
       confirmSaved();
     } catch (e) {
@@ -256,7 +524,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
   };
 
   const toggleCollapse = (key: string) =>
-    setCollapsed(c => ({ ...c, [key]: !c[key] }));
+    setExpandedDivision(cur => (cur === key ? null : key));
 
   // ── Estilos partilhados ──────────────────────────────────────────────────────
 
@@ -272,192 +540,299 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ background: '#f5f0ea', minHeight: '100vh', fontFamily: 'var(--font-family)', paddingBottom: 96 }}>
+    <div style={{ background: '#f5f0ea', fontFamily: 'var(--font-family)', paddingTop: HEADER_HEIGHT, paddingBottom: 96, minHeight: `calc(100vh - ${NAVBAR_HEIGHT}px)` }}>
 
-      {/* ── Cabeçalho da página ─────────────────────────────────────────────── */}
-      <div style={{ background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(0,0,0,0.06)', padding: '14px 64px 18px' }}>
-        {onBack && (
-          <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              onClick={() => onBack(editedProject)}
-              style={{ fontSize: 'var(--text-label-size)', color: 'var(--color-text-tertiary)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'var(--font-family)', transition: 'color var(--transition-base)' }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-text-secondary)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
-            >
-              ← Início
-            </button>
-            <span style={{ color: 'var(--color-border-subtle)', fontSize: 'var(--text-label-size)' }}>/</span>
-            <span style={{ fontSize: 'var(--text-label-size)', color: 'var(--color-text-secondary)' }}>{title}</span>
-          </div>
-        )}
+      {/* ── Cabeçalho da página — fixo, por baixo da navbar global (que já é
+          sticky, top:0, 70px), por isso começa em top: NAVBAR_HEIGHT. O
+          contentor da página acima reserva HEADER_HEIGHT de paddingTop para o
+          conteúdo não ficar tapado por baixo dele (a navbar já reserva o seu
+          próprio espaço por estar em fluxo normal, sticky em vez de fixed). */}
+      <div style={{
+        position: 'fixed', top: NAVBAR_HEIGHT, left: 0, right: 0, zIndex: 20,
+        background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(0,0,0,0.06)', padding: '14px 64px 18px',
+        // Promove a camada a composição GPU estável: sem isto, o backdrop-filter
+        // (caro de recalcular) atrasa-se em scroll rápido/forçado e o cabeçalho
+        // fixo chega a mostrar-se momentaneamente desalinhado (o "vão" nas
+        // extremidades do scroll).
+        transform: 'translateZ(0)', willChange: 'transform',
+      }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24 }}>
           <div>
-            <h1 style={{ fontSize: 36, fontWeight: 500, letterSpacing: -0.8, color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.1 }}>{title}</h1>
-            <p style={{ marginTop: 8, fontSize: 'var(--text-label-size)', color: 'var(--color-text-secondary)' }}>
-              Estimativa · {region} · preços médios 2024/2025
-            </p>
+            <h1 style={{ fontSize: 26, fontWeight: 500, letterSpacing: -0.5, color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.1 }}>{title}</h1>
           </div>
-          <button onClick={handlePreview} className="btn btn-secondary btn--sm" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
-            </svg>
-            Pré-visualizar
-          </button>
+          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+            {/* Orçamento já guardado, sem alterações pendentes: mostra "Editar simulação"
+                para desbloquear os campos — o "Guardar" fica no rodapé. */}
+            {activeBudgetId && !isDirty && !editingUnlocked && saveMode === 'idle' && (
+              <button
+                onClick={() => withAuth(() => setEditingUnlocked(true))}
+                className="btn btn--sm"
+                style={{ display: 'flex', alignItems: 'center', gap: 6, borderRadius: 999, background: 'rgba(217,119,66,0.10)', color: 'var(--clay)' }}
+                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.17)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.10)')}
+              >
+                <svg width="13" height="13" fill="none" stroke="var(--clay)" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
+                Editar simulação
+              </button>
+            )}
+            <button
+              onClick={handlePreview}
+              className="btn btn--sm"
+              style={{ display: 'flex', alignItems: 'center', gap: 6, borderRadius: 999, background: 'rgba(217,119,66,0.10)', color: 'var(--clay)' }}
+              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.17)')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.10)')}
+            >
+              <svg width="14" height="14" fill="none" stroke="var(--clay)" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+              Pré-visualizar
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* ── Hero: grid de 3 colunas fixas ───────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '220px minmax(0, calc(50vw - 332px)) 1fr', gap: 48, padding: '44px 64px 40px', alignItems: 'start' }}>
+      {/* ── Corpo: cartões de divisão à esquerda, card do gráfico de distribuição à
+          direita — CSS Grid (não flex) porque precisamos que o card resolva
+          `height: 100%` contra a altura real da linha (a altura da coluna de
+          cartões); em flexbox essa percentagem não resolve quando o container tem
+          altura automática (fica 0), no Grid resolve corretamente. O card continua
+          a vir depois dos cartões no código, mas usa `order` CSS para se manter
+          visualmente à direita; os cartões ocupam a coluna flexível (1fr). ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: `minmax(0, 1fr) minmax(0, ${CARD_DESIGN_WIDTH}px)`, alignItems: 'stretch', gap: 24, padding: '20px 64px 40px' }}>
 
-        {/* Coluna 1 — Total */}
-        <div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--stone)', marginBottom: 10 }}>
-            Estimativa total
-          </div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 52, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--clay)', lineHeight: 1, marginBottom: 8 }}>
-            {fmt(grandTotal)}
-          </div>
-          <div style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--stone-soft)' }}>
-            {divisionCount} {divisionCount === 1 ? 'divisão' : 'divisões'} · {region}
-          </div>
-        </div>
-
-        {/* Coluna 2 — Barras por divisão (grid 2 col × 4 linhas) */}
-        <div style={{ paddingTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 24, rowGap: 14 }}>
-          {divisions.map((division) => {
-            const dItems = division.budget.sections.flatMap(s => s.items);
-            const dTotal = dItems.reduce((sum, i) => sum + i.totalPrice * multiplier, 0);
-            const dPct   = grandTotal > 0 ? (dTotal / grandTotal) * 100 : 0;
-            return (
-              <div key={division.workType}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 5 }}>
-                  <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)' }}>
-                    {division.label}
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
-                    {fmt(dTotal)}{' '}
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--stone-soft)', letterSpacing: '0.03em', fontWeight: 400 }}>{Math.round(dPct)}%</span>
-                  </span>
-                </div>
-                <div style={{ height: 4, borderRadius: 99, background: 'rgba(26,26,24,0.10)' }}>
-                  <div style={{ width: `${dPct}%`, height: '100%', borderRadius: 99, background: 'linear-gradient(90deg, var(--clay) 0%, #c4562a 100%)', transition: 'width 0.6s ease' }} />
-                </div>
-              </div>
-            );
-          })}
-
-        </div>
-
-        {/* Coluna 3 — Card com gráfico, ancorado à direita */}
+        {/* Card: gráfico e legenda nas proporções exatas do ficheiro de referência,
+            escalado uniformemente (CSS puro, container query) para caber no espaço
+            disponível sem transbordar. position: fixed (não sticky) — a coluna de
+            cartões à esquerda continua a reservar-lhe o espaço no grid (2ª coluna,
+            sem item lá dentro, mas o track continua a existir), mas o card em si
+            fica sempre exatamente à mesma posição/tamanho no ecrã, com a MESMA
+            margem (CARD_MARGIN) do cabeçalho e do rodapé — nunca se mexe, nem
+            sequer no fim do scroll (ao contrário de sticky, que "descola" perto do
+            fim do seu contentor). */}
         <div style={{
+          position: 'fixed', top: NAVBAR_HEIGHT + HEADER_HEIGHT + CARD_MARGIN, right: 64,
+          width: `min(${CARD_DESIGN_WIDTH}px, calc(100vw - 128px))`,
+          height: `calc(100vh - ${NAVBAR_HEIGHT + HEADER_HEIGHT + CARD_MARGIN + FOOTER_HEIGHT + CARD_MARGIN}px)`,
+          containerType: 'inline-size',
+        } as React.CSSProperties}>
+        {/* Moldura branca do card — preenche todo o contentor acima (que já fica
+            perto do friso de cima e do friso de baixo, com a margem fixa definida
+            pelo sticky top / maxHeight), independentemente do tamanho do
+            conteúdo lá dentro. */}
+        <div style={{
+          position: 'absolute', inset: 0,
           background: '#ffffff',
-          borderRadius: 16,
-          boxShadow: '0 2px 24px rgba(26,26,24,0.09)',
-          padding: '16px 20px',
-          display: 'flex', alignItems: 'center', gap: 16,
-          justifySelf: 'end',
+          borderRadius: 28,
+          boxShadow: '0 30px 80px -42px rgba(70,60,45,0.3), 0 4px 18px -10px rgba(70,60,45,0.12)',
         }}>
-          {/* Anéis concêntricos */}
-          <svg width="116" height="116" viewBox="0 0 100 100" style={{ flexShrink: 0 }}>
-            {chartRings.map(ring => {
-              const circ = 2 * Math.PI * ring.r;
-              const fill = ring.pct > 0 ? (ring.pct / 100) * circ : 0;
-              return (
-                <g key={ring.label}>
-                  <circle cx="50" cy="50" r={ring.r} fill="none" stroke="rgba(26,26,24,0.07)" strokeWidth={ring.sw} />
-                  {fill > 0 && (
-                    <circle
-                      cx="50" cy="50" r={ring.r}
-                      fill="none" stroke={ring.color}
-                      strokeWidth={ring.sw} strokeLinecap="round"
-                      strokeDasharray={`${fill} ${circ - fill}`}
-                      transform="rotate(-90 50 50)"
-                    />
-                  )}
-                </g>
-              );
-            })}
-            <text x="50" y="47" textAnchor="middle"
-              style={{ fontFamily: 'var(--font-mono)', fontSize: 5, fill: 'var(--stone-soft)', letterSpacing: '0.1em' } as React.CSSProperties}>
-              TOTAL
-            </text>
-            <text x="50" y="57" textAnchor="middle"
-              style={{ fontFamily: 'var(--font-display)', fontSize: 9, fontWeight: 700, fill: 'var(--clay)', letterSpacing: '-0.03em' } as React.CSSProperties}>
-              {fmtShort(grandTotal)}
-            </text>
-          </svg>
+          {/* Conteúdo (título + legenda + gráfico) — largura de desenho inalterada
+              (454), escalado só em função da largura disponível, alinhado ao
+              topo da moldura acima. */}
+          <div style={{
+            position: 'absolute', top: 0, right: 0,
+            width: CARD_DESIGN_WIDTH, height: 'auto',
+            transform: `scale(${CARD_SCALE_CSS})`,
+            transformOrigin: 'top right',
+            padding: '22px 22px 24px',
+          } as React.CSSProperties}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
 
-          {/* Legenda — uma linha por item */}
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {chartRings.map((ring, i) => (
-              <div key={ring.label} style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '7px 0',
-                borderBottom: i < chartRings.length - 1 ? '1px solid rgba(26,26,24,0.07)' : 'none',
-              }}>
-                <div style={{ width: 7, height: 7, borderRadius: 2, background: ring.color, flexShrink: 0 }} />
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.08em', flex: 1, whiteSpace: 'nowrap' }}>
-                  {ring.label}
-                </span>
-                <span style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
-                  {fmt(ring.value)}
-                </span>
-                <span style={{
-                  fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600,
-                  color: ring.color, background: `${ring.color}18`,
-                  borderRadius: 4, padding: '1px 5px', whiteSpace: 'nowrap',
-                }}>
-                  {ring.pct}%
-                </span>
+          {/* Título */}
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#2c2a26', letterSpacing: '-0.01em' }}>
+            Distribuição do seu orçamento
+          </div>
+
+          {/* Legenda — em linha, centrada com o gráfico, alinhada verticalmente ao centro */}
+          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {legendItems.map(item => (
+              <div key={item.key} style={{ textAlign: 'left' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ width: 11, height: 11, borderRadius: 3, background: item.dot, flexShrink: 0 }} />
+                  <span style={{ fontSize: 14, fontWeight: 600, color: '#2c2a26', whiteSpace: 'nowrap' }}>{item.label}</span>
+                </div>
+                <div style={{ fontSize: 14, fontWeight: 500, color: '#6f6a61', marginTop: 1, whiteSpace: 'nowrap' }}>
+                  <Money value={item.value} />
+                </div>
               </div>
             ))}
           </div>
+
+            {/* Gráfico em pétalas — caixa 250×190, conteúdo escalado a partir de uma tela nativa de 430×430 */}
+            <div style={{ position: 'relative', flexShrink: 0, width: PETAL_CHART_WIDTH, height: PETAL_CHART_HEIGHT }}>
+              <div style={{
+                position: 'absolute', left: PETAL_CANVAS_OFFSET_X, top: PETAL_CANVAS_OFFSET_Y,
+                width: PETAL_CANVAS, height: PETAL_CANVAS,
+                transform: `scale(${PETAL_CANVAS_SCALE})`, transformOrigin: '0 0',
+              }}>
+                {petals.map(seg => (
+                  <div
+                    key={seg.key}
+                    style={{
+                      position: 'absolute', left: '50%', top: '58%',
+                      transform: `translate(-50%,-50%) rotate(${seg.angle}deg) translateY(-${seg.r}px)`,
+                      zIndex: seg.z,
+                    }}
+                  >
+                    <div style={{
+                      width: PETAL_WIDTH, height: seg.h, borderRadius: '63px 63px 30px 30px',
+                      background: `linear-gradient(155deg, ${seg.g1} 0%, ${seg.g2} 100%)`,
+                      boxShadow: `0 22px 36px -20px ${seg.g2}cc`,
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start',
+                      paddingTop: 22,
+                      transform: `rotate(${-seg.angle}deg)`,
+                    }}>
+                      <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <PetalIcon icon={seg.icon} size={23} />
+                      </div>
+                      <div style={{ marginTop: 8, fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-0.01em', textShadow: '0 1px 2px rgba(0,0,0,0.15)' }}>
+                        {seg.pct}%
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Círculo central */}
+                <div style={{
+                  position: 'absolute', left: '50%', top: '58%', transform: 'translate(-50%,-50%)',
+                  width: PETAL_CENTER_SIZE, height: PETAL_CENTER_SIZE, borderRadius: '50%', background: '#ffffff',
+                  boxShadow: '0 18px 40px -18px rgba(60,40,10,0.28), inset 0 0 0 7px #faf7f2',
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  textAlign: 'center', zIndex: 30,
+                }}>
+                  <div style={{ fontSize: 10, fontWeight: 600, color: '#9a948a', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 1 }}>
+                    previsto
+                  </div>
+                  <div style={{ fontSize: 33, fontWeight: 700, color: '#C15C39', lineHeight: 1, letterSpacing: '-0.02em' }}>
+                    {fmtRound(grandTotal)}
+                  </div>
+                </div>
+
+                {/* Budget e margem — fora do círculo, imediatamente abaixo. É também
+                    aqui que se define/edita o orçamento-alvo: sem budget (ou a editar),
+                    mostra-se a caixa; com budget definido, mostra-se o valor + a
+                    diferença, com um ícone de editar a laranja ao lado. */}
+                <div style={{
+                  position: 'absolute', left: '50%', top: 'calc(58% + 84px)', transform: 'translateX(-50%)',
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', zIndex: 30,
+                }}>
+                  {(targetBudget == null || editingBudget) ? (
+                    <input
+                      type="number"
+                      autoFocus
+                      min={0}
+                      step={100}
+                      value={budgetDraft}
+                      placeholder="Budget (€)"
+                      onChange={e => setBudgetDraft(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') commitBudgetDraft(); if (e.key === 'Escape') setEditingBudget(false); }}
+                      onBlur={commitBudgetDraft}
+                      style={{
+                        width: 210, fontSize: 26, fontWeight: 600, textAlign: 'center',
+                        color: '#2c2a26', border: '1.5px solid #C15C39', borderRadius: 12,
+                        padding: '10px 14px', outline: 'none', fontFamily: 'inherit',
+                      }}
+                    />
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                      <div style={{ fontSize: 30, fontWeight: 600, color: '#9a948a', letterSpacing: '-0.01em' }}>
+                        {fmtRound(targetBudget)} <span style={{ fontSize: 17, fontWeight: 500 }}>budget</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 22, fontWeight: 600, color: marginColor }}>
+                        <span style={{ fontSize: 24, lineHeight: 1 }}>{marginAmount >= 0 ? '↓' : '↑'}</span>
+                        {fmtRound(Math.abs(marginAmount))} {marginAmount >= 0 ? 'margem' : 'acima'}
+                      </div>
+                      <div
+                        style={{ position: 'relative', display: 'flex', flexShrink: 0 }}
+                        onMouseEnter={() => setShowEditBudgetTip(true)}
+                        onMouseLeave={() => setShowEditBudgetTip(false)}
+                      >
+                        <button
+                          onClick={startEditingBudget}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex', color: '#C15C39' }}
+                        >
+                          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                          </svg>
+                        </button>
+                        <div style={{
+                          position: 'absolute', left: '50%', bottom: 'calc(100% + 10px)',
+                          transform: `translateX(-50%) translateY(${showEditBudgetTip ? '0' : '4px'})`,
+                          background: '#2c2a26', color: '#fff', fontSize: 15, fontWeight: 500,
+                          padding: '7px 12px', borderRadius: 8, whiteSpace: 'nowrap',
+                          boxShadow: '0 8px 20px -6px rgba(0,0,0,0.35)',
+                          opacity: showEditBudgetTip ? 1 : 0,
+                          pointerEvents: 'none',
+                          transition: 'opacity 0.15s ease, transform 0.15s ease',
+                          zIndex: 40,
+                        }}>
+                          editar budget
+                          <div style={{
+                            position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)',
+                            width: 0, height: 0,
+                            borderLeft: '5px solid transparent', borderRight: '5px solid transparent',
+                            borderTop: '5px solid #2c2a26',
+                          }} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {activeBudgetId && budgetSaveStatus !== 'idle' && (
+                    <div style={{
+                      fontSize: 17, fontWeight: 500, whiteSpace: 'nowrap',
+                      color: budgetSaveStatus === 'error' ? '#B4453A' : '#9a948a',
+                    }}>
+                      {budgetSaveStatus === 'saving' && 'a guardar…'}
+                      {budgetSaveStatus === 'saved' && 'budget guardado'}
+                      {budgetSaveStatus === 'error' && 'erro ao guardar budget'}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        </div>
         </div>
 
-      </div>
-
-      {/* ── Cartões por divisão ──────────────────────────────────────────────── */}
-      <div style={{ padding: '0 64px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-
-        {/* Botão adicionar divisão — acima do primeiro cartão, alinhado à esquerda */}
-        {onAddDivision && divisions.length < 8 && (
-          <button
-            onClick={() => withAuth(() => onAddDivision(editedProject))}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              background: 'none', border: 'none', cursor: 'pointer',
-              padding: '6px 0', alignSelf: 'flex-start',
-              fontFamily: 'var(--font-body)', fontSize: 18, fontWeight: 500,
-              color: 'var(--stone)', transition: 'color 0.15s',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'var(--ink)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'var(--stone)')}
-          >
-            <svg width="21" height="21" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
-              <rect x="0.75" y="0.75" width="12.5" height="12.5" stroke="currentColor" strokeWidth="1.5" />
-              <line x1="7" y1="3" x2="7" y2="11" stroke="var(--clay)" strokeWidth="1.5" />
-              <line x1="3" y1="7" x2="11" y2="7" stroke="var(--clay)" strokeWidth="1.5" />
-            </svg>
-            Adicionar divisão
-          </button>
-        )}
+        {/* Coluna esquerda — cartões expansíveis por divisão, ordenados visualmente
+            antes do card acima (order: 1 < order: 2 no wrapper grid). */}
+        <div style={{ minWidth: 0, order: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {divisions.map((division, di) => {
           const divItems    = division.budget.sections.flatMap(s => s.items);
           const divTotal    = divItems.reduce((sum, i) => sum + i.totalPrice * multiplier, 0);
           const bd          = division.budget.breakdown;
-          const divMaterial = bd ? bd.material * multiplier : divItems.filter(i => i.category === 'material').reduce((sum, i) => sum + i.totalPrice * multiplier, 0);
-          const divLabor    = bd ? bd.labor    * multiplier : divTotal - divMaterial;
-          const divOverhead = bd ? bd.overhead * multiplier : 0;
-          const isCollapsed = collapsed[division.workType] ?? false;
+          // Scale the original material/labor/overhead mix to the current (possibly
+          // edited) division total — see the grand-total breakdown above for why.
+          const bdOriginalTotal = bd ? bd.material + bd.labor + bd.overhead : 0;
+          const bdScale     = bd && bdOriginalTotal > 0 ? (divTotal / multiplier) / bdOriginalTotal : 0;
+          const divMaterial = bd ? bd.material * bdScale * multiplier : divItems.reduce((sum, i) => sum + (i.materialCost ?? (i.category === 'material' ? i.totalPrice : 0)) * multiplier, 0);
+          const divLabor    = bd ? bd.labor    * bdScale * multiplier : divItems.reduce((sum, i) => sum + (i.laborCost    ?? (i.category === 'labor'    ? i.totalPrice : 0)) * multiplier, 0);
+          const divOverhead = bd ? bd.overhead * bdScale * multiplier : divItems.reduce((sum, i) => sum + (i.overheadCost ?? 0) * multiplier, 0);
+          const isCollapsed = expandedDivision !== division.workType;
 
           return (
-            <div key={division.workType} style={{
-              background: '#ffffff',
-              borderRadius: 16,
-              boxShadow: '0 2px 24px rgba(26,26,24,0.07)',
-              overflow: 'hidden',
-            }}>
+            <div
+              key={division.workType}
+              ref={el => { divisionRefs.current[division.workType] = el; }}
+              style={{
+                background: '#ffffff',
+                borderRadius: 16,
+                boxShadow: '0 2px 24px rgba(26,26,24,0.07)',
+                overflow: 'hidden',
+                // O cabeçalho da página (navbar + título) fica fixo por cima do
+                // conteúdo — sem esta margem, scrollIntoView alinha o topo do
+                // cartão exatamente com o topo da janela, escondendo-o atrás
+                // desse cabeçalho em vez de o revelar.
+                scrollMarginTop: NAVBAR_HEIGHT + HEADER_HEIGHT + CARD_MARGIN,
+              }}
+            >
 
               {/* ── Cabeçalho ─────────────────────────────────────────────── */}
               <button
@@ -477,10 +852,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                   <div style={{
                     width: 36, height: 36, borderRadius: 8, flexShrink: 0,
-                    background: '#f5f0ea',
+                    background: 'var(--clay)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--stone)' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: '#fff' }}>
                       {di + 1}
                     </span>
                   </div>
@@ -507,7 +882,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
                       Subtotal
                     </div>
                     <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--clay)', letterSpacing: '-0.035em', lineHeight: 1 }}>
-                      {fmt(divTotal)}
+                      <Money value={divTotal} />
                     </div>
                   </div>
                   <svg width="15" height="15" fill="none" stroke="var(--stone-soft)" viewBox="0 0 24 24"
@@ -523,15 +898,23 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid rgba(26,26,24,0.07)', background: '#faf8f5' }}>
-                        <th style={{ ...thStyle, textAlign: 'left',   padding: '9px 12px 9px 28px', width: '44%' }}>Descrição</th>
-                        <th style={{ ...thStyle, textAlign: 'center', padding: '9px 12px', width: '7%' }}>Unid.</th>
-                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 12px', width: '14%' }}>
-                          <EditableColHeader>Quant.</EditableColHeader>
+                        <th style={{ ...thStyle, textAlign: 'left',   padding: '9px 16px 9px 28px', width: '34%' }}>Descrição</th>
+                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 16px', width: '1%', whiteSpace: 'nowrap' }}>
+                          {editingUnlocked ? <EditableColHeader>Quant.</EditableColHeader> : 'Quant.'}
                         </th>
-                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 12px', width: '17%' }}>
-                          <EditableColHeader>Preço un.</EditableColHeader>
+                        <th style={{ ...thStyle, textAlign: 'center', padding: '9px 16px', width: '1%', whiteSpace: 'nowrap' }}>Unid.</th>
+                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 16px', width: '1%', whiteSpace: 'nowrap' }}>
+                          {editingUnlocked ? <EditableColHeader>Preço unid.</EditableColHeader> : 'Preço unid.'}
                         </th>
-                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 28px 9px 12px', width: '18%' }}>Total</th>
+                        {/* Espaço vazio, flexível — absorve o espaço sobrante e empurra o grupo
+                            Material/Mão de obra/Indiretos/Total para a direita, mantendo
+                            Quant./Unid./Preço unid. encostados à Descrição, à esquerda. Sem
+                            linha divisória. */}
+                        <th aria-hidden style={{ minWidth: 56 }} />
+                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 32px', width: '1%', whiteSpace: 'nowrap' }}>Material</th>
+                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 32px', width: '1%', whiteSpace: 'nowrap' }}>Mão de obra</th>
+                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 32px', width: '1%', whiteSpace: 'nowrap' }}>Indiretos</th>
+                        <th style={{ ...thStyle, textAlign: 'right',  padding: '9px 28px 9px 32px', width: '1%', whiteSpace: 'nowrap' }}>Total</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -539,7 +922,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
                         <>
                           {/* Separador de secção */}
                           <tr key={`s-${si}`} style={{ borderTop: si > 0 ? '1px solid rgba(26,26,24,0.06)' : undefined }}>
-                            <td colSpan={5} style={{ padding: '14px 28px 6px' }}>
+                            <td colSpan={9} style={{ padding: '14px 28px 6px' }}>
                               <span style={{
                                 fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 500,
                                 color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.12em',
@@ -559,49 +942,81 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
                               onMouseLeave={e => (e.currentTarget.style.background = '')}
                             >
                               {/* Descrição */}
-                              <td style={{ padding: '11px 12px 11px 28px' }}>
+                              <td style={{ padding: '11px 16px 11px 28px' }}>
                                 <span style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--ink)', fontWeight: 400 }}>
                                   {item.name}
                                 </span>
                               </td>
 
-                              {/* Unidade */}
-                              <td style={{ padding: '11px 12px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone-soft)', textAlign: 'center' }}>
-                                {UNIT_LABEL[item.unit] ?? item.unit}
-                              </td>
-
                               {/* Quantidade — editável */}
-                              <td style={{ padding: '5px 8px' }}>
-                                {item.editableFields.includes('quantity') ? (
+                              <td style={{ padding: editingUnlocked ? '5px 6px' : '5px 0', whiteSpace: 'nowrap' }}>
+                                {editingUnlocked && item.editableFields.includes('quantity') ? (
                                   <CellInput
                                     value={item.quantity} min={0} step={0.01}
                                     onChange={v => updateItem(di, si, ii, { quantity: parseFloat(v) || 0 })}
                                   />
                                 ) : (
-                                  <span style={{ display: 'block', textAlign: 'right', padding: '5px 10px', fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--stone)' }}>
+                                  <span style={{ display: 'block', textAlign: 'right', padding: '5px 16px', fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--stone)' }}>
                                     {item.quantity % 1 === 0 ? item.quantity : item.quantity.toFixed(2)}
                                   </span>
                                 )}
                               </td>
 
-                              {/* Preço unitário */}
-                              <td style={{ padding: '5px 8px' }}>
-                                {item.editableFields.includes('unitPrice') ? (
+                              {/* Unidade */}
+                              <td style={{ padding: '11px 16px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone-soft)', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                                {UNIT_LABEL[item.unit] ?? item.unit}
+                              </td>
+
+                              {/* Preço unitário — editável */}
+                              <td style={{ padding: editingUnlocked ? '5px 6px' : '5px 0', whiteSpace: 'nowrap' }}>
+                                {editingUnlocked && item.editableFields.includes('unitPrice') ? (
                                   <CellInput
                                     value={parseFloat((item.unitPrice * multiplier).toFixed(2))} min={0} step={0.01}
                                     onChange={v => updateItem(di, si, ii, { unitPrice: (parseFloat(v) || 0) / multiplier })}
                                   />
                                 ) : (
-                                  <span style={{ display: 'block', textAlign: 'right', padding: '5px 10px', fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--stone)' }}>
-                                    {fmt(item.unitPrice * multiplier)}
+                                  <span style={{ display: 'block', textAlign: 'right', padding: '5px 16px', fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--stone)' }}>
+                                    <Money value={item.unitPrice * multiplier} />
                                   </span>
                                 )}
                               </td>
 
+                              {/* Espaço vazio — separa visualmente o grupo Quant./Unid./Preço unid.
+                                  do grupo Material/Mão de obra/Indiretos/Total, sem linha divisória. */}
+                              <td aria-hidden />
+
+                              {/* Material — custo real do item (pode coexistir com mão de obra
+                                  no mesmo item, ex: um equipamento + a sua instalação) */}
+                              <td style={{ padding: '11px 32px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--stone)' }}>
+                                  {(() => {
+                                    const v = item.materialCost ?? (item.category === 'material' ? item.totalPrice : 0);
+                                    return v > 0 ? <Money value={v * multiplier} /> : <span style={{ color: 'var(--stone-soft)' }}>—</span>;
+                                  })()}
+                                </span>
+                              </td>
+
+                              {/* Mão de obra — custo real do item */}
+                              <td style={{ padding: '11px 32px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--stone)' }}>
+                                  {(() => {
+                                    const v = item.laborCost ?? (item.category === 'labor' ? item.totalPrice : 0);
+                                    return v > 0 ? <Money value={v * multiplier} /> : <span style={{ color: 'var(--stone-soft)' }}>—</span>;
+                                  })()}
+                                </span>
+                              </td>
+
+                              {/* Indiretos — custo real do item */}
+                              <td style={{ padding: '11px 32px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--stone)' }}>
+                                  {(item.overheadCost ?? 0) > 0 ? <Money value={item.overheadCost! * multiplier} /> : <span style={{ color: 'var(--stone-soft)' }}>—</span>}
+                                </span>
+                              </td>
+
                               {/* Total da linha */}
-                              <td style={{ padding: '11px 28px 11px 12px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <td style={{ padding: '11px 28px 11px 32px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em' }}>
-                                  {fmt(item.totalPrice * multiplier)}
+                                  <Money value={item.totalPrice * multiplier} />
                                 </span>
                               </td>
                             </tr>
@@ -609,50 +1024,98 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
                         </>
                       ))}
                     </tbody>
+
+                    {/* ── Totalizadores — Material, Mão de obra e Indiretos ficam debaixo
+                        das suas próprias colunas, na mesma ordem do cabeçalho. ── */}
+                    {(divMaterial > 0 || divLabor > 0 || divOverhead > 0) && (
+                      <tfoot>
+                        <tr style={{ borderTop: '1px solid rgba(26,26,24,0.09)', background: '#faf8f5' }}>
+                          <td colSpan={4} />
+                          <td aria-hidden />
+                          <td style={{ padding: '12px 32px', textAlign: 'left', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span style={{ width: 8, height: 8, borderRadius: 2, background: '#4F6D8C', flexShrink: 0 }} />
+                              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Materiais</span>
+                            </div>
+                            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em', marginTop: 2 }}>
+                              <Money value={divMaterial} />
+                            </div>
+                          </td>
+                          <td style={{ padding: '12px 32px', textAlign: 'left', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span style={{ width: 8, height: 8, borderRadius: 2, background: '#4C7A55', flexShrink: 0 }} />
+                              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Mão de obra</span>
+                            </div>
+                            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em', marginTop: 2 }}>
+                              <Money value={divLabor} />
+                            </div>
+                          </td>
+                          <td style={{ padding: '12px 32px', textAlign: 'left', whiteSpace: 'nowrap' }}>
+                            {divOverhead > 0 && (
+                              <>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  <span style={{ width: 8, height: 8, borderRadius: 2, background: '#8C7A63', flexShrink: 0 }} />
+                                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Indiretos</span>
+                                </div>
+                                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em', marginTop: 2 }}>
+                                  <Money value={divOverhead} />
+                                </div>
+                              </>
+                            )}
+                          </td>
+                          <td aria-hidden />
+                        </tr>
+                      </tfoot>
+                    )}
                   </table>
 
-                  {/* ── Rodapé da divisão ─────────────────────────────────── */}
-                  <div style={{
-                    borderTop: '1px solid rgba(26,26,24,0.07)',
-                    padding: '14px 28px',
-                    background: '#faf8f5',
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                  }}>
-                    {/* Decomposição de custos */}
-                    {(divMaterial > 0 || divLabor > 0 || divOverhead > 0) && (
-                      <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-                        {[
-                          { label: 'Materiais',   value: divMaterial, color: '#5580A4' },
-                          { label: 'Mão de obra', value: divLabor,    color: '#2E6B4F' },
-                          ...(divOverhead > 0 ? [{ label: 'Indiretos', value: divOverhead, color: '#9B8B7A' }] : []),
-                        ].map(c => (
-                          <div key={c.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ width: 6, height: 6, borderRadius: 1, background: c.color, flexShrink: 0 }} />
-                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                              {c.label}
-                            </span>
-                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, color: 'var(--stone)', letterSpacing: '-0.01em' }}>
-                              {fmt(c.value)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' }}>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                        Subtotal {division.label}
-                      </span>
-                      <span style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700, color: 'var(--clay)', letterSpacing: '-0.035em' }}>
-                        {fmt(divTotal)}
-                      </span>
-                    </div>
-                  </div>
+                  {/* ── Orçamentos de empreiteiros para esta divisão ─────── */}
+                  {activeBudgetId && divisionIdMap[division.workType] !== undefined && (
+                    <BudgetComparisonView
+                      divisionLabel={division.label}
+                      items={buildAlineas(division)}
+                      contractorBudgets={contractorBudgets.filter(cb => cb.division_id === divisionIdMap[division.workType])}
+                      onAdd={() => withAuth(() => setContractorForm({
+                        divisionId: divisionIdMap[division.workType],
+                        divisionLabel: division.label,
+                        items: buildAlineas(division),
+                      }))}
+                      onEdit={cb => setContractorForm({
+                        divisionId: divisionIdMap[division.workType],
+                        divisionLabel: division.label,
+                        items: buildAlineas(division),
+                        existing: cb,
+                      })}
+                      onDelete={handleDeleteContractorBudget}
+                    />
+                  )}
                 </>
               )}
             </div>
           );
         })}
+
+        {!activeBudgetId && (
+          <div style={{
+            background: '#ffffff', borderRadius: 16, boxShadow: '0 2px 24px rgba(26,26,24,0.07)',
+            padding: '24px 28px', textAlign: 'center', color: 'var(--stone-soft)', fontSize: 14,
+          }}>
+            Guarde o orçamento para poder comparar com propostas de empreiteiros.
+          </div>
+        )}
+        </div>
+
       </div>
+
+      {contractorForm && (
+        <ContractorBudgetForm
+          divisionLabel={contractorForm.divisionLabel}
+          items={contractorForm.items}
+          existing={contractorForm.existing}
+          onSave={handleSaveContractorBudget}
+          onClose={() => setContractorForm(null)}
+        />
+      )}
 
       {/* ── Rodapé fixo ─────────────────────────────────────────────────────── */}
       <div style={{
@@ -662,27 +1125,17 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
         borderTop: '1px solid rgba(26,26,24,0.08)',
         display: 'flex', alignItems: 'center',
         padding: '0 64px', height: 64, zIndex: 10,
+        transform: 'translateZ(0)', willChange: 'transform',
       }}>
         <div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: 12 }}>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--stone)' }}>Total estimado</span>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--ink)' }}>
-            {fmt(grandTotal)}
+            <Money value={grandTotal} />
           </span>
         </div>
         <div style={{ display: 'flex', gap: 12 }}>
-          {onAddDivision && (
-            <button
-              className="btn btn-secondary"
-              onClick={() => withAuth(() => onAddDivision(editedProject))}
-              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-            >
-              <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 4v16m8-8H4" />
-              </svg>
-              Adicionar divisão
-            </button>
-          )}
-          {/* Guardar — com popover de escolha quando é orçamento já guardado */}
+          {/* Guardar — com popover de escolha quando é orçamento já guardado. Fica à
+              esquerda de "Adicionar divisão" enquanto se está a editar o orçamento. */}
           <div style={{ position: 'relative' }}>
 
             {saveMode === 'choosing' && (
@@ -770,43 +1223,61 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
                 {saveError}
               </span>
             )}
-            <button
-              className={saveMode === 'saved' ? 'btn btn-secondary' : 'btn btn-primary'}
-              onClick={() => withAuth(handleSaveClick)}
-              disabled={isSaving || (!!activeBudgetId && !isDirty && saveMode === 'idle')}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                transition: 'opacity 0.2s',
-                opacity: (isSaving || (!!activeBudgetId && !isDirty && saveMode === 'idle')) ? 0.4 : undefined,
-                cursor: (isSaving || (!!activeBudgetId && !isDirty && saveMode === 'idle')) ? 'not-allowed' : undefined,
-              }}
-            >
-              {isSaving ? (
-                <>
-                  <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}>
-                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                  </svg>
-                  A guardar…
-                </>
-              ) : saveMode === 'saved' ? (
-                <>
-                  <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Guardado
-                </>
-              ) : (
-                <>
-                  <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                    <polyline points="17 21 17 13 7 13 7 21" />
-                    <polyline points="7 3 7 8 15 8" />
-                  </svg>
-                  Guardar
-                </>
-              )}
-            </button>
+            {/* Guardar alterações — só aparece quando há algo para desbloquear/guardar:
+                no estado "guardado, por editar" o slot fica vazio (tal como acontecia
+                antes), porque a ação equivalente é agora "Editar simulação" no
+                cabeçalho, ao lado de "Pré-visualizar". */}
+            {!(activeBudgetId && !isDirty && !editingUnlocked && saveMode === 'idle') && (
+              <button
+                className={saveMode === 'saved' ? 'btn btn-secondary' : 'btn btn-primary'}
+                onClick={() => withAuth(handleSaveClick)}
+                disabled={isSaving || (!!activeBudgetId && !isDirty && saveMode === 'idle')}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  transition: 'opacity 0.2s',
+                  opacity: (isSaving || (!!activeBudgetId && !isDirty && saveMode === 'idle')) ? 0.4 : undefined,
+                  cursor: (isSaving || (!!activeBudgetId && !isDirty && saveMode === 'idle')) ? 'not-allowed' : undefined,
+                }}
+              >
+                {isSaving ? (
+                  <>
+                    <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}>
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                    A guardar…
+                  </>
+                ) : saveMode === 'saved' ? (
+                  <>
+                    <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Guardado
+                  </>
+                ) : (
+                  <>
+                    <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                      <polyline points="17 21 17 13 7 13 7 21" />
+                      <polyline points="7 3 7 8 15 8" />
+                    </svg>
+                    {activeBudgetId ? 'Guardar alterações' : 'Guardar'}
+                  </>
+                )}
+              </button>
+            )}
           </div>
+          {onAddDivision && (
+            <button
+              className="btn btn-primary"
+              onClick={() => withAuth(() => onAddDivision(editedProject, activeBudgetId))}
+              style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            >
+              <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4v16m8-8H4" />
+              </svg>
+              Adicionar divisão
+            </button>
+          )}
           <button
             disabled
             className="btn btn-secondary"

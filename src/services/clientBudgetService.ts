@@ -43,6 +43,7 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
     user_id: b.user_id,
     name: b.name,
     region: b.region,
+    target_budget: b.target_budget ?? null,
     created_at: b.created_at,
     updated_at: b.updated_at,
     division_labels: (b.client_budget_divisions ?? [])
@@ -55,6 +56,7 @@ export async function createClientBudget(
   name: string,
   region: Region,
   divisions: DivisionToSave[],
+  targetBudget?: number | null,
 ): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Utilizador não autenticado.');
@@ -64,7 +66,7 @@ export async function createClientBudget(
 
   const { data: budget, error: budgetErr } = await supabase
     .from('client_budgets')
-    .insert({ name, region, user_id: user.id })
+    .insert({ name, region, user_id: user.id, target_budget: targetBudget ?? null })
     .select('id')
     .single();
   if (budgetErr) throw new Error(budgetErr.message);
@@ -90,6 +92,7 @@ export async function createClientBudget(
 export async function updateClientBudget(
   budgetId: string,
   divisions: DivisionToSave[],
+  targetBudget?: number | null,
 ): Promise<void> {
   const prefixes = divisions.map(d => d.workType).filter(Boolean);
   const idMap = await resolveDivisionIds(prefixes);
@@ -103,11 +106,28 @@ export async function updateClientBudget(
       saved_at:    new Date().toISOString(),
     }));
 
-  if (divRows.length === 0) return;
+  if (divRows.length > 0) {
+    const { error } = await supabase
+      .from('client_budget_divisions')
+      .upsert(divRows, { onConflict: 'budget_id,division_id' });
+    if (error) throw new Error(error.message);
+  }
 
+  if (targetBudget !== undefined) {
+    await updateBudgetTarget(budgetId, targetBudget);
+  }
+}
+
+/** Standalone update of just the client's target budget — used to autosave the
+ *  budget-alvo field independently of the (manually-saved) division items. */
+export async function updateBudgetTarget(
+  budgetId: string,
+  targetBudget: number | null,
+): Promise<void> {
   const { error } = await supabase
-    .from('client_budget_divisions')
-    .upsert(divRows, { onConflict: 'budget_id,division_id' });
+    .from('client_budgets')
+    .update({ target_budget: targetBudget })
+    .eq('id', budgetId);
   if (error) throw new Error(error.message);
 }
 

@@ -11,6 +11,12 @@
 /* ── Reset mínimo ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+/* Desliga o "rubber-band" (overscroll elástico) do trackpad/rato: nos extremos
+   do scroll esse efeito arrasta a página inteira para além dos seus limites por
+   um instante, o que faz cabeçalhos fixos (com backdrop-filter) piscar ou abrir
+   um vão — sem overscroll elástico, o scroll trava seco no início/fim e o
+   cabeçalho fixo nunca se desalinha. */
+html, body { overscroll-behavior-y: none; }
 body {
   font-family: var(--font-body);
   font-size: var(--text-body-sm-size);
@@ -75,6 +81,11 @@ p { margin: 0; }
   position: sticky;
   top: 0;
   z-index: 100;
+  /* Camada de composição própria e estável — sem isto o backdrop-filter (caro)
+     atrasa-se em scroll rápido e a navbar chega a piscar/desalinhar-se por um
+     instante nos extremos do scroll. */
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 .navbar__logo {

@@ -51,6 +51,208 @@ function renderInline(text: string): React.ReactNode {
   );
 }
 
+// ── Botão de opção (single select: boolean + choice) ──────────────────────────
+// Defined at module scope (not inside QuestionRenderer) so its identity is
+// stable across renders — otherwise React treats it as a brand-new component
+// type on every re-render and remounts every option, which visibly jitters
+// when a question has many options (e.g. the sanitary-ware checklist).
+function OptionButton({
+  option,
+  isSelected,
+  linkedAddons,
+  addonSelected,
+  onSelect,
+  onAddonToggle,
+}: {
+  option: OptionWithDetails;
+  isSelected: boolean;
+  linkedAddons: OptionWithDetails[];
+  addonSelected: Set<string>;
+  onSelect: (option: OptionWithDetails) => void;
+  onAddonToggle: (value: string) => void;
+}) {
+  const [showInfo, setShowInfo] = useState(false);
+  const handleClick = () => onSelect(option);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleClick}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') handleClick(); }}
+        className={`q-option${isSelected ? ' is-selected' : ''}`}
+      >
+        <span className="q-option__key" />
+        <span className="q-option__label" style={{ flex: 1 }}>{option.label}</span>
+        {option.addon_info && (
+          <div
+            style={{ position: 'relative', flexShrink: 0 }}
+            onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
+          >
+            <div style={{
+              width: 20, height: 20, borderRadius: '50%',
+              border: '1.5px solid rgba(29,29,31,0.3)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 12, fontWeight: 700, color: 'rgba(29,29,31,0.5)',
+              cursor: 'help',
+            }}>?</div>
+            {showInfo && (
+              <div style={{
+                position: 'absolute', right: 0, bottom: 28, zIndex: 10,
+                background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
+                borderRadius: 10, padding: '12px 14px', width: 260,
+                boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+                fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
+              }}>
+                {option.addon_info}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {/* Linked add-ons — shown below this option when selected */}
+      {isSelected && linkedAddons.map(addon => (
+        <AddonCheckbox
+          key={addon.id}
+          option={addon}
+          checked={addonSelected.has(addon.value)}
+          onToggle={() => onAddonToggle(addon.value)}
+          indent
+        />
+      ))}
+    </div>
+  );
+}
+
+// ── Checkbox option (multi_choice) ────────────────────────────────────────────
+function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetails; checked: boolean; onToggle: () => void }) {
+  const [showInfo, setShowInfo] = useState(false);
+  return (
+    <div
+      role="checkbox"
+      aria-checked={checked}
+      tabIndex={0}
+      onClick={onToggle}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onToggle(); }}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 14,
+        padding: '13px 18px',
+        background: checked ? 'var(--color-primary-bg)' : 'var(--color-bg-card)',
+        border: `1.5px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
+        borderRadius: 'var(--radius-input)',
+        cursor: 'pointer',
+        transition: 'border-color var(--transition-base), background var(--transition-base)',
+        userSelect: 'none',
+      }}
+    >
+      <div style={{
+        width: 20, height: 20, borderRadius: 5, flexShrink: 0,
+        border: `2px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
+        background: checked ? 'var(--color-primary)' : 'transparent',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        transition: 'all var(--transition-base)',
+      }}>
+        {checked && (
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+      <span style={{ flex: 1, fontSize: 16, fontWeight: 500, color: 'var(--color-text-primary)' }}>
+        {option.label}
+      </span>
+      {option.addon_info && (
+        <div
+          style={{ position: 'relative', flexShrink: 0 }}
+          onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
+        >
+          <div style={{
+            width: 20, height: 20, borderRadius: '50%',
+            border: '1.5px solid rgba(29,29,31,0.3)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 12, fontWeight: 700, color: 'rgba(29,29,31,0.5)',
+            cursor: 'help',
+          }}>?</div>
+          {showInfo && (
+            <div style={{
+              position: 'absolute', right: 0, bottom: 28, zIndex: 10,
+              background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
+              borderRadius: 10, padding: '12px 14px', width: 260,
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+              fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
+            }}>
+              {option.addon_info}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Addon checkbox (with optional info tooltip) ───────────────────────────────
+function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWithDetails; checked: boolean; onToggle: () => void; indent?: boolean }) {
+  const [showInfo, setShowInfo] = useState(false);
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        padding: '11px 16px',
+        marginLeft: indent ? 16 : 0,
+        background: checked ? 'rgba(83,74,183,0.06)' : 'rgba(29,29,31,0.03)',
+        border: `1px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
+        borderRadius: 10,
+        cursor: 'pointer',
+        userSelect: 'none',
+      }}
+      onClick={onToggle}
+    >
+      <div style={{
+        width: 18, height: 18, borderRadius: 4, flexShrink: 0,
+        border: `2px solid ${checked ? 'var(--color-primary)' : 'rgba(29,29,31,0.25)'}`,
+        background: checked ? 'var(--color-primary)' : 'transparent',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        transition: 'all var(--transition-base)',
+      }}>
+        {checked && (
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+      <span style={{ flex: 1, fontSize: 15, color: 'var(--color-text-primary)' }}>{option.label}</span>
+      {option.addon_info && (
+        <div style={{ position: 'relative' }}
+          onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}>
+          <div style={{
+            width: 18, height: 18, borderRadius: '50%',
+            border: '1.5px solid rgba(29,29,31,0.3)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 11, fontWeight: 700, color: 'rgba(29,29,31,0.5)',
+            cursor: 'help',
+          }}>i</div>
+          {showInfo && (
+            <div style={{
+              position: 'absolute', right: 0, bottom: 26, zIndex: 10,
+              background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
+              borderRadius: 10, padding: '12px 14px', width: 260,
+              boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+              fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
+            }}>
+              {option.addon_info}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function QuestionRenderer({
   question,
   savedAnswer,
@@ -90,8 +292,11 @@ export default function QuestionRenderer({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Snaps the card right and top edges to the nearest 48px grid line
-  useEffect(() => {
+  // Snaps the card right and top edges to the nearest 48px grid line.
+  // useLayoutEffect (not useEffect) so the snap applies before the browser
+  // paints — otherwise the card flashes at its unsnapped position for a
+  // frame and then jumps, which reads as a visible twitch on every question.
+  useLayoutEffect(() => {
     const GRID = 48;
     const el = containerRef.current;
     if (!el) return;
@@ -193,200 +398,14 @@ export default function QuestionRenderer({
     onAnswerMulti([...allSelected], selectedOptions);
   };
 
-  // ── Botão de opção (single select: boolean + choice) ──────────────────────────
-  const OptionButton = ({ option }: { option: OptionWithDetails }) => {
-    const activeValue = pendingChoice?.value ?? parsedSavedChoice.mainValue;
-    const isSelected = activeValue === option.value;
-    const [showInfo, setShowInfo] = useState(false);
-    const linkedAddons = linkedAddonsMap.get(option.id) ?? [];
-
-    const handleClick = () => {
-      if (hasLinkedAddons) {
-        // Select without auto-advancing — user must click Continuar
-        setPendingChoice(option);
-        setAddonSelected(new Set());
-      } else {
-        onAnswerWithOption(option);
-      }
-    };
-
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleClick}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') handleClick(); }}
-          className={`q-option${isSelected ? ' is-selected' : ''}`}
-        >
-          <span className="q-option__key" />
-          <span className="q-option__label" style={{ flex: 1 }}>{option.label}</span>
-          {option.addon_info && (
-            <div
-              style={{ position: 'relative', flexShrink: 0 }}
-              onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
-            >
-              <div style={{
-                width: 20, height: 20, borderRadius: '50%',
-                border: '1.5px solid rgba(29,29,31,0.3)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, fontWeight: 700, color: 'rgba(29,29,31,0.5)',
-                cursor: 'help',
-              }}>?</div>
-              {showInfo && (
-                <div style={{
-                  position: 'absolute', right: 0, bottom: 28, zIndex: 10,
-                  background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-                  borderRadius: 10, padding: '12px 14px', width: 260,
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
-                  fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
-                }}>
-                  {option.addon_info}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        {/* Linked add-ons — shown below this option when selected */}
-        {isSelected && linkedAddons.map(addon => (
-          <AddonCheckbox
-            key={addon.id}
-            option={addon}
-            checked={addonSelected.has(addon.value)}
-            onToggle={() => handleAddonToggle(addon.value)}
-            indent
-          />
-        ))}
-      </div>
-    );
-  };
-
-  // ── Checkbox option (multi_choice) ────────────────────────────────────────────
-  const CheckboxOption = ({ option, checked, onToggle }: { option: OptionWithDetails; checked: boolean; onToggle: () => void }) => {
-    const [showInfo, setShowInfo] = useState(false);
-    return (
-      <div
-        role="checkbox"
-        aria-checked={checked}
-        tabIndex={0}
-        onClick={onToggle}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onToggle(); }}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          padding: '13px 18px',
-          background: checked ? 'var(--color-primary-bg)' : 'var(--color-bg-card)',
-          border: `1.5px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
-          borderRadius: 'var(--radius-input)',
-          cursor: 'pointer',
-          transition: 'border-color var(--transition-base), background var(--transition-base)',
-          userSelect: 'none',
-        }}
-      >
-        <div style={{
-          width: 20, height: 20, borderRadius: 5, flexShrink: 0,
-          border: `2px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
-          background: checked ? 'var(--color-primary)' : 'transparent',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          transition: 'all var(--transition-base)',
-        }}>
-          {checked && (
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
-        </div>
-        <span style={{ flex: 1, fontSize: 16, fontWeight: 500, color: 'var(--color-text-primary)' }}>
-          {option.label}
-        </span>
-        {option.addon_info && (
-          <div
-            style={{ position: 'relative', flexShrink: 0 }}
-            onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
-          >
-            <div style={{
-              width: 20, height: 20, borderRadius: '50%',
-              border: '1.5px solid rgba(29,29,31,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 12, fontWeight: 700, color: 'rgba(29,29,31,0.5)',
-              cursor: 'help',
-            }}>?</div>
-            {showInfo && (
-              <div style={{
-                position: 'absolute', right: 0, bottom: 28, zIndex: 10,
-                background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-                borderRadius: 10, padding: '12px 14px', width: 260,
-                boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
-                fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
-              }}>
-                {option.addon_info}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  // ── Addon checkbox (with optional info tooltip) ───────────────────────────────
-  const AddonCheckbox = ({ option, checked, onToggle, indent }: { option: OptionWithDetails; checked: boolean; onToggle: () => void; indent?: boolean }) => {
-    const [showInfo, setShowInfo] = useState(false);
-    return (
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          padding: '11px 16px',
-          marginLeft: indent ? 16 : 0,
-          background: checked ? 'rgba(83,74,183,0.06)' : 'rgba(29,29,31,0.03)',
-          border: `1px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
-          borderRadius: 10,
-          cursor: 'pointer',
-          userSelect: 'none',
-        }}
-        onClick={onToggle}
-      >
-        <div style={{
-          width: 18, height: 18, borderRadius: 4, flexShrink: 0,
-          border: `2px solid ${checked ? 'var(--color-primary)' : 'rgba(29,29,31,0.25)'}`,
-          background: checked ? 'var(--color-primary)' : 'transparent',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          transition: 'all var(--transition-base)',
-        }}>
-          {checked && (
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-              <path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
-        </div>
-        <span style={{ flex: 1, fontSize: 15, color: 'var(--color-text-primary)' }}>{option.label}</span>
-        {option.addon_info && (
-          <div style={{ position: 'relative' }}
-            onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}>
-            <div style={{
-              width: 18, height: 18, borderRadius: '50%',
-              border: '1.5px solid rgba(29,29,31,0.3)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 11, fontWeight: 700, color: 'rgba(29,29,31,0.5)',
-              cursor: 'help',
-            }}>i</div>
-            {showInfo && (
-              <div style={{
-                position: 'absolute', right: 0, bottom: 26, zIndex: 10,
-                background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-                borderRadius: 10, padding: '12px 14px', width: 260,
-                boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
-                fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
-              }}>
-                {option.addon_info}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    );
+  const handleOptionSelect = (option: OptionWithDetails) => {
+    if (hasLinkedAddons) {
+      // Select without auto-advancing — user must click Continuar
+      setPendingChoice(option);
+      setAddonSelected(new Set());
+    } else {
+      onAnswerWithOption(option);
+    }
   };
 
   const choiceNeedsSubmit = (question.type === 'boolean' || question.type === 'choice') && hasLinkedAddons && pendingChoice != null;
@@ -477,7 +496,15 @@ export default function QuestionRenderer({
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {mainOptions.map(opt => (
-                <OptionButton key={opt.id} option={opt} />
+                <OptionButton
+                  key={opt.id}
+                  option={opt}
+                  isSelected={(pendingChoice?.value ?? parsedSavedChoice.mainValue) === opt.value}
+                  linkedAddons={linkedAddonsMap.get(opt.id) ?? []}
+                  addonSelected={addonSelected}
+                  onSelect={handleOptionSelect}
+                  onAddonToggle={handleAddonToggle}
+                />
               ))}
             </div>
             {globalAddonOptions.length > 0 && (
