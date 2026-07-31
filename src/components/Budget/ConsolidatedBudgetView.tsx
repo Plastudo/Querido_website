@@ -212,6 +212,42 @@ function EditableColHeader({ children }: { children: React.ReactNode }) {
   );
 }
 
+// ─── Separadores de topo (Simulações / Orçamentos) ───────────────────────────
+
+type ObraTab = 'simulacoes' | 'orcamentos';
+
+function TabSwitcher({ active, onChange }: { active: ObraTab; onChange: (t: ObraTab) => void }) {
+  const TABS: { key: ObraTab; label: string }[] = [
+    { key: 'simulacoes', label: 'Simulações' },
+    { key: 'orcamentos', label: 'Orçamentos' },
+  ];
+  return (
+    <div style={{ display: 'flex', gap: 2, background: 'var(--sand)', borderRadius: 999, padding: 3 }}>
+      {TABS.map(tab => {
+        const isActive = active === tab.key;
+        return (
+          <button
+            key={tab.key}
+            onClick={() => onChange(tab.key)}
+            className="btn--sm"
+            style={{
+              border: 'none', cursor: 'pointer', borderRadius: 999,
+              padding: '7px 16px', fontFamily: 'var(--font-family)',
+              fontSize: 13, fontWeight: 600,
+              background: isActive ? '#fff' : 'transparent',
+              color: isActive ? 'var(--clay)' : 'var(--stone)',
+              boxShadow: isActive ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+              transition: 'background var(--transition-fast), color var(--transition-fast)',
+            }}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -245,6 +281,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
   const { withAuth } = useProtectedAction();
 
   const [divisions, setDivisions] = useState<ProjectDivision[]>(() => cloneDivisions(project.divisions));
+  // Separadores de topo: "Simulações" mostra a tabela editável resultante do
+  // questionário; "Orçamentos" mostra só a comparação com propostas de
+  // empreiteiros. Simplifica a experiência do cliente separando as duas.
+  const [activeTab, setActiveTab] = useState<'simulacoes' | 'orcamentos'>('simulacoes');
   // Comportamento em acordeão: nunca mais que uma divisão aberta ao mesmo
   // tempo — abrir uma fecha automaticamente qualquer outra.
   const [expandedDivision, setExpandedDivision] = useState<string | null>(() => divisions[0]?.workType ?? null);
@@ -560,36 +600,41 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
           <div>
             <h1 style={{ fontSize: 26, fontWeight: 500, letterSpacing: -0.5, color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.1 }}>{title}</h1>
           </div>
-          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-            {/* Orçamento já guardado, sem alterações pendentes: mostra "Editar simulação"
-                para desbloquear os campos — o "Guardar" fica no rodapé. */}
-            {activeBudgetId && !isDirty && !editingUnlocked && saveMode === 'idle' && (
-              <button
-                onClick={() => withAuth(() => setEditingUnlocked(true))}
-                className="btn btn--sm"
-                style={{ display: 'flex', alignItems: 'center', gap: 6, borderRadius: 999, background: 'rgba(217,119,66,0.10)', color: 'var(--clay)' }}
-                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.17)')}
-                onMouseLeave={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.10)')}
-              >
-                <svg width="13" height="13" fill="none" stroke="var(--clay)" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                </svg>
-                Editar simulação
-              </button>
+          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 20 }}>
+            <TabSwitcher active={activeTab} onChange={setActiveTab} />
+            {activeTab === 'simulacoes' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {/* Orçamento já guardado, sem alterações pendentes: mostra "Editar simulação"
+                    para desbloquear os campos — o "Guardar" fica no rodapé. */}
+                {activeBudgetId && !isDirty && !editingUnlocked && saveMode === 'idle' && (
+                  <button
+                    onClick={() => withAuth(() => setEditingUnlocked(true))}
+                    className="btn btn--sm"
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, borderRadius: 999, background: 'rgba(217,119,66,0.10)', color: 'var(--clay)' }}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.17)')}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.10)')}
+                  >
+                    <svg width="13" height="13" fill="none" stroke="var(--clay)" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                    Editar simulação
+                  </button>
+                )}
+                <button
+                  onClick={handlePreview}
+                  className="btn btn--sm"
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, borderRadius: 999, background: 'rgba(217,119,66,0.10)', color: 'var(--clay)' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.17)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.10)')}
+                >
+                  <svg width="14" height="14" fill="none" stroke="var(--clay)" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+                  </svg>
+                  Pré-visualizar
+                </button>
+              </div>
             )}
-            <button
-              onClick={handlePreview}
-              className="btn btn--sm"
-              style={{ display: 'flex', alignItems: 'center', gap: 6, borderRadius: 999, background: 'rgba(217,119,66,0.10)', color: 'var(--clay)' }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.17)')}
-              onMouseLeave={e => (e.currentTarget.style.background = 'rgba(217,119,66,0.10)')}
-            >
-              <svg width="14" height="14" fill="none" stroke="var(--clay)" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
-              </svg>
-              Pré-visualizar
-            </button>
           </div>
         </div>
       </div>
@@ -601,7 +646,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
           altura automática (fica 0), no Grid resolve corretamente. O card continua
           a vir depois dos cartões no código, mas usa `order` CSS para se manter
           visualmente à direita; os cartões ocupam a coluna flexível (1fr). ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: `minmax(0, 1fr) minmax(0, ${CARD_DESIGN_WIDTH}px)`, alignItems: 'stretch', gap: 24, padding: '20px 64px 40px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: activeTab === 'simulacoes' ? `minmax(0, 1fr) minmax(0, ${CARD_DESIGN_WIDTH}px)` : '1fr', alignItems: 'stretch', gap: 24, padding: '20px 64px 40px' }}>
 
         {/* Card: gráfico e legenda nas proporções exatas do ficheiro de referência,
             escalado uniformemente (CSS puro, container query) para caber no espaço
@@ -612,6 +657,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
             margem (CARD_MARGIN) do cabeçalho e do rodapé — nunca se mexe, nem
             sequer no fim do scroll (ao contrário de sticky, que "descola" perto do
             fim do seu contentor). */}
+        {activeTab === 'simulacoes' && (
         <div style={{
           position: 'fixed', top: NAVBAR_HEIGHT + HEADER_HEIGHT + CARD_MARGIN, right: 64,
           width: `min(${CARD_DESIGN_WIDTH}px, calc(100vw - 128px))`,
@@ -799,6 +845,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
         </div>
         </div>
         </div>
+        )}
 
         {/* Coluna esquerda — cartões expansíveis por divisão, ordenados visualmente
             antes do card acima (order: 1 < order: 2 no wrapper grid). */}
@@ -895,6 +942,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
               {/* ── Corpo ─────────────────────────────────────────────────── */}
               {!isCollapsed && (
                 <>
+                {activeTab === 'simulacoes' ? (
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid rgba(26,26,24,0.07)', background: '#faf8f5' }}>
@@ -1068,41 +1116,38 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
                       </tfoot>
                     )}
                   </table>
-
-                  {/* ── Orçamentos de empreiteiros para esta divisão ─────── */}
-                  {activeBudgetId && divisionIdMap[division.workType] !== undefined && (
-                    <BudgetComparisonView
-                      divisionLabel={division.label}
-                      items={buildAlineas(division)}
-                      contractorBudgets={contractorBudgets.filter(cb => cb.division_id === divisionIdMap[division.workType])}
-                      onAdd={() => withAuth(() => setContractorForm({
-                        divisionId: divisionIdMap[division.workType],
-                        divisionLabel: division.label,
-                        items: buildAlineas(division),
-                      }))}
-                      onEdit={cb => setContractorForm({
-                        divisionId: divisionIdMap[division.workType],
-                        divisionLabel: division.label,
-                        items: buildAlineas(division),
-                        existing: cb,
-                      })}
-                      onDelete={handleDeleteContractorBudget}
-                    />
-                  )}
+                ) : (
+                  <>
+                    {activeBudgetId && divisionIdMap[division.workType] !== undefined ? (
+                      <BudgetComparisonView
+                        divisionLabel={division.label}
+                        items={buildAlineas(division)}
+                        contractorBudgets={contractorBudgets.filter(cb => cb.division_id === divisionIdMap[division.workType])}
+                        onAdd={() => withAuth(() => setContractorForm({
+                          divisionId: divisionIdMap[division.workType],
+                          divisionLabel: division.label,
+                          items: buildAlineas(division),
+                        }))}
+                        onEdit={cb => setContractorForm({
+                          divisionId: divisionIdMap[division.workType],
+                          divisionLabel: division.label,
+                          items: buildAlineas(division),
+                          existing: cb,
+                        })}
+                        onDelete={handleDeleteContractorBudget}
+                      />
+                    ) : !activeBudgetId ? (
+                      <div style={{ padding: '24px 28px', textAlign: 'center', color: 'var(--stone-soft)', fontSize: 14 }}>
+                        Guarde o orçamento para poder comparar com propostas de empreiteiros.
+                      </div>
+                    ) : null}
+                  </>
+                )}
                 </>
               )}
             </div>
           );
         })}
-
-        {!activeBudgetId && (
-          <div style={{
-            background: '#ffffff', borderRadius: 16, boxShadow: '0 2px 24px rgba(26,26,24,0.07)',
-            padding: '24px 28px', textAlign: 'center', color: 'var(--stone-soft)', fontSize: 14,
-          }}>
-            Guarde o orçamento para poder comparar com propostas de empreiteiros.
-          </div>
-        )}
         </div>
 
       </div>
@@ -1135,7 +1180,9 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
         </div>
         <div style={{ display: 'flex', gap: 12 }}>
           {/* Guardar — com popover de escolha quando é orçamento já guardado. Fica à
-              esquerda de "Adicionar divisão" enquanto se está a editar o orçamento. */}
+              esquerda de "Adicionar divisão" enquanto se está a editar o orçamento.
+              Só faz sentido no separador Simulações (edição de itens). */}
+          {activeTab === 'simulacoes' && (
           <div style={{ position: 'relative' }}>
 
             {saveMode === 'choosing' && (
@@ -1266,6 +1313,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onAddDi
               </button>
             )}
           </div>
+          )}
           {onAddDivision && (
             <button
               className="btn btn-primary"
