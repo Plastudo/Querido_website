@@ -67,6 +67,26 @@ export function buildBudget(
       continue;
     }
 
+    // Counter questions — counts stored as JSON {option_value: qty}
+    if (question.type === 'counter') {
+      let counts: Record<string, number> = {};
+      try { counts = JSON.parse(String(answer)); } catch { /* not JSON */ }
+      for (const opt of question.options) {
+        const qty = counts[opt.value] ?? 0;
+        if (qty <= 0 || !opt.budgetItem || !opt.costs.length) continue;
+        const material  = costOf(opt, 'material')  * qty;
+        const labor     = costOf(opt, 'labor')     * qty;
+        const overhead  = costOf(opt, 'overhead')  * qty;
+        lineItems.push({
+          optionId: opt.id, description: opt.budgetItem.description,
+          category: opt.budgetItem.category, quantity: qty,
+          materialCost: material, laborCost: labor, overheadCost: overhead,
+          totalCost: material + labor + overhead,
+        });
+      }
+      continue;
+    }
+
     // Only choice/boolean questions drive budget items
     if (question.type !== 'choice' && question.type !== 'boolean') continue;
 
@@ -193,6 +213,8 @@ export interface UseSupabaseQuestionnaireReturn {
   answerNumeric: (value: number) => void;
   /** Call for text questions */
   answerText: (value: string) => void;
+  /** Call for counter questions */
+  answerCounter: (counts: Record<string, number>) => void;
   goBack: () => void;
   restart: () => void;
 }
@@ -299,6 +321,11 @@ export function useSupabaseQuestionnaire(
     [advance],
   );
 
+  const answerCounter = useCallback(
+    (counts: Record<string, number>) => advance(JSON.stringify(counts), null),
+    [advance],
+  );
+
   const goBack = useCallback(() => {
     setHistory(prev => {
       if (prev.length === 0) return prev;
@@ -328,6 +355,7 @@ export function useSupabaseQuestionnaire(
     answerMulti,
     answerNumeric,
     answerText,
+    answerCounter,
     goBack,
     restart,
   };

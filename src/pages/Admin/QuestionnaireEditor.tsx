@@ -25,12 +25,14 @@ const C = {
 };
 
 const TYPE_LABEL: Record<string, string> = {
-  boolean: 'Sim/Não', choice: 'Escolha única', multi_choice: 'Escolha múltipla', numeric: 'Número', text: 'Texto',
+  boolean: 'Sim/Não', choice: 'Escolha única', multi_choice: 'Escolha múltipla',
+  numeric: 'Número', text: 'Texto', counter: 'Contador (+/−)',
 };
 const TYPE_COLOR: Record<string, string> = {
   boolean: 'rgba(83,74,183,0.13)', choice: 'rgba(83,74,183,0.08)',
   multi_choice: 'rgba(63,106,130,0.12)',
   numeric: 'rgba(35,110,50,0.1)', text: 'rgba(155,122,31,0.12)',
+  counter: 'rgba(180,100,20,0.12)',
 };
 
 const UNIT_OPTIONS = [
@@ -266,7 +268,7 @@ function QuestionPanel({
   onOptionChange: (idx: number, changes: Partial<AdminOption>) => void;
 }) {
   const [expandedOptions, setExpandedOptions] = useState<Set<number>>(new Set());
-  const showOptions = editQ.type === 'choice' || editQ.type === 'multi_choice' || editQ.type === 'boolean';
+  const showOptions = editQ.type === 'choice' || editQ.type === 'multi_choice' || editQ.type === 'boolean' || editQ.type === 'counter';
 
   const toggleOption = (idx: number) =>
     setExpandedOptions(prev => {

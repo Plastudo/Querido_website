@@ -12,6 +12,7 @@ interface Props {
   onAnswerMulti: (values: string[], options: OptionWithDetails[]) => void;
   onAnswerNumeric: (value: number) => void;
   onAnswerText: (value: string) => void;
+  onAnswerCounter: (counts: Record<string, number>) => void;
   onBack: () => void;
   canGoBack: boolean;
 }
@@ -264,6 +265,7 @@ export default function QuestionRenderer({
   onAnswerMulti,
   onAnswerNumeric,
   onAnswerText,
+  onAnswerCounter,
   onBack,
   canGoBack,
 }: Props) {
@@ -272,6 +274,10 @@ export default function QuestionRenderer({
   const [multiSelected, setMultiSelected] = useState<Set<string>>(new Set(savedMultiAnswers));
   const [addonSelected, setAddonSelected] = useState<Set<string>>(new Set());
   const [pendingChoice, setPendingChoice] = useState<OptionWithDetails | null>(null);
+  const [counterCounts, setCounterCounts] = useState<Record<string, number>>(() => {
+    if (question.type !== 'counter' || savedAnswer === undefined) return {};
+    try { return JSON.parse(String(savedAnswer)); } catch { return {}; }
+  });
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -328,9 +334,11 @@ export default function QuestionRenderer({
       question.type === 'text' && savedAnswer !== undefined ? String(savedAnswer) : '',
     );
     setMultiSelected(new Set(savedMultiAnswers));
-    // Restore add-on state when going back to a question that had linked add-ons
     setAddonSelected(new Set(parsedSavedChoice.addonValues));
     setPendingChoice(null);
+    if (question.type === 'counter') {
+      try { setCounterCounts(JSON.parse(String(savedAnswer ?? '{}'))); } catch { setCounterCounts({}); }
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question.id, savedAnswer, question.type]);
 
@@ -409,12 +417,14 @@ export default function QuestionRenderer({
   };
 
   const choiceNeedsSubmit = (question.type === 'boolean' || question.type === 'choice') && hasLinkedAddons && pendingChoice != null;
-  const needsExplicitSubmit = question.type === 'numeric' || question.type === 'text' || question.type === 'multi_choice' || choiceNeedsSubmit;
+  const needsExplicitSubmit = question.type === 'numeric' || question.type === 'text' || question.type === 'multi_choice' || question.type === 'counter' || choiceNeedsSubmit;
 
   const handleContinue = () => {
     if (choiceNeedsSubmit && pendingChoice) {
       const selectedAddons = question.options.filter(o => o.is_addon && addonSelected.has(o.value));
       onAnswerWithOption(pendingChoice, selectedAddons.length > 0 ? selectedAddons : undefined);
+    } else if (question.type === 'counter') {
+      onAnswerCounter(counterCounts);
     } else if (question.type === 'numeric') {
       handleNumericSubmit();
     } else if (question.type === 'multi_choice') {
@@ -426,6 +436,7 @@ export default function QuestionRenderer({
 
   const isContinueDisabled =
     choiceNeedsSubmit ? false
+    : question.type === 'counter' ? !Object.values(counterCounts).some(v => v > 0)
     : question.type === 'numeric' ? !isNumericValid()
     : question.type === 'multi_choice' ? multiSelected.size === 0
     : question.type === 'text' ? !textValue.trim()
@@ -554,6 +565,105 @@ export default function QuestionRenderer({
               </div>
             )}
           </>
+        )}
+
+        {/* Counter (+/− por opção com estore opcional) */}
+        {question.type === 'counter' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {mainOptions.map(opt => {
+              const qty = counterCounts[opt.value] ?? 0;
+              const unitCost = opt.costs.reduce((s, c) => s + Number(c.value), 0);
+              const linkedAddons = linkedAddonsMap.get(opt.id) ?? [];
+              return (
+                <div key={opt.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    padding: '12px 16px',
+                    background: qty > 0 ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'var(--parchment)',
+                    border: `1.5px solid ${qty > 0 ? 'var(--clay)' : 'var(--line-2)'}`,
+                    borderRadius: 10,
+                    transition: 'border-color 0.15s, background 0.15s',
+                  }}>
+                    <div style={{ flex: 1 }}>
+                      <span style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: 'var(--ink)' }}>
+                        {opt.label}
+                      </span>
+                      {unitCost > 0 && (
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--stone)', marginLeft: 8 }}>
+                          ~{unitCost.toLocaleString('pt-PT')}€/un
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <button
+                        onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: Math.max(0, (prev[opt.value] ?? 0) - 1) }))}
+                        disabled={qty === 0}
+                        style={{
+                          width: 32, height: 32, borderRadius: '6px 0 0 6px',
+                          border: '1px solid var(--line-2)', borderRight: 'none',
+                          background: qty === 0 ? 'rgba(0,0,0,0.03)' : '#fff',
+                          fontSize: 17, lineHeight: 1, cursor: qty === 0 ? 'not-allowed' : 'pointer',
+                          color: qty === 0 ? 'var(--line-2)' : 'var(--ink)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}
+                      >−</button>
+                      <div style={{
+                        width: 40, height: 32,
+                        border: '1px solid var(--line-2)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, color: 'var(--ink)',
+                        background: '#fff',
+                      }}>{qty}</div>
+                      <button
+                        onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: (prev[opt.value] ?? 0) + 1 }))}
+                        style={{
+                          width: 32, height: 32, borderRadius: '0 6px 6px 0',
+                          border: '1px solid var(--line-2)', borderLeft: 'none',
+                          background: '#fff', fontSize: 17, lineHeight: 1, cursor: 'pointer',
+                          color: 'var(--ink)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}
+                      >+</button>
+                    </div>
+                  </div>
+                  {qty > 0 && linkedAddons.map(addon => {
+                    const addonCost = addon.costs.reduce((s, c) => s + Number(c.value), 0);
+                    const checked = (counterCounts[addon.value] ?? 0) > 0;
+                    return (
+                      <div
+                        key={addon.id}
+                        onClick={() => setCounterCounts(prev => ({ ...prev, [addon.value]: checked ? 0 : (prev[opt.value] ?? 0) }))}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 10,
+                          padding: '9px 14px', marginLeft: 16,
+                          background: checked ? 'color-mix(in srgb, var(--clay) 6%, white)' : 'rgba(0,0,0,0.02)',
+                          border: `1px solid ${checked ? 'var(--clay)' : 'var(--line-2)'}`,
+                          borderRadius: 8, cursor: 'pointer', userSelect: 'none',
+                        }}
+                      >
+                        <div style={{
+                          width: 16, height: 16, borderRadius: 3, flexShrink: 0,
+                          border: `1.5px solid ${checked ? 'var(--clay)' : 'var(--line-2)'}`,
+                          background: checked ? 'var(--clay)' : 'transparent',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          {checked && <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                        </div>
+                        <span style={{ flex: 1, fontFamily: 'var(--font-body)', fontSize: 13, color: 'var(--ink)' }}>
+                          {addon.label}
+                        </span>
+                        {addonCost > 0 && (
+                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone)' }}>
+                            +{addonCost.toLocaleString('pt-PT')}€/un
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
         )}
 
         {/* Input numérico */}

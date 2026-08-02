@@ -4,7 +4,7 @@ export interface DBQuestion {
   id: number;
   index: string;
   text: string;
-  type: 'boolean' | 'numeric' | 'choice' | 'multi_choice' | 'text';
+  type: 'boolean' | 'numeric' | 'choice' | 'multi_choice' | 'text' | 'counter';
   required: boolean;
   help_text: string | null;
   unit: string | null;
