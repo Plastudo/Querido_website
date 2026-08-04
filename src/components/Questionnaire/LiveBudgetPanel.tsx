@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { Fragment, useRef, useEffect, useState } from 'react';
 import type { LiveBudget } from '../../types/questionnaire';
 
 interface Props {
@@ -94,6 +94,23 @@ export default function LiveBudgetPanel({ budget }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
 
+      {/* Nota — o orçamento é ajustável no final */}
+      <div className="q-tip-card" style={{ marginBottom: 'var(--space-6)', flexShrink: 0 }}>
+        <div className="q-tip-card__inner">
+          <svg className="q-tip-card__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <div className="q-tip-card__body">
+            <span className="q-tip-card__label">Nota</span>
+            <p className="q-tip-card__text" style={{ fontWeight: 700, textAlign: 'justify' }}>
+              No final do questionário pode ajustar qualquer valor que pretenda, que já tenha informação ou que necessite de maior detalhe.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Cabeçalho */}
       <div style={{ marginBottom: 'var(--space-6)', flexShrink: 0 }}>
         <div style={{
@@ -130,11 +147,11 @@ export default function LiveBudgetPanel({ budget }: Props) {
 
               <div style={{ display: 'grid', gridTemplateColumns: '13px 1fr auto', alignItems: 'center', gap: '6px var(--space-3)', rowGap: 'var(--space-2)' }}>
                 {breakdown.map(({ label, value, Icon }) => (
-                  <>
-                    <span key={label + '-icon'} style={{ color: 'var(--stone)', display: 'flex', alignItems: 'center' }}>
+                  <Fragment key={label}>
+                    <span style={{ color: 'var(--stone)', display: 'flex', alignItems: 'center' }}>
                       <Icon />
                     </span>
-                    <span key={label + '-label'} style={{
+                    <span style={{
                       fontFamily: 'var(--font-mono)',
                       fontSize: 12,
                       letterSpacing: '0.04em',
@@ -144,7 +161,6 @@ export default function LiveBudgetPanel({ budget }: Props) {
                       {label}
                     </span>
                     <AnimatedNumber
-                      key={label + '-value'}
                       value={value}
                       style={{
                         fontFamily: 'var(--font-display)',
@@ -156,7 +172,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
                         textAlign: 'right',
                       }}
                     />
-                  </>
+                  </Fragment>
                 ))}
               </div>
             </>
