@@ -78,6 +78,7 @@ function CellInput({ value, type = 'text', onChange, placeholder, align = 'left'
       step={step}
       placeholder={placeholder}
       onChange={e => onChange(e.target.value)}
+      onWheel={type === 'number' ? e => e.currentTarget.blur() : undefined}
       className={`w-full bg-transparent border-0 border-b border-transparent focus:border-[var(--color-border-focus)] focus:outline-none py-1 transition-colors`}
       style={{
         fontSize: 15,

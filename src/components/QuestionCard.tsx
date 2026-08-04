@@ -181,6 +181,7 @@ export default function QuestionCard({ question, savedAnswer, onNext, onBack, is
             value={String(value)}
             onChange={e => setValue(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleAdvance(); }}
+            onWheel={e => e.currentTarget.blur()}
             placeholder="0"
             autoFocus
             style={{ fontSize: 17 }}
