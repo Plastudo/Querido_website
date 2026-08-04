@@ -5,6 +5,7 @@ import QuestionRenderer from '../components/Questionnaire/QuestionRenderer';
 import LiveBudgetPanel from '../components/Questionnaire/LiveBudgetPanel';
 import ProgressBar from '../components/ProgressBar';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
+import { updateClientBudget } from '../services/clientBudgetService';
 import type { Region, Project } from '../types';
 
 interface Props {
@@ -20,9 +21,10 @@ export default function SupabaseQuestionnaire({
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const locationState = location.state as { project?: Project; categoryLabel?: string } | null;
+  const locationState = location.state as { project?: Project; categoryLabel?: string; savedBudgetId?: string } | null;
   const project = locationState?.project ?? null;
   const categoryLabel = locationState?.categoryLabel ?? labelProp;
+  const savedBudgetId = locationState?.savedBudgetId;
   const region = (searchParams.get('region') as Region) ?? 'Norte';
 
   // Must be before any conditional returns — Rules of Hooks.
@@ -64,9 +66,25 @@ export default function SupabaseQuestionnaire({
           answers,
         },
       ],
+      targetBudget: project?.targetBudget,
     };
 
-    navigate('/orcamento/obra', { replace: true, state: { project: updatedProject } });
+    (async () => {
+      // Se a obra já tinha sido guardada, a divisão nova é gravada automaticamente
+      // — o utilizador não precisa de voltar a clicar em "Guardar".
+      if (savedBudgetId) {
+        try {
+          await updateClientBudget(
+            savedBudgetId,
+            updatedProject.divisions.map(d => ({ workType: d.workType, answers: d.answers ?? {} })),
+            updatedProject.targetBudget ?? null,
+          );
+        } catch (e) {
+          console.error('Falha ao guardar automaticamente a nova divisão:', e);
+        }
+      }
+      navigate('/orcamento/obra', { replace: true, state: { project: updatedProject, savedBudgetId } });
+    })();
   }, [isComplete]);
 
   // ── Loading ─────────────────────────────────────────────────────────────────

@@ -41,7 +41,7 @@ function useLoadedBudget(savedBudgetId: string) {
         );
 
         if (!cancelled) {
-          setProject({ region: (saved.region as Region) ?? 'Norte', divisions });
+          setProject({ region: (saved.region as Region) ?? 'Norte', divisions, targetBudget: saved.target_budget });
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Erro ao carregar orçamento.');
@@ -73,8 +73,8 @@ export default function ProjectBudget() {
       <ConsolidatedBudgetView
         project={projectFromState}
         savedBudgetId={savedBudgetId}
-        onBack={edited => navigate('/', { state: { project: edited } })}
-        onAddDivision={edited => navigate('/', { state: { project: edited } })}
+        onBack={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
+        onAddDivision={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
         onPreview={data => navigate('/orcamento/preview', { state: data })}
       />
     );
@@ -114,8 +114,8 @@ function LoadedBudgetView({ savedBudgetId }: { savedBudgetId: string }) {
     <ConsolidatedBudgetView
       project={project}
       savedBudgetId={savedBudgetId}
-      onBack={edited => navigate('/', { state: { project: edited } })}
-      onAddDivision={edited => navigate('/', { state: { project: edited } })}
+      onBack={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
+      onAddDivision={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
       onPreview={data => navigate('/orcamento/preview', { state: data })}
     />
   );
