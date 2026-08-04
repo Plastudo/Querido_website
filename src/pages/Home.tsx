@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDivisions, type Division } from '../hooks/useDivisions';
 import type { Region, Project } from '../types';
+import { submitLead } from '../services/leadService';
+import HeroCalculator from '../components/HeroCalculator';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -137,6 +139,150 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
   </>,
 };
 
+interface OfferCardProps {
+  label: string;
+  heading: string;
+  description: string;
+  buttonLabel: string;
+  source: string;
+}
+
+function OfferCard({ label, heading, description, buttonLabel, source }: OfferCardProps) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await submitLead({ email, message, source });
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao enviar. Tente novamente.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="home-pro-card">
+      <span className="q-tick" style={{ top: -7, left: -7 }} />
+      <span className="q-tick" style={{ bottom: -7, right: -7 }} />
+
+      {submitted ? (
+        <div>
+          <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>Obrigado</span>
+          <h3 style={{ fontSize: 'clamp(20px,2.4vw,26px)', letterSpacing: '-0.02em' }}>
+            Recebemos o seu pedido — entraremos em contacto brevemente.
+          </h3>
+        </div>
+      ) : open ? (
+        <form onSubmit={handleSubmit}>
+          {error && (
+            <div className="form-error" role="alert" style={{ marginBottom: 12 }}>
+              {error}
+            </div>
+          )}
+          <div className="form-field">
+            <label className="form-label" htmlFor={`${source}-email`}>O seu email</label>
+            <input
+              id={`${source}-email`}
+              type="email"
+              className="form-input"
+              placeholder="o.seu@email.com"
+              autoComplete="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              disabled={submitting}
+              required
+            />
+          </div>
+          <div className="form-field">
+            <label className="form-label" htmlFor={`${source}-message`}>O que pretende?</label>
+            <textarea
+              id={`${source}-message`}
+              className="form-textarea"
+              placeholder="Descreva o projeto ou a obra que tem em mente…"
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              disabled={submitting}
+              required
+            />
+          </div>
+          <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+            <button type="submit" className="q-btn q-btn--lg" disabled={submitting}>
+              {submitting ? 'A enviar…' : 'Enviar pedido'}
+            </button>
+            <button
+              type="button"
+              className="q-btn q-btn--ghost q-btn--lg"
+              onClick={() => setOpen(false)}
+              disabled={submitting}
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>{label}</span>
+          <h3 style={{ fontSize: 'clamp(20px,2.4vw,26px)', letterSpacing: '-0.02em', marginBottom: 12 }}>
+            {heading}
+          </h3>
+          <p style={{ color: 'var(--stone)', fontSize: 15, marginBottom: 24 }}>
+            {description}
+          </p>
+          <button
+            className="q-btn q-btn--lg"
+            onClick={() => setOpen(true)}
+            style={{ width: '100%', justifyContent: 'center', marginTop: 'auto' }}
+          >
+            {buttonLabel} <span className="q-btn__arrow">→</span>
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ProVersionSection() {
+  return (
+    <section className="home-pro-sec">
+      <div className="wrap">
+        <div className="home-pro-head">
+          <span className="q-label home-pro-label">
+            <span className="q-plus" style={{ width: 9, height: 9 }} />
+            Precisa de mais?
+          </span>
+          <h2 className="home-pro-h2">Duas formas de ir mais além.</h2>
+        </div>
+
+        <div className="home-pro-grid">
+          <OfferCard
+            label="Versão profissional"
+            heading="Pretende uma versão profissional?"
+            description="Deixe o seu email e conte-nos o que precisa — entramos em contacto consigo."
+            buttonLabel="Pedir contacto"
+            source="versao_profissional"
+          />
+          <OfferCard
+            label="Acompanhamento técnico"
+            heading="Acompanhamento personalizado"
+            description="Pretende acompanhamento personalizado de um dos nossos técnicos para acompanhar as obras da sua casa? Entre em contacto connosco."
+            buttonLabel="Falar com um técnico"
+            source="acompanhamento_tecnico"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const location = useLocation();
   const project = (location.state as { project?: Project } | null)?.project;
@@ -162,72 +308,94 @@ export default function Home() {
       {/* ── HERO ── */}
       <section className="home-hero">
         <div className="home-hero__in wrap">
-          <span className="home-hero__kicker q-label">
-            <span className="q-plus" style={{ width: 9, height: 9 }} />
-            {hasProject
-              ? `Obra em curso · ${project!.divisions.length} ${project!.divisions.length === 1 ? 'divisão' : 'divisões'}`
-              : 'Orçamentos de remodelação · em tempo real'
-            }
-          </span>
+          <div className={!hasProject ? 'home-hero__grid' : undefined}>
+            <div className="home-hero__text">
+              <span className="home-hero__kicker q-label">
+                <span className="q-plus" style={{ width: 9, height: 9 }} />
+                {hasProject
+                  ? `Obra em curso · ${project!.divisions.length} ${project!.divisions.length === 1 ? 'divisão' : 'divisões'}`
+                  : 'Orçamentos de remodelação · em tempo real'
+                }
+              </span>
 
-          <h1 className="home-hero__h1">
-            {hasProject ? (
-              <>Adicione outra <em>divisão.</em></>
-            ) : (
-              <>A sua remodelação<em>,</em><br />orçamen<img src="/t-logo.webp" className="hero-t-img" alt="t" />ada ao milímetro<em>.</em></>
+              <h1 className="home-hero__h1">
+                {hasProject ? (
+                  <>Adicione outra <em>divisão.</em></>
+                ) : (
+                  <>A sua remodelação<em>,</em><br />orçamen<img src="/t-logo.webp" className="hero-t-img" alt="t" />ada ao milímetro<em>.</em></>
 
-            )}
-          </h1>
+                )}
+              </h1>
 
-          <p className="home-hero__sub">
-            {hasProject
-              ? 'Escolha a próxima divisão para incluir no orçamento da sua obra.'
-              : 'Escolha as divisões, responda a algumas perguntas e veja o orçamento calcular-se em tempo real — com os preços atuais de materiais e mão de obra.'
-            }
-          </p>
+              <p className="home-hero__sub">
+                {hasProject
+                  ? 'Escolha a próxima divisão para incluir no orçamento da sua obra.'
+                  : 'Escolha as divisões, responda a algumas perguntas e veja o orçamento calcular-se em tempo real — com os preços atuais de materiais e mão de obra.'
+                }
+              </p>
 
-          {!hasProject && (
-            <div className="home-hero__actions">
-              <button
-                className="q-btn q-btn--lg"
-                onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
-              >
-                Cria o teu orçamento <span className="q-btn__arrow">→</span>
-              </button>
-              <button
-                className="q-btn q-btn--ghost q-btn--lg"
-                onClick={() => document.getElementById('como')?.scrollIntoView({ behavior: 'smooth' })}
-              >
-                Como funciona
-              </button>
-            </div>
-          )}
-
-          {!hasProject && (
-            <div className="home-hero__meta">
-              <div>
-                <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Divisões</span>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                  <b className="home-hero__meta-val">
-                    {isLoading ? '—' : divisions.filter(d => !!d.prefix).length}
-                  </b>
-                  {!isLoading && divisions.some(d => !d.prefix) && (
-                    <span className="home-hero__soon"><em>+</em> em breve</span>
-                  )}
+              {!hasProject && (
+                <div className="home-hero__actions">
+                  <button
+                    className="q-btn q-btn--lg"
+                    onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
+                  >
+                    Cria o teu orçamento <span className="q-btn__arrow">→</span>
+                  </button>
+                  <button
+                    className="q-btn q-btn--ghost q-btn--lg"
+                    onClick={() => document.getElementById('como')?.scrollIntoView({ behavior: 'smooth' })}
+                  >
+                    Como funciona
+                  </button>
                 </div>
-              </div>
-              <div>
-                <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Cálculo</span>
-                <b className="home-hero__meta-val">Instantâneo</b>
-              </div>
-              <div>
-                <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Preços</span>
-                <b className="home-hero__meta-val">Atualizados</b>
-              </div>
+              )}
+
+              {!hasProject && (
+                <div className="home-hero__meta">
+                  <div>
+                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Divisões</span>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+                      <b className="home-hero__meta-val">
+                        {isLoading ? '—' : divisions.filter(d => !!d.prefix).length}
+                      </b>
+                      {!isLoading && divisions.some(d => !d.prefix) && (
+                        <span className="home-hero__soon"><em>+</em> em breve</span>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Materiais</span>
+                    <b className="home-hero__meta-val">Personalizáveis</b>
+                  </div>
+                  <div>
+                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Preços</span>
+                    <b className="home-hero__meta-val">Atualizados</b>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
+
+            {!hasProject && <HeroCalculator />}
+          </div>
         </div>
       </section>
+
+      {/* ── MANIFESTO (apenas sem projeto) ── */}
+      {!hasProject && (
+        <section className="home-manifesto">
+          <div className="wrap">
+            <span className="home-manifesto__quote" aria-hidden="true">“</span>
+            <span className="q-label home-manifesto__label">
+              <span className="q-plus" style={{ width: 9, height: 9 }} />
+              O nosso compromisso
+            </span>
+            <p className="home-manifesto__text">
+              Trazemos o <em>know-how</em> de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* ── COMO FUNCIONA (apenas sem projeto) ── */}
       {!hasProject && (
@@ -314,9 +482,15 @@ export default function Home() {
                       tabIndex={isAvailable ? 0 : undefined}
                       onClick={() => isAvailable && handleCategoryClick(div)}
                       onKeyDown={e => { if (isAvailable && (e.key === 'Enter' || e.key === ' ')) handleCategoryClick(div); }}
-                      className="home-room"
-                      style={!isAvailable ? { cursor: 'default' } : undefined}
+                      className={`home-room${!isAvailable ? ' home-room--locked' : ''}`}
                     >
+                      {!isAvailable && (
+                        <span className="home-room__lock" aria-hidden="true">
+                          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="7" width="10" height="7" rx="1.2"/><path d="M5 7 V4.5 A3 3 0 0 1 11 4.5 V7"/>
+                          </svg>
+                        </span>
+                      )}
                       <svg className="home-room__tag" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="var(--clay)" strokeWidth="1.5" strokeLinecap="round">
                         <line x1="6" y1="0" x2="6" y2="12"/>
                         <line x1="0" y1="6" x2="12" y2="6"/>
@@ -362,7 +536,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── PORQUÊ QUERIDO (apenas sem projeto) ── */}
+      {/* ── PORQUÊ O PATO + BRAVO (apenas sem projeto) ── */}
       {!hasProject && (
         <section className="home-why" id="porque">
           <div className="wrap home-sec" style={{ paddingBottom: 96 }}>
@@ -372,7 +546,7 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="1" y="6" width="14" height="4" rx="1"/><rect x="6" y="6.8" width="4" height="2.4" rx="1.2"/>
                   </svg>
-                  03 / PORQUÊ QUERIDO
+                  03 / PORQUÊ O PATO + BRAVO
                 </span>
                 <h2 className="home-sec__h2" style={{ color: '#fff' }}>Números honestos, antes da primeira parede.</h2>
               </div>
@@ -382,7 +556,7 @@ export default function Home() {
                 { n: '// 01', t: 'Preços sempre atuais', p: 'Ligado a uma base de dados de preços de materiais e mão de obra, atualizada continuamente. O que vê reflete o mercado de hoje.' },
                 { n: '// 02', t: 'Cálculo em tempo real', p: 'O valor muda à medida que decide. Sem formulários para enviar, sem esperar dias por um técnico.' },
                 { n: '// 03', t: 'A sua área de cliente', p: 'Guarde vários cenários lado a lado, reveja e reabra os orçamentos quando quiser. A sua remodelação, organizada.' },
-                { n: '// 04', t: 'Sem surpresas', p: 'Mostramos o intervalo provável — o mínimo e o máximo realistas. Não um número de fachada que muda na obra.' },
+                { n: '// 04', t: 'Sem surpresas', p: 'Não prometemos valores, ajudamos a decompô-los para perceber os custos reais e tomar decisões informadas.' },
               ].map(f => (
                 <div key={f.n} className="home-feat">
                   <span className="q-label" style={{ color: 'var(--clay)', display: 'block', marginBottom: 14 }}>{f.n}</span>
@@ -422,6 +596,9 @@ export default function Home() {
         </section>
       )}
 
+      {/* ── VERSÃO PROFISSIONAL (captação de leads) ── */}
+      {!hasProject && <ProVersionSection />}
+
       {/* ── FOOTER ── */}
       <footer className="home-foot">
         <div className="wrap">
@@ -439,7 +616,7 @@ export default function Home() {
               <h4 className="home-foot__h4">Produto</h4>
               <a href="#como" className="home-foot__link">Como funciona</a>
               <a href="#divisoes" className="home-foot__link">Divisões</a>
-              <a href="#porque" className="home-foot__link">Porquê Querido</a>
+              <a href="#porque" className="home-foot__link">Porquê o Pato + Bravo</a>
             </div>
             <div>
               <h4 className="home-foot__h4">Empresa</h4>

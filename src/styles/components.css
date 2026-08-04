@@ -952,8 +952,11 @@ p { margin: 0; }
 
 .home-hero__meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 34px;
 }
+
+.home-hero__meta > div { max-width: 220px; }
 
 .home-hero__meta-val {
   font-family: var(--font-display);
@@ -985,6 +988,151 @@ p { margin: 0; }
   .home-hero__h1 { font-size: clamp(36px, 10vw, 56px); }
   .home-hero__sub { font-size: 17px; }
   .home-hero__meta { gap: 20px; }
+}
+
+.home-hero__grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 56px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .home-hero__grid { grid-template-columns: 1fr; gap: 40px; }
+}
+
+/* ============================================================
+   HOME — CALCULADORA RÁPIDA (hero)
+   ============================================================ */
+.hero-calc {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 32px 30px;
+  box-shadow: var(--shadow-md);
+  transition: filter 0.55s ease;
+}
+
+/* "Construção nova" selecionada — vira as cores do simulador ao contrário */
+.hero-calc--inverted {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.hero-calc__toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.hero-calc__toggle-btn {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--stone);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+  text-align: center;
+}
+
+.hero-calc__toggle-btn--active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.hero-calc__field { margin-bottom: 22px; }
+
+.hero-calc__field-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--stone);
+  margin-bottom: 10px;
+}
+
+.hero-calc__field-label b {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.hero-calc__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hero-calc__pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.hero-calc__pill--active {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: #fff;
+}
+
+.hero-calc__range {
+  width: 100%;
+  accent-color: var(--clay);
+}
+
+.hero-calc__region {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 9px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--stone);
+  cursor: not-allowed;
+}
+
+.hero-calc__result {
+  border-top: 1px solid var(--line-2);
+  padding-top: 22px;
+}
+
+.hero-calc__price {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--clay-deep);
+  margin-bottom: 6px;
+}
+
+.hero-calc__note {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--stone);
+  letter-spacing: .02em;
 }
 
 /* ============================================================
@@ -1154,10 +1302,36 @@ p { margin: 0; }
 
 .home-room:hover .home-room__plan { color: var(--clay); }
 
-/* Cards indisponíveis: opacidade só no conteúdo, nunca na cruz */
-.home-room[style*="default"] .home-room__plan,
-.home-room[style*="default"] .home-room__name,
-.home-room[style*="default"] .home-room__price { opacity: 0.4; }
+/* Cards indisponíveis: opacidade só no conteúdo, nunca na cruz nem no cadeado */
+.home-room--locked {
+  cursor: default;
+  background: var(--paper-warm2);
+}
+
+.home-room--locked:hover {
+  border-color: var(--line-2);
+  transform: none;
+  box-shadow: none;
+}
+
+.home-room--locked .home-room__plan,
+.home-room--locked .home-room__name,
+.home-room--locked .home-room__price { opacity: 0.4; }
+
+.home-room__lock {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+}
 
 .home-room__name {
   font-family: var(--font-display);
@@ -1179,6 +1353,63 @@ p { margin: 0; }
 
 @media (max-width: 880px) { .home-rooms { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 480px) { .home-rooms { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   HOME — MANIFESTO
+   ============================================================ */
+.home-manifesto {
+  padding: 96px 0;
+  background: var(--paper-warm2);
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  text-align: center;
+}
+
+.home-manifesto .wrap {
+  max-width: 860px;
+  position: relative;
+}
+
+.home-manifesto__quote {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 110px;
+  line-height: 0.5;
+  color: var(--clay-soft);
+  margin-bottom: 18px;
+}
+
+.home-manifesto__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--clay);
+  margin-bottom: 22px;
+}
+
+.home-manifesto__text {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.home-manifesto__text em {
+  font-style: normal;
+  color: var(--clay-deep);
+}
+
+@media (max-width: 720px) {
+  .home-manifesto { padding: 64px 0; }
+  .home-manifesto__quote { font-size: 80px; }
+}
+
+@media (max-width: 720px) {
+  .home-manifesto { padding: 76px 0; }
+  .home-manifesto__quote { font-size: 80px; }
+}
 
 /* ============================================================
    HOME — PORQUÊ QUERIDO (fundo escuro)
@@ -1228,6 +1459,58 @@ p { margin: 0; }
 
 @media (max-width: 720px) {
   .home-cta-box { padding: 36px 24px; flex-direction: column; align-items: flex-start; }
+}
+
+/* ============================================================
+   HOME — PRO (versão profissional)
+   ============================================================ */
+.home-pro-sec {
+  background: var(--ink);
+  padding: 100px 0;
+}
+
+.home-pro-head {
+  max-width: 640px;
+  margin-bottom: 48px;
+}
+
+.home-pro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 32px;
+  align-items: stretch;
+}
+
+.home-pro-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--clay);
+}
+
+.home-pro-h2 {
+  color: #fff;
+  font: var(--display-2);
+  letter-spacing: -0.03em;
+  margin-top: 16px;
+}
+
+.home-pro-card {
+  position: relative;
+  background: var(--paper);
+  border: 1.5px solid var(--clay);
+  border-radius: var(--radius);
+  padding: 40px 36px;
+  box-shadow: var(--shadow-clay);
+  display: flex;
+  flex-direction: column;
+}
+
+.home-pro-card .q-tick::before,
+.home-pro-card .q-tick::after { background: var(--clay); }
+
+@media (max-width: 860px) {
+  .home-pro-grid { grid-template-columns: 1fr; gap: 40px; }
 }
 
 /* ============================================================
