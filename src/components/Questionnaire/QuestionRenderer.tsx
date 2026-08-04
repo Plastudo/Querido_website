@@ -102,8 +102,6 @@ export default function QuestionRenderer({
     const el = containerRef.current;
     if (!el) return;
 
-    let lastWidth = el.clientWidth;
-
     const snap = () => {
       const rightRemainder = el.clientWidth % GRID;
       el.style.setProperty('--snap-right', `${rightRemainder}px`);
@@ -117,19 +115,25 @@ export default function QuestionRenderer({
       }
     };
 
-    // Only re-snap on real width changes (e.g. window resize). Reacting to height
-    // changes here is what caused the feedback loop: the card growing (extra counter
-    // rows, addon checkboxes) resizes `el`, snap() then shifts the card's margin-top
-    // based on its position, which can resize `el` again — a runaway resize/repaint
-    // loop that read as the page "jumping" when picking multiple counter options.
-    const ro = new ResizeObserver(() => {
-      if (el.clientWidth === lastWidth) return;
-      lastWidth = el.clientWidth;
-      snap();
-    });
-    ro.observe(el);
+    // React only to actual window resizes, not a ResizeObserver on `el` itself.
+    // Observing `el` and writing margins back onto a descendant of `el` is a
+    // feedback loop waiting to happen: growing content (counter rows, addon
+    // checkboxes) can toggle the panel's scrollbar, which changes `el`'s own
+    // width, which re-triggers the observer — a runaway resize loop the browser
+    // reports as "ResizeObserver loop completed with undelivered notifications"
+    // and that reads as the page endlessly jumping. Window resize is decoupled
+    // from `el`'s content-driven size, so it can't feed back into itself.
+    let raf = 0;
+    const onResize = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(snap);
+    };
+    window.addEventListener('resize', onResize);
     snap();
-    return () => ro.disconnect();
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   useEffect(() => {
