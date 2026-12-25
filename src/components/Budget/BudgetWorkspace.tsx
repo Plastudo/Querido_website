@@ -16,6 +16,7 @@
  *     proposals={proposals}
  *     editedItemIds={editedItemIds}
  *     pendingCount={pendingCount}
+ *     isSaved={!!activeBudgetId}
  *     onQuantityChange={(w, id, v) => updateItem(w, id, { quantity: v })}
  *     onMaterialChange={(w, id, v) => updateItem(w, id, { materialCost: v })}
  *     onRevertItem={revertItem}
@@ -32,7 +33,7 @@
  * Fora isso, só React.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
 
@@ -55,8 +56,11 @@ export interface BudgetWorkspaceProps {
   proposals?: ContractorProposal[];
   /** ids de alíneas com edição por gravar — desenha o botão de reverter */
   editedItemIds?: string[];
-  /** nº de alterações pendentes; 0 = tudo gravado */
+  /** nº de alterações pendentes face à última versão gravada */
   pendingCount?: number;
+  /** false enquanto a obra nunca foi gravada na conta do cliente */
+  isSaved: boolean;
+  isSaving?: boolean;
   onQuantityChange: (workType: string, itemId: string, quantity: number) => void;
   onMaterialChange: (workType: string, itemId: string, materialCost: number) => void;
   onRevertItem: (workType: string, itemId: string) => void;
@@ -189,7 +193,7 @@ function allSplit(divisions: ProjectDivision[]): Split {
 export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const {
     projectTitle, divisions, targetBudget, proposals = [], editedItemIds = [],
-    pendingCount = 0, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
+    pendingCount = 0, isSaved, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
     onPreview, onBack, onAddProposal, onEditProposal, onDeleteProposal,
   } = props;
 
@@ -200,7 +204,10 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
 
   const grandTotal = useMemo(() => divisions.reduce((t, d) => t + divisionTotal(d), 0), [divisions]);
   const target = targetBudget ?? 0;
-  const gaugePct = target > 0 ? Math.min(100, (grandTotal / target) * 100) : 0;
+  const targetPct = target > 0 ? (grandTotal / target) * 100 : 0;
+  const gaugePct = Math.min(100, targetPct);
+  const targetInputRef = useRef<HTMLInputElement>(null);
+  const needsSave = !isSaved || pendingCount > 0;
   const margin = deviation(target, grandTotal);
   const overBudget = target > 0 && grandTotal > target;
 
@@ -240,6 +247,8 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
                   <span style={labelStyle}>Budget</span>
                   <input
+                    ref={targetInputRef}
+                    aria-label="Budget da obra em euros"
                     type="text"
                     inputMode="decimal"
                     value={budgetDraft ?? (target ? grouper.format(target) : '')}
@@ -264,24 +273,42 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               </div>
 
               <div style={{ marginTop: 7, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ font: `500 13px ${F_BODY}`, color: margin.color }}>
-                  {margin.label} {overBudget ? 'acima do budget' : 'de margem'}
-                </span>
-                <span style={{ font: `400 13px ${F_BODY}`, color: STONE_SOFT }}>· {Math.round(gaugePct)}% do budget</span>
+                {target > 0 ? (
+                  <>
+                    <span style={{ font: `500 13px ${F_BODY}`, color: margin.color }}>
+                      {margin.label} {overBudget ? 'acima do budget' : grandTotal === target ? 'ao budget' : 'de margem'}
+                    </span>
+                    <span style={{ font: `400 13px ${F_BODY}`, color: STONE }}>· {Math.round(targetPct)}% do budget</span>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => targetInputRef.current?.focus()}
+                    style={{ font: `500 13px ${F_BODY}`, color: 'var(--fg-soft, #2d2c28)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}
+                  >
+                    Defina um budget para ver a margem
+                  </button>
+                )}
               </div>
             </div>
 
             <div style={{ width: 1, background: LINE }} />
 
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 9 }}>
-              {pendingCount > 0 ? (
+              {needsSave ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 7, font: `500 13px ${F_BODY}`, color: CLAY_DEEP }}>
                     <span style={{ width: 7, height: 7, borderRadius: '50%', background: CLAY, flexShrink: 0 }} />
-                    {pendingCount} {pendingCount === 1 ? 'alteração por guardar' : 'alterações por guardar'}
+                    {!isSaved
+                      ? 'Ainda não guardado'
+                      : `${pendingCount} ${pendingCount === 1 ? 'alteração por guardar' : 'alterações por guardar'}`}
                   </span>
-                  <button className="btn btn-primary btn--sm" onClick={onSave}>Guardar</button>
-                  <button className="btn btn-ghost btn--sm" onClick={onDiscard}>Descartar</button>
+                  <button className="btn btn-primary btn--sm" onClick={onSave} disabled={isSaving}>
+                    {isSaving ? 'A guardar…' : isSaved ? 'Guardar' : 'Guardar orçamento'}
+                  </button>
+                  {pendingCount > 0 && (
+                    <button className="btn btn-ghost btn--sm" onClick={onDiscard} disabled={isSaving}>Descartar</button>
+                  )}
                 </div>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, font: `400 13px ${F_BODY}`, color: STONE }}>
@@ -291,7 +318,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button className="btn btn-primary btn--sm" onClick={onAddDivision} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <button className={`btn ${needsSave ? 'btn-secondary' : 'btn-primary'} btn--sm`} onClick={onAddDivision} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                   <Icon.Plus />
                   Adicionar divisão
                 </button>

@@ -37,6 +37,8 @@ interface Props {
   onBack?: (editedProject: Project, savedBudgetId?: string) => void;
   onAddDivision?: (editedProject: Project, savedBudgetId?: string) => void;
   onPreview?: (data: PDFData) => void;
+  /** Chamado quando a obra passa a ter um novo registo gravado */
+  onSaved?: (project: Project, savedBudgetId: string) => void;
 }
 
 // ─── Deep-copy helper ─────────────────────────────────────────────────────────
@@ -91,7 +93,7 @@ const dateFmt = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack, onAddDivision, onPreview }: Props) {
+export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack, onAddDivision, onPreview, onSaved }: Props) {
   const { region } = project;
   const multiplier = REGION_MULTIPLIER[region] ?? 1;
   const { withAuth } = useProtectedAction();
@@ -357,6 +359,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
       const newId = await createClientBudget(title, region, buildDivisionsPayload(), targetBudget ?? null);
       setActiveBudgetId(newId);
       confirmSaved();
+      onSaved?.(editedProject, newId);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Erro ao guardar');
     } finally {
@@ -384,6 +387,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
       const newId = await createClientBudget(title, region, buildDivisionsPayload(), targetBudget ?? null);
       setActiveBudgetId(newId);
       confirmSaved();
+      onSaved?.(editedProject, newId);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Erro ao guardar');
     } finally {
@@ -406,6 +410,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
         proposals={proposals}
         editedItemIds={editedItemIds}
         pendingCount={editedItemIds.length}
+        isSaved={!!activeBudgetId}
+        isSaving={isSaving}
         onQuantityChange={handleQuantityChange}
         onMaterialChange={handleMaterialChange}
         onRevertItem={handleRevertItem}
