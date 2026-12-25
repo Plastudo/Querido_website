@@ -6,6 +6,7 @@ import { fetchBudgetWithDivisions } from '../services/clientBudgetService';
 import { fetchQuestionnaire } from '../services/questionnaireService';
 import { buildBudget, answersToHistory } from '../hooks/useSupabaseQuestionnaire';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
+import { applyOverrides } from '../utils/budgetOverrides';
 
 // ── Hook: load and reconstruct a saved budget from Supabase ──────────────────
 
@@ -31,11 +32,13 @@ function useLoadedBudget(savedBudgetId: string) {
               const questions = await fetchQuestionnaire(prefix);
               const history = answersToHistory(d.answers as Record<string, string | number>);
               const live = buildBudget(questions, history);
+              const overrides = d.overrides ?? {};
               return {
                 workType: prefix,
                 label: d.divisions!.label,
-                budget: liveBudgetToProjectBudget(live),
+                budget: applyOverrides(liveBudgetToProjectBudget(live), overrides),
                 answers: d.answers as Record<string, string | number>,
+                overrides,
               };
             }),
         );
@@ -118,7 +121,9 @@ function LoadedBudgetView({ savedBudgetId }: { savedBudgetId: string }) {
       onBack={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
       onAddDivision={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
       onPreview={data => navigate('/orcamento/preview', { state: data })}
-      onSaved={(saved, sbid) => navigate('/orcamento/obra', { replace: true, state: { project: saved, savedBudgetId: sbid } })}
+      onSaved={(saved, sbid) => {
+        if (sbid !== savedBudgetId) navigate('/orcamento/obra', { replace: true, state: { project: saved, savedBudgetId: sbid } });
+      }}
     />
   );
 }

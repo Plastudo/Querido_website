@@ -5,7 +5,8 @@ export function liveBudgetToProjectBudget(live: LiveBudget): Budget {
   const sections: BudgetSection[] = live.categories.map(cat => ({
     title: cat.name,
     items: cat.items.map(item => {
-      const unitPrice = item.quantity > 0 ? item.totalCost / item.quantity : item.totalCost;
+      const perUnit = (total: number) =>
+        Math.round((item.quantity > 0 ? total / item.quantity : total) * 100) / 100;
       return {
         id: String(item.optionId),
         // `category` stays a rough single-value fallback for consumers that only
@@ -15,12 +16,12 @@ export function liveBudgetToProjectBudget(live: LiveBudget): Budget {
         name: item.description,
         unit: 'vb' as const,
         quantity: Math.round(item.quantity * 10) / 10,
-        unitPrice: Math.round(unitPrice * 100) / 100,
+        unitPrice: perUnit(item.totalCost),
         totalPrice: Math.round(item.totalCost * 100) / 100,
         editableFields: ['quantity', 'unitPrice'] as Array<'quantity' | 'unitPrice'>,
-        materialCost: Math.round(item.materialCost * 100) / 100,
-        laborCost: Math.round(item.laborCost * 100) / 100,
-        overheadCost: Math.round(item.overheadCost * 100) / 100,
+        materialCost: perUnit(item.materialCost),
+        laborCost: perUnit(item.laborCost),
+        overheadCost: perUnit(item.overheadCost),
       } satisfies BudgetItem;
     }),
   }));

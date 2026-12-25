@@ -98,12 +98,22 @@ export interface Budget {
 
 // ─── Multi-division project ───────────────────────────────────────────────────
 
+/** Edição manual de uma alínea; `materialCost` é por unidade, em preço base. */
+export interface ItemOverride {
+  quantity?: number;
+  materialCost?: number;
+}
+
+/** Edições manuais de uma divisão, por id de alínea (option_id). */
+export type BudgetOverrides = Record<string, ItemOverride>;
+
 export interface ProjectDivision {
   workType: string;
   label: string;
   budget: Budget;
   /** Raw questionnaire answers — used for Supabase persistence and budget recalculation */
   answers?: Record<string, string | number>;
+  overrides?: BudgetOverrides;
 }
 
 export interface Project {

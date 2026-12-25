@@ -1,3 +1,5 @@
+import type { BudgetOverrides } from './index';
+
 // ── DB row types (mirror Supabase schema exactly) ─────────────────────────────
 
 export interface DBQuestion {
@@ -89,6 +91,7 @@ export interface ClientBudgetDivision {
   budget_id: string;
   division_id: number;
   answers: Record<string, QuestionnaireAnswer>;
+  overrides?: BudgetOverrides;
   saved_at: string;
   divisions?: { prefix: string | null; label: string };
 }

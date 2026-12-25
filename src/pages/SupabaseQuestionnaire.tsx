@@ -5,7 +5,7 @@ import QuestionRenderer from '../components/Questionnaire/QuestionRenderer';
 import LiveBudgetPanel from '../components/Questionnaire/LiveBudgetPanel';
 import ProgressBar from '../components/ProgressBar';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
-import { updateClientBudget } from '../services/clientBudgetService';
+import { toDivisionsToSave, updateClientBudget } from '../services/clientBudgetService';
 import type { Region, Project } from '../types';
 
 interface Props {
@@ -76,7 +76,7 @@ export default function SupabaseQuestionnaire({
         try {
           await updateClientBudget(
             savedBudgetId,
-            updatedProject.divisions.map(d => ({ workType: d.workType, answers: d.answers ?? {} })),
+            toDivisionsToSave(updatedProject.divisions),
             updatedProject.targetBudget ?? null,
           );
         } catch (e) {

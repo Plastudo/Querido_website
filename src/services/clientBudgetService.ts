@@ -1,11 +1,15 @@
 import { supabase } from '../lib/supabase';
-import type { Region } from '../types';
+import type { BudgetOverrides, ProjectDivision, Region } from '../types';
 import type { ClientBudget, ClientBudgetWithDivisions } from '../types/questionnaire';
 
 export interface DivisionToSave {
   workType: string; // corresponds to divisions.prefix
   answers: Record<string, string | number>;
+  overrides: BudgetOverrides;
 }
+
+export const toDivisionsToSave = (divisions: ProjectDivision[]): DivisionToSave[] =>
+  divisions.map(d => ({ workType: d.workType, answers: d.answers ?? {}, overrides: d.overrides ?? {} }));
 
 export interface ClientBudgetSummary extends ClientBudget {
   division_labels: string[];
@@ -77,6 +81,7 @@ export async function createClientBudget(
       budget_id:   budget.id,
       division_id: idMap[d.workType],
       answers:     d.answers,
+      overrides:   d.overrides,
     }));
 
   if (divRows.length > 0) {
@@ -103,6 +108,7 @@ export async function updateClientBudget(
       budget_id:   budgetId,
       division_id: idMap[d.workType],
       answers:     d.answers,
+      overrides:   d.overrides,
       saved_at:    new Date().toISOString(),
     }));
 
