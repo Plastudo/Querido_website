@@ -45,7 +45,7 @@ function DivisionCard({
   const hasQuestionnaire = !!div.prefix;
 
   return (
-    <div style={{
+    <div className="adm-card" style={{
       background: C.bgCard, border: `1px solid ${C.border}`,
       borderRadius: RADIUS, padding: '18px 20px',
       display: 'flex', alignItems: 'center', gap: 16,
@@ -64,7 +64,7 @@ function DivisionCard({
 
       {/* Info */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
           <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{div.label}</span>
           {hasQuestionnaire ? (
             <span style={{
@@ -97,7 +97,7 @@ function DivisionCard({
       </div>
 
       {/* Actions */}
-      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+      <div className="adm-card__actions" style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
         {hasQuestionnaire ? (
           <button onClick={onEditQuestionnaire} style={{
             fontSize: 12.5, fontWeight: 500, color: C.primary,
@@ -184,7 +184,7 @@ function DivisionModal({
   };
 
   return (
-    <div style={{
+    <div className="adm-modal" style={{
       position: 'fixed', inset: 0, zIndex: 100,
       background: 'rgba(0,0,0,0.4)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -198,7 +198,7 @@ function DivisionModal({
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: C.text }}>
             {form.id ? 'Editar Divisão' : 'Nova Divisão'}
           </h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: C.textTert }}>×</button>
+          <button onClick={onClose} aria-label="Fechar" className="tap-area" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: C.textTert }}>×</button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -251,7 +251,7 @@ function DivisionModal({
           </div>
 
           {/* Cores */}
-          <div style={{ display: 'flex', gap: 20 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
             <div>
               <label style={labelStyle}>Cor de fundo</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -312,7 +312,7 @@ function DivisionModal({
           </p>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24, gap: 10 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 24, gap: 10 }}>
           <div>
             {form.id && onDelete && (
               <button onClick={handleDelete} disabled={isSaving} style={{

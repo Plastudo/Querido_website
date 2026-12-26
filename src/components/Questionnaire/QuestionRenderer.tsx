@@ -88,7 +88,7 @@ function OptionButton({
         <span className="q-option__key" />
         <span className="q-option__label" style={{ flex: 1 }}>{tc(option.label)}</span>
         {option.addon_info && (
-          <div
+          <div className="q-info"
             style={{ position: 'relative', flexShrink: 0 }}
             onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
           >
@@ -100,7 +100,7 @@ function OptionButton({
               cursor: 'help',
             }}>?</div>
             {showInfo && (
-              <div style={{
+              <div className="q-info__text" style={{
                 position: 'absolute', right: 0, bottom: 28, zIndex: 10,
                 background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
                 borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
@@ -167,7 +167,7 @@ function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetai
         {tc(option.label)}
       </span>
       {option.addon_info && (
-        <div
+        <div className="q-info"
           style={{ position: 'relative', flexShrink: 0 }}
           onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
         >
@@ -179,7 +179,7 @@ function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetai
             cursor: 'help',
           }}>?</div>
           {showInfo && (
-            <div style={{
+            <div className="q-info__text" style={{
               position: 'absolute', right: 0, bottom: 28, zIndex: 10,
               background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
               borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
@@ -229,7 +229,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
       </div>
       <span style={{ flex: 1, fontSize: 15, color: 'var(--color-text-primary)' }}>{tc(option.label)}</span>
       {option.addon_info && (
-        <div style={{ position: 'relative' }}
+        <div className="q-info" style={{ position: 'relative' }}
           onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}>
           <div style={{
             width: 18, height: 18, borderRadius: '50%',
@@ -239,7 +239,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
             cursor: 'help',
           }}>i</div>
           {showInfo && (
-            <div style={{
+            <div className="q-info__text" style={{
               position: 'absolute', right: 0, bottom: 26, zIndex: 10,
               background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
               borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,

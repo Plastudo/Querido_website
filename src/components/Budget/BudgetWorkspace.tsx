@@ -575,7 +575,7 @@ function ProposalsTab(p: ProposalsTabProps) {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ ...labelStyle, color: STONE_SOFT }}>{t('Simulação Pato + Bravo')}</div>
+                <div className="bw-sim-label" style={{ ...labelStyle, color: STONE_SOFT }}>{t('Simulação Pato + Bravo')}</div>
                 <div style={{ marginTop: 3, font: `700 20px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: STONE, fontVariantNumeric: 'tabular-nums' }}>{eur(simTotal)}</div>
               </div>
             </div>
@@ -619,6 +619,7 @@ function ProposalsTab(p: ProposalsTabProps) {
                         setMenuAnchor(cur => (cur?.id === o.id ? null : { id: o.id, top: rect.bottom + 6, right: window.innerWidth - rect.right }));
                       }}
                       title={t('Mais opções')}
+                      className="tap-area"
                       style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 6, display: 'flex', color: STONE_SOFT }}
                     >
                       <Icon.More />

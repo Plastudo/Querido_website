@@ -54,8 +54,10 @@ export default function TapeProgress({ themes, current, percent }: Props) {
       aria-valuenow={percent}
       aria-valuetext={`${percent}%, ${tc(themes[current] ?? '')}`}
     >
-      <div ref={rulerRef} className="qt__ruler" aria-hidden="true">
-        {themes.map((name, i) => <span key={i}>{tc(name)}</span>)}
+      <div className="qt__clip" aria-hidden="true">
+        <div ref={rulerRef} className="qt__ruler">
+          {themes.map((name, i) => <span key={i}>{tc(name)}</span>)}
+        </div>
       </div>
 
       {width > 0 && (
