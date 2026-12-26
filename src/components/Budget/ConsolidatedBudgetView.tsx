@@ -437,11 +437,9 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       />
 
       {/* Escolha "atualizar vs. guardar como novo" — só existe quando já há um
-          orçamento guardado; fica flutuante porque o novo layout não reserva
-          espaço fixo para ela (ver onSave acima). */}
+          orçamento guardado; abre por cima do botão de guardar. */}
       {saveMode === 'choosing' && (
-        <div style={{
-          position: 'fixed', top: 90, right: 40, zIndex: 60,
+        <div className="bw-popup" style={{
           background: 'var(--color-bg-card)', border: '1px solid var(--color-border-card)',
           borderRadius: 'var(--radius-card)', boxShadow: '0 8px 32px rgba(0,0,0,0.14)',
           overflow: 'hidden', minWidth: 240,
@@ -488,8 +486,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       )}
 
       {saveError && (
-        <div style={{
-          position: 'fixed', bottom: 96, right: 24, zIndex: 60,
+        <div className="bw-popup" role="status" style={{
           background: '#fee2e2', color: '#dc2626', padding: '10px 16px',
           borderRadius: 8, fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
         }}>
@@ -498,8 +495,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       )}
 
       {isSaving && (
-        <div style={{
-          position: 'fixed', bottom: 96, right: 24, zIndex: 60,
+        <div className="bw-popup" role="status" style={{
           background: 'var(--ink)', color: '#fff', padding: '10px 16px',
           borderRadius: 8, fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
         }}>

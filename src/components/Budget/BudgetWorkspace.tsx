@@ -33,7 +33,7 @@
  * Fora isso, só React.
  */
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
@@ -107,7 +107,6 @@ const BAND_HEAD = 'rgba(217,119,66,0.09)';
 const BAND_BODY = 'rgba(217,119,66,0.055)';
 
 const CARD_RADIUS = 16;
-const PANEL_RADIUS = 28;
 
 // ─── Formatação ──────────────────────────────────────────────────────────────
 
@@ -119,6 +118,11 @@ const parseNum = (s: string) => {
   const p = parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
   return Number.isFinite(p) ? p : 0;
 };
+
+/** Em euros, "30.000" são trinta mil. */
+const parseMoney = (s: string) => parseNum(s.replace(/\.(?=\d{3}(\D|$))/g, ''));
+
+const UNIT_LABEL: Record<string, string> = { m2: 'm²', m3: 'm³' };
 
 /**
  * Convenção partilhada com o BudgetComparisonView:
@@ -207,160 +211,55 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   } = props;
 
   const [tab, setTab] = useState<'simulacoes' | 'orcamentos'>('simulacoes');
-  const [openDivision, setOpenDivision] = useState<string | null>(null);
+  const [openDivision, setOpenDivision] = useState<string | null>(divisions[0]?.workType ?? null);
   const [showComposition, setShowComposition] = useState(false);
-  const [budgetDraft, setBudgetDraft] = useState<string | null>(null);
 
   const grandTotal = useMemo(() => divisions.reduce((t, d) => t + divisionTotal(d), 0), [divisions]);
   const target = targetBudget ?? 0;
-  const targetPct = target > 0 ? (grandTotal / target) * 100 : 0;
-  const gaugePct = Math.min(100, targetPct);
-  const targetInputRef = useRef<HTMLInputElement>(null);
   const needsSave = !isSaved || pendingCount > 0;
-  const margin = deviation(target, grandTotal);
-  const overBudget = target > 0 && grandTotal > target;
 
   return (
-    <div style={{ flex: 1, minHeight: '100%', background: 'var(--paper-warm2, #f5f0ea)', fontFamily: F_BODY, display: 'flex', flexDirection: 'column' }}>
+    <div className="bw">
 
-      {/* ── Cabeçalho: obra + previsto/budget/margem (visível nos dois separadores) ── */}
-      <div className="bw-head" style={{ flexShrink: 0, background: 'var(--paper, #fff)', borderBottom: `1px solid ${LINE}`, padding: '16px 40px 0' }}>
+      {/* ── Cabeçalho: obra + estado da gravação (visível nos dois separadores) ── */}
+      <div className="bw-head">
         <div className="bw-head__row">
-
-          <div className="bw-head__title" style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-            <button
-              onClick={onBack}
-              aria-label="Voltar"
-              style={{ width: 26, height: 26, border: `1px solid ${LINE}`, borderRadius: 3, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 5, flexShrink: 0 }}
-            >
-              <Icon.ChevronLeft />
-            </button>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.14em', textTransform: 'uppercase', color: STONE_SOFT }}>Obra</span>
-                <span style={{ font: `400 11px ${F_MONO}`, color: STONE, background: 'var(--paper-warm2, #f4efe6)', borderRadius: 999, padding: '2px 10px', whiteSpace: 'nowrap' }}>
-                  {divisions.length} {divisions.length === 1 ? 'divisão' : 'divisões'}
-                </span>
-              </div>
-              <ProjectTitle title={projectTitle} onChange={onProjectTitleChange} />
-            </div>
-          </div>
-
-          <div className="bw-head__money">
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 16, rowGap: 4 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <span style={labelStyle}>Previsto</span>
-                <span style={{ font: `700 27px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(grandTotal)}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
-                <span style={labelStyle}>Budget</span>
-                <input
-                  ref={targetInputRef}
-                  aria-label="Budget da obra em euros"
-                  type="text"
-                  inputMode="decimal"
-                  value={budgetDraft ?? (target ? grouper.format(target) : '')}
-                  placeholder="—"
-                  onChange={e => setBudgetDraft(e.target.value)}
-                  onBlur={() => {
-                    if (budgetDraft != null) onTargetBudgetChange(parseNum(budgetDraft));
-                    setBudgetDraft(null);
-                  }}
-                  style={{
-                    width: 96, background: 'transparent', border: 'none', borderBottom: `1px dashed ${LINE_2}`,
-                    font: `600 19px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: 'var(--fg-soft, #6f6a61)',
-                    textAlign: 'right', padding: '2px 0', outline: 'none', fontVariantNumeric: 'tabular-nums',
-                  }}
-                />
-                <span style={{ font: `500 15px ${F_DISPLAY}`, color: 'var(--fg-soft, #6f6a61)' }}>€</span>
-              </div>
-            </div>
-
-            <div style={{ marginTop: 9, height: 6, background: 'var(--sand, #eae4dc)', borderRadius: 3, position: 'relative', overflow: 'hidden' }}>
-              <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${gaugePct}%`, background: overBudget ? RED : GREEN, borderRadius: 3 }} />
-            </div>
-
-            <div style={{ marginTop: 7, display: 'flex', alignItems: 'center', gap: 6 }}>
-              {target > 0 ? (
-                <>
-                  <span style={{ font: `500 13px ${F_BODY}`, color: margin.color }}>
-                    {margin.label} {overBudget ? 'acima do budget' : grandTotal === target ? 'ao budget' : 'de margem'}
-                  </span>
-                  <span style={{ font: `400 13px ${F_BODY}`, color: STONE }}>· {Math.round(targetPct)}% do budget</span>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => targetInputRef.current?.focus()}
-                  style={{ font: `500 13px ${F_BODY}`, color: 'var(--fg-soft, #2d2c28)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}
-                >
-                  Defina um budget para ver a margem
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="bw-head__actions">
-            {needsSave ? (
-              <>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 7, font: `500 13px ${F_BODY}`, color: CLAY_DEEP }}>
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: CLAY, flexShrink: 0 }} />
-                  {!isSaved
-                    ? 'Ainda não guardado'
-                    : `${pendingCount} ${pendingCount === 1 ? 'alteração por guardar' : 'alterações por guardar'}`}
-                </span>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-primary btn--sm" style={{ flex: 1 }} onClick={onSave} disabled={isSaving}>
-                    {isSaving ? 'A guardar…' : isSaved ? 'Guardar' : 'Guardar orçamento'}
-                  </button>
-                  {pendingCount > 0 && (
-                    <button className="btn btn-ghost btn--sm" onClick={onDiscard} disabled={isSaving}>Descartar</button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, font: `400 13px ${F_BODY}`, color: STONE }}>
-                <Icon.Check />
-                Tudo guardado
-              </div>
-            )}
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <button className={`btn ${needsSave ? 'btn-secondary' : 'btn-primary'} btn--sm`} onClick={onAddDivision} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <Icon.Plus />
-                Adicionar divisão
-              </button>
-              <button className="btn btn-secondary btn--sm" onClick={onPreview} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <Icon.Eye />
-                Pré-visualizar
-              </button>
-            </div>
-          </div>
+          <button className="bw-head__back" onClick={onBack} aria-label="Voltar">
+            <Icon.ChevronLeft />
+          </button>
+          <ProjectTitle title={projectTitle} onChange={onProjectTitleChange} />
+          <span className="bw-head__status" style={{ color: needsSave ? CLAY_DEEP : STONE }}>
+            {!isSaved
+              ? 'Ainda não guardado'
+              : pendingCount > 0
+                ? `${pendingCount} ${pendingCount === 1 ? 'alteração por guardar' : 'alterações por guardar'}`
+                : <><Icon.Check /> Tudo guardado</>}
+          </span>
         </div>
 
         {/* separadores — debaixo do contexto partilhado */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, marginTop: 2 }}>
-          <TabButton active={tab === 'simulacoes'} onClick={() => setTab('simulacoes')} label="Simulação" />
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4 }}>
+          <TabButton active={tab === 'simulacoes'} onClick={() => setTab('simulacoes')} label="A sua estimativa" />
           <TabButton
             active={tab === 'orcamentos'}
             onClick={() => setTab('orcamentos')}
-            label="Orçamentos de empreiteiros"
+            label="Propostas de empreiteiros"
             badge={proposals.length}
-            style={{ marginLeft: 20 }}
+            style={{ marginLeft: 12 }}
           />
         </div>
       </div>
 
       {/* ── Corpo ── */}
-      <div className="bw-body" style={{ flex: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 24, padding: '20px 40px 32px', alignItems: 'start' }}>
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="bw-body">
+        <div className="bw-main">
           {tab === 'simulacoes' ? (
             <SimulationTab
               divisions={divisions}
               openDivision={openDivision}
               onToggleDivision={k => setOpenDivision(prev => (prev === k ? null : k))}
               showComposition={showComposition}
-              onToggleComposition={() => setShowComposition(v => !v)}
+              onShowComposition={setShowComposition}
               editedItemIds={editedItemIds}
               onQuantityChange={props.onQuantityChange}
               onMaterialChange={props.onMaterialChange}
@@ -382,7 +281,30 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
           )}
         </div>
 
-        <DistributionCard divisions={divisions} grandTotal={grandTotal} />
+        <aside className="bw-side">
+          <div className="bw-side__total">
+            <span>Total estimado</span>
+            <strong style={{ fontSize: grandTotal >= 999_999.5 ? 42 : undefined }}>{eur(grandTotal)}</strong>
+          </div>
+          <TargetBudget target={target} total={grandTotal} onChange={onTargetBudgetChange} />
+          <CostSplit divisions={divisions} />
+          <div className="bw-side__actions">
+            <strong className="bw-side__mini"><span>Total estimado</span>{eur(grandTotal)}</strong>
+            {needsSave ? (
+              <button className="btn btn-primary" onClick={onSave} disabled={isSaving}>
+                {isSaving ? 'A guardar…' : isSaved ? 'Guardar alterações' : 'Guardar orçamento'}
+              </button>
+            ) : (
+              <button className="btn btn-primary" onClick={onPreview}>Ver e descarregar PDF</button>
+            )}
+            {needsSave && (
+              <div className="bw-side__links">
+                {pendingCount > 0 && <button onClick={onDiscard} disabled={isSaving}>Descartar</button>}
+                <button onClick={onPreview}>Ver PDF sem guardar</button>
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -395,7 +317,7 @@ interface SimulationTabProps {
   openDivision: string | null;
   onToggleDivision: (workType: string) => void;
   showComposition: boolean;
-  onToggleComposition: () => void;
+  onShowComposition: (show: boolean) => void;
   editedItemIds: string[];
   onQuantityChange: BudgetWorkspaceProps['onQuantityChange'];
   onMaterialChange: BudgetWorkspaceProps['onMaterialChange'];
@@ -406,13 +328,14 @@ interface SimulationTabProps {
 }
 
 function SimulationTab(p: SimulationTabProps) {
+  const [materialFocus, setMaterialFocus] = useState<string | null>(null);
   /**
    * 8 colunas fixas; as 3 do meio só existem com o preço /un expandido e
    * formam uma faixa laranja contínua (cabeçalho mais saturado, corpo ténue).
    */
   const gridCols = p.showComposition
-    ? 'minmax(0,1fr) 76px 46px 104px 104px 96px 104px 116px 28px'
-    : 'minmax(0,1fr) 84px 52px 128px 132px 30px';
+    ? 'minmax(0,1fr) 112px 40px 100px 88px 82px 108px 92px 28px'
+    : 'minmax(0,1fr) 124px 52px 140px 120px 30px';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -448,23 +371,23 @@ function SimulationTab(p: SimulationTabProps) {
                 {/* cabeçalho da tabela */}
                 <div className="bw-thead" style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', padding: '8px 24px', background: PAPER_WARM, borderBottom: `1px solid rgba(26,26,24,0.08)`, font: `400 10px/1.3 ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: STONE }}>
                   <div>Descrição</div>
-                  <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}><Icon.Pencil /> Quant.</div>
+                  <div style={{ textAlign: 'center' }}>Quant.</div>
                   <div style={{ textAlign: 'center' }}>Un.</div>
                   {p.showComposition && (
                     <>
-                      <div style={{ ...bandHead, paddingLeft: 8, color: C_MATERIAL }}><Icon.Pencil /> Material /un</div>
+                      <div style={{ ...bandHead, paddingLeft: 8, color: C_MATERIAL }}>Material /un</div>
                       <div style={{ ...bandHead, color: '#3e6647' }}>Mão de obra /un</div>
                       <div style={{ ...bandHead, paddingRight: 8, color: '#75634e' }}>Indiretos /un</div>
                     </>
                   )}
                   <button
-                    onClick={p.onToggleComposition}
+                    onClick={() => { setMaterialFocus(null); p.onShowComposition(!p.showComposition); }}
                     title={p.showComposition ? 'Fechar a decomposição do preço' : 'Ver como o preço /un é composto'}
-                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 7, font: `400 10px ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: CLAY_DEEP }}
+                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 7, font: `400 10px ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'inherit' }}
                   >
                     <span className="bw-wide">Preço /un</span>
                     <span className="bw-narrow">{p.showComposition ? 'Esconder composição do preço' : 'Ver composição do preço'}</span>
-                    <span style={{ width: 17, height: 17, borderRadius: 5, flexShrink: 0, background: CLAY, boxShadow: '0 1px 2px rgba(189,95,47,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span className={p.showComposition ? undefined : 'bw-narrow'} style={{ width: 17, height: 17, borderRadius: 5, flexShrink: 0, background: CLAY, padding: 4 }}>
                       {p.showComposition ? <Icon.Minus /> : <Icon.PlusSmall />}
                     </span>
                   </button>
@@ -495,36 +418,49 @@ function SimulationTab(p: SimulationTabProps) {
                         <div
                           key={item.id}
                           className="bw-item"
-                          style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', minHeight: 42, padding: '0 24px', borderBottom: `1px solid ${HAIRLINE}`, background: edited ? 'rgba(217,119,66,0.04)' : 'transparent' }}
+                          style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', minHeight: 52, padding: '0 24px', borderBottom: `1px solid ${HAIRLINE}`, background: edited ? 'rgba(217,119,66,0.04)' : 'transparent' }}
                         >
                           <div className="bw-item__name" style={{ font: `400 14px/1.35 ${F_BODY}`, color: INK_SOFT, padding: '9px 14px 9px 0', textWrap: 'pretty' as never }}>{item.name}</div>
 
                           <div className="bw-item__qty" style={{ padding: '3px 0' }}>
-                            <CellInput
-                              value={qtyFmt(item.quantity)}
-                              edited={edited}
-                              onCommit={v => p.onQuantityChange(d.workType, item.id, parseNum(v))}
+                            <QuantityStepper
+                              label={item.name}
+                              value={item.quantity}
+                              onChange={v => p.onQuantityChange(d.workType, item.id, v)}
                             />
                           </div>
 
-                          <div className="bw-item__un" style={{ textAlign: 'center', font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{item.unit}</div>
+                          <div className="bw-item__un" style={{ textAlign: 'center', font: `400 13px ${F_BODY}`, color: STONE }}>{UNIT_LABEL[item.unit] ?? item.unit}</div>
 
                           {p.showComposition && (
                             <>
                               <div className="bw-item__part" data-label="Material /un" style={{ ...bandCell, paddingLeft: 8 }}>
-                                <CellInput
+                                <NumberInput
+                                  key={materialFocus === item.id ? 'focus' : 'idle'}
+                                  className="bw-pill bw-pill--input"
+                                  label={`Preço do material por unidade: ${item.name}`}
+                                  autoFocus={materialFocus === item.id}
                                   value={dec2(sp.material)}
-                                  edited={edited}
-                                  onCommit={v => p.onMaterialChange(d.workType, item.id, parseNum(v))}
+                                  parse={parseMoney}
+                                  onCommit={v => p.onMaterialChange(d.workType, item.id, v)}
                                 />
                               </div>
-                              <div className="bw-item__part" data-label="M. de obra /un" style={{ ...bandCell, justifyContent: 'flex-end', font: `400 12px ${F_MONO}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.labor)}</div>
-                              <div className="bw-item__part" data-label="Indiretos /un" style={{ ...bandCell, paddingRight: 8, justifyContent: 'flex-end', font: `400 12px ${F_MONO}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.overhead)}</div>
+                              <div className="bw-item__part" data-label="M. de obra /un" style={{ ...bandCell, justifyContent: 'flex-end', font: `400 13px ${F_DISPLAY}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.labor)}</div>
+                              <div className="bw-item__part" data-label="Indiretos /un" style={{ ...bandCell, paddingRight: 8, justifyContent: 'flex-end', font: `400 13px ${F_DISPLAY}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.overhead)}</div>
                             </>
                           )}
 
-                          <div className="bw-item__unit" style={{ textAlign: 'right', font: `600 13px ${F_MONO}`, color: 'var(--fg-soft, #6f6a61)', fontVariantNumeric: 'tabular-nums' }}>{dec2(item.unitPrice)}</div>
-                          <div className="bw-item__total" style={{ textAlign: 'right', font: `700 13px ${F_MONO}`, color: INK, fontVariantNumeric: 'tabular-nums' }}>{eur(item.unitPrice * item.quantity)}</div>
+                          <div className="bw-item__unit" style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              className={`bw-pill${p.showComposition ? ' bw-pill--sm' : ''}`}
+                              aria-label={`Mudar o preço de ${item.name}: ${dec2(item.unitPrice)} € por unidade`}
+                              onClick={() => { setMaterialFocus(item.id); p.onShowComposition(true); }}
+                            >
+                              {dec2(item.unitPrice)} €
+                            </button>
+                          </div>
+                          <div className="bw-item__total" style={{ textAlign: 'right', font: `600 15px ${F_DISPLAY}`, letterSpacing: '-0.01em', color: INK, fontVariantNumeric: 'tabular-nums' }}>{eur(item.unitPrice * item.quantity)}</div>
 
                           <div className="bw-item__undo" style={{ display: 'flex', justifyContent: 'flex-end' }}>
                             {edited && (
@@ -567,16 +503,10 @@ function SimulationTab(p: SimulationTabProps) {
         );
       })}
 
-      <div className="bw-stack" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, padding: '18px 26px', border: `1px dashed ${LINE_2}`, borderRadius: CARD_RADIUS, background: 'rgba(255,255,255,0.5)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Icon.Plus color={STONE} />
-          <span style={{ font: `400 14px ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)' }}>Falta alguma divisão nesta obra?</span>
-        </div>
-        <button className="btn btn-primary" onClick={p.onAddDivision} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <Icon.Plus />
-          Adicionar divisão
-        </button>
-      </div>
+      <button className="bw-add" onClick={p.onAddDivision}>
+        <Icon.Plus />
+        Adicionar divisão
+      </button>
     </div>
   );
 }
@@ -918,113 +848,84 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
   );
 }
 
-// ─── Card lateral: distribuição (materiais / mão de obra / indiretos) ────────
-// Mesma composição do gráfico original: 3 fatias fixas, nunca uma por divisão.
+// ─── Barra lateral ───────────────────────────────────────────────────────────
 
-type PetalIconName = 'box' | 'tool' | 'dots';
+function TargetBudget({ target, total, onChange }: { target: number; total: number; onChange: (value: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const isEditing = draft !== null || target <= 0;
+  const diff = Math.round(target) - Math.round(total);
 
-function PetalIcon({ icon, size = 23 }: { icon: PetalIconName; size?: number }) {
-  const common = {
-    width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
-    stroke: '#fff', strokeWidth: 2.2,
-    strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const,
+  const commit = () => {
+    if (draft === null) return;
+    if (!draft.trim()) onChange(0);
+    else if (/\d/.test(draft)) onChange(parseMoney(draft));
+    setDraft(null);
   };
-  if (icon === 'box') {
-    return (
-      <svg {...common}>
-        <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
-        <path d="M3 8l9 5 9-5" />
-        <path d="M12 13v8" />
-      </svg>
-    );
-  }
-  if (icon === 'tool') {
-    return (
-      <svg {...common}>
-        <path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.1-.6-.6-2.1 2.4-2.4z" />
-      </svg>
-    );
-  }
+
   return (
-    <svg {...common}>
-      <circle cx="12" cy="6" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="12" cy="18" r="1.4" />
-      <path d="M16 6h3M16 12h3M16 18h3M5 6h3M5 12h3M5 18h3" />
-    </svg>
+    <div className="bw-side__block">
+      {isEditing ? (
+        <form onSubmit={e => { e.preventDefault(); commit(); }}>
+          <label className="bw-side__heading" htmlFor="bw-target">Quanto quer gastar?</label>
+          {target <= 0 && <p className="bw-side__hint">Defina um budget para saber se a obra cabe nele.</p>}
+          <div className="bw-target__row">
+            <div className="bw-target__field">
+              <input
+                id="bw-target"
+                type="text"
+                inputMode="decimal"
+                autoFocus={target > 0}
+                placeholder="Ex.: 30 000"
+                value={draft ?? ''}
+                onFocus={e => e.target.select()}
+                onChange={e => setDraft(e.target.value)}
+                onBlur={commit}
+                onKeyDown={e => { if (e.key === 'Escape') setDraft(null); }}
+              />
+              <span>€</span>
+            </div>
+            <button type="submit" className="btn btn-secondary btn--sm">Definir</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <div className="bw-target__set">
+            <div>
+              <span>O seu budget</span>
+              <strong>{eur(target)}</strong>
+            </div>
+            <button className="btn btn-secondary btn--sm" aria-label="Alterar o budget" onClick={() => setDraft(grouper.format(target))}>Alterar</button>
+          </div>
+          <div className="bw-bar" style={{ marginTop: 14 }}>
+            <div style={{ width: `${Math.min(100, (total / target) * 100)}%`, background: diff < 0 ? RED : GREEN }} />
+          </div>
+          <div className="bw-target__margin" style={{ color: diff < 0 ? RED : GREEN }}>
+            {diff === 0 ? 'Igual ao budget' : diff > 0 ? `Sobram ${eur(diff)}` : `${eur(-diff)} acima do budget`}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
-/** Pontos (pct → altura em px) tal como no gráfico original — não há fórmula
- *  fechada, são valores fixados a olho (7%→112, 24%→138, 69%→170); interpola-se
- *  linearmente entre eles e extrapola-se com o mesmo declive nas pontas. */
-const PETAL_H_POINTS: [number, number][] = [[7, 112], [24, 138], [69, 170]];
-function petalHeightPx(pct: number) {
-  const pts = PETAL_H_POINTS;
-  if (pct <= pts[0][0]) {
-    const [x0, y0] = pts[0], [x1, y1] = pts[1];
-    return y0 + ((y1 - y0) / (x1 - x0)) * (pct - x0);
-  }
-  if (pct >= pts[pts.length - 1][0]) {
-    const [x0, y0] = pts[pts.length - 2], [x1, y1] = pts[pts.length - 1];
-    return y1 + ((y1 - y0) / (x1 - x0)) * (pct - x1);
-  }
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
-    if (pct >= x0 && pct <= x1) return y0 + ((y1 - y0) / (x1 - x0)) * (pct - x0);
-  }
-  return pts[0][1];
-}
-
-function DistributionCard({ divisions, grandTotal }: { divisions: ProjectDivision[]; grandTotal: number }) {
+function CostSplit({ divisions }: { divisions: ProjectDivision[] }) {
   const split = allSplit(divisions);
-  const pctOf = (v: number) => (grandTotal > 0 ? (v / grandTotal) * 100 : 0);
-  const legend = [
-    { key: 'material', label: 'Materiais', icon: 'box' as const, value: split.material, pct: pctOf(split.material), g1: '#7690AC', g2: '#47637F', dot: C_MATERIAL },
-    { key: 'labor', label: 'Mão de obra', icon: 'tool' as const, value: split.labor, pct: pctOf(split.labor), g1: '#6F9576', g2: '#3E6647', dot: C_LABOR },
-    { key: 'overhead', label: 'Indiretos', icon: 'dots' as const, value: split.overhead, pct: pctOf(split.overhead), g1: '#A79279', g2: '#75634E', dot: C_OVERHEAD },
+  const sum = split.material + split.labor + split.overhead;
+  const rows = [
+    { label: 'Materiais', value: split.material, color: C_MATERIAL },
+    { label: 'Mão de obra', value: split.labor, color: C_LABOR },
+    { label: 'Indiretos', value: split.overhead, color: C_OVERHEAD },
   ];
 
-  // A fatia maior fica sempre ao centro (0°), a mais pequena à esquerda (-50°) e
-  // a intermédia à direita (50°) — mesma convenção do gráfico original.
-  const ANGLE_BY_RANK = [-50, 50, 0];
-  const petals = [...legend].sort((a, b) => a.value - b.value).map((l, i) => ({ ...l, angle: ANGLE_BY_RANK[i] }));
-
   return (
-    <div className="bw-dist" style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: PANEL_RADIUS, padding: '22px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, alignSelf: 'start', position: 'sticky', top: 20 }}>
-      <div style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <span style={{ font: `600 15px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: INK }}>Distribuição do previsto</span>
-      </div>
-
-      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 9 }}>
-        {legend.map(l => (
-          <div key={l.key} style={{ display: 'grid', gridTemplateColumns: '11px minmax(0,1fr) auto', alignItems: 'center', gap: 10 }}>
-            <span style={{ width: 11, height: 11, borderRadius: 2, background: l.dot }} />
-            <span style={{ font: `500 14px ${F_BODY}`, color: INK_SOFT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.label}</span>
-            <span style={{ font: `700 13px ${F_MONO}`, color: INK_SOFT, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{eur(l.value)}</span>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ position: 'relative', width: 250, height: 190, marginTop: 4 }}>
-        <div style={{ position: 'absolute', left: -8, top: -12, width: 430, height: 430, transform: 'scale(0.617)', transformOrigin: '0 0' }}>
-          {petals.map((l, i) => {
-            const h = petalHeightPx(l.pct);
-            return (
-              <div key={l.key} style={{ position: 'absolute', left: '50%', top: '58%', transform: `translate(-50%,-50%) rotate(${l.angle}deg) translateY(-${88 + h * 0.28}px)`, zIndex: 10 + i }}>
-                <div style={{ width: 126, height: h, borderRadius: '63px 63px 30px 30px', background: `linear-gradient(155deg, ${l.g1} 0%, ${l.g2} 100%)`, boxShadow: `0 22px 36px -20px ${l.g2}`, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 22, transform: `rotate(${-l.angle}deg)` }}>
-                  <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <PetalIcon icon={l.icon} size={23} />
-                  </div>
-                  <div style={{ marginTop: 8, font: `700 20px ${F_DISPLAY}`, letterSpacing: '-0.01em', color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.15)' }}>{Math.round(l.pct)}%</div>
-                </div>
-              </div>
-            );
-          })}
-          <div style={{ position: 'absolute', left: '50%', top: '58%', transform: 'translate(-50%,-50%)', width: 156, height: 156, borderRadius: '50%', background: '#fff', boxShadow: '0 18px 40px -18px rgba(60,40,10,0.28), inset 0 0 0 7px #faf7f2', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', zIndex: 30 }}>
-            <div style={{ font: `600 10px ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: STONE_SOFT }}>previsto</div>
-            <div style={{ marginTop: 3, font: `700 ${grandTotal >= 999_999.5 ? 23 : 30}px ${F_DISPLAY}`, letterSpacing: '-0.035em', lineHeight: 1, color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(grandTotal)}</div>
-          </div>
+    <div className="bw-side__block bw-side__split">
+      <div className="bw-side__heading">Como se divide o custo</div>
+      {rows.map(r => (
+        <div key={r.label} className="bw-split__row">
+          <div><span>{r.label}</span><span>{eur(r.value)}</span></div>
+          <div className="bw-bar"><div style={{ width: `${sum > 0 ? (r.value / sum) * 100 : 0}%`, background: r.color }} /></div>
         </div>
-      </div>
+      ))}
     </div>
   );
 }
@@ -1085,7 +986,7 @@ function ProjectTitle({ title, onChange }: { title: string; onChange: (title: st
 
   if (draft === null) {
     return (
-      <h1 style={{ ...TITLE_FONT, margin: '6px 0 0', overflowWrap: 'anywhere' }}>
+      <h1 className="bw-title" style={TITLE_FONT}>
         {title}
         <button type="button" className="bw-title__edit" onClick={() => setDraft(title)} aria-label="Mudar o nome da obra" title="Mudar o nome da obra">
           <Icon.Rename />
@@ -1095,7 +996,7 @@ function ProjectTitle({ title, onChange }: { title: string; onChange: (title: st
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+    <div className="bw-title" style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
       <div className="bw-title__field">
         <span aria-hidden style={{ ...TITLE_FONT, whiteSpace: 'pre' }}>{draft}</span>
         <input
@@ -1124,7 +1025,7 @@ function TabButton({ active, onClick, label, badge, style }: { active: boolean; 
       onClick={onClick}
       style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '0 4px 12px', display: 'flex', alignItems: 'baseline', gap: 9, borderBottom: `2px solid ${active ? CLAY : 'transparent'}`, ...style }}
     >
-      <span style={{ font: `600 15px ${F_DISPLAY}`, letterSpacing: '-0.01em', color: active ? CLAY_DEEP : STONE }}>{label}</span>
+      <span style={{ font: `600 15px ${F_DISPLAY}`, letterSpacing: '-0.01em', whiteSpace: 'nowrap', color: active ? CLAY_DEEP : STONE }}>{label}</span>
       {badge != null && badge > 0 && (
         <span style={{ font: `400 11px ${F_MONO}`, color: '#fff', background: STONE, borderRadius: 999, padding: '2px 7px' }}>{badge}</span>
       )}
@@ -1142,30 +1043,48 @@ function Swatch({ color, label, value }: { color: string; label: string; value: 
   );
 }
 
-/** input de célula: sublinhado que acende no foco, laranja quando editado */
-function CellInput({ value, edited, onCommit }: { value: string; edited: boolean; onCommit: (v: string) => void }) {
+interface NumberInputProps {
+  label: string;
+  value: string;
+  className: string;
+  autoFocus?: boolean;
+  parse: (text: string) => number;
+  onCommit: (value: number) => void;
+}
+
+/** Só grava ao sair do campo ou com Enter; texto sem números repõe o valor. */
+function NumberInput({ label, value, className, autoFocus, parse, onCommit }: NumberInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const [focused, setFocused] = useState(false);
   return (
     <input
-      className="bw-input"
+      className={className}
       type="text"
       inputMode="decimal"
+      aria-label={label}
+      autoFocus={autoFocus}
       value={draft ?? value}
+      onFocus={e => e.target.select()}
       onChange={e => setDraft(e.target.value)}
-      onFocus={() => setFocused(true)}
       onBlur={() => {
-        setFocused(false);
-        if (draft != null && draft !== value) onCommit(draft);
+        if (draft != null && draft !== value && /\d/.test(draft)) onCommit(Math.max(0, parse(draft)));
         setDraft(null);
       }}
-      style={{
-        width: '100%', background: focused ? 'rgba(255,255,255,0.9)' : 'transparent', border: 'none',
-        borderBottom: `1px solid ${focused ? CLAY : edited ? CLAY : LINE}`,
-        font: `700 13px ${F_MONO}`, color: INK, textAlign: 'right', padding: '5px 3px',
-        outline: 'none', fontVariantNumeric: 'tabular-nums',
+      onKeyDown={e => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') setDraft(null);
       }}
     />
+  );
+}
+
+function QuantityStepper({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  const step = (by: number) => onChange(Math.max(0, Math.round((value + by) * 100) / 100));
+  return (
+    <div className="bw-step">
+      <button type="button" aria-label={`Diminuir a quantidade de ${label}`} disabled={value <= 0} onClick={() => step(-1)}><Icon.StepMinus /></button>
+      <NumberInput className={`bw-step__value${qtyFmt(value).length > 4 ? ' bw-step__value--long' : ''}`} label={`Quantidade de ${label}`} value={qtyFmt(value)} parse={parseNum} onCommit={onChange} />
+      <button type="button" aria-label={`Aumentar a quantidade de ${label}`} onClick={() => step(1)}><Icon.StepPlus /></button>
+    </div>
   );
 }
 
@@ -1184,15 +1103,15 @@ const Icon = {
       <path d="M6 2.5v7" /><path d="M2.5 6h7" />
     </svg>
   ),
+  StepMinus: () => svg(<path d="M5 12h14" />, 13, 2.4),
+  StepPlus: () => svg(<path d="M12 5v14M5 12h14" />, 13, 2.4),
   Minus: () => (
     <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
       <path d="M2.5 6h7" />
     </svg>
   ),
   Check: () => svg(<path d="M20 6L9 17l-5-5" />, 13, 2.4, GREEN),
-  Eye: () => svg(<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, 13, 2),
   Rename: () => svg(<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>, 15, 2),
-  Pencil: () => svg(<><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, 9, 2.4),
   Revert: () => svg(<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>, 13, 2),
   Edit: () => svg(<><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, 13, 2),
   Trash: () => svg(<><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>, 13, 2),
