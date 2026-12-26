@@ -23,8 +23,6 @@ function hexToRgb(hex: string): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-const MAX_LABEL = 15;
-
 const BLANK_DIVISION: DivisionInput = {
   prefix: null, label: '', subtitle: '', icon_type: 'sala',
   bg_color: 'rgb(238, 236, 230)', icon_color: 'rgb(100, 85, 55)',
@@ -219,11 +217,8 @@ function DivisionModal({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Nome */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <label style={labelStyle} htmlFor="division-label">Nome *</label>
-              <span style={{ fontSize: 12, color: C.textTert }}>{form.label.length}/{MAX_LABEL}</span>
-            </div>
-            <input id="division-label" style={inputStyle} value={form.label} maxLength={MAX_LABEL}
+            <label style={labelStyle}>Nome *</label>
+            <input style={inputStyle} value={form.label}
               onChange={e => set('label', e.target.value)} placeholder="Ex: Escritório" />
           </div>
 

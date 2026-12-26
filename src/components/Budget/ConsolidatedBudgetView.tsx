@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { customProjectName, projectName } from '../../utils/projectName';
 import type { Project, ProjectDivision, BudgetItem, ItemOverride, Unit } from '../../types';
 import type { PDFData } from '../../utils/exportPDF';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import {
   createClientBudget,
   updateClientBudget,
-  updateBudgetTarget,
+  updateBudgetName, updateBudgetTarget,
   toDivisionsToSave,
 } from '../../services/clientBudgetService';
 import {
@@ -104,6 +105,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   const [saveError, setSaveError] = useState<string | null>(null);
   const [activeBudgetId, setActiveBudgetId] = useState<string | undefined>(savedBudgetId);
   const [targetBudget, setTargetBudget] = useState<number | undefined>(project.targetBudget ?? undefined);
+  const [name, setName] = useState<string | undefined>(project.name);
+  const title = projectName({ name, divisions });
 
   // ── Orçamentos de empreiteiros (comparação) ─────────────────────────────────
 
@@ -210,9 +213,24 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     if (!activeBudgetId) return; // ainda por guardar — fica só em memória
     try {
       await updateBudgetTarget(activeBudgetId, value ?? null);
-      onSaved?.({ region, divisions: originalDivisions, targetBudget: value }, activeBudgetId);
+      onSaved?.({ name, region, divisions: originalDivisions, targetBudget: value }, activeBudgetId);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Erro ao guardar orçamento-alvo');
+    }
+  };
+
+  // O nome também se grava sozinho; vazio repõe o automático.
+  const handleNameChange = async (value: string) => {
+    const typed = value.trim();
+    const next = typed ? customProjectName(typed, divisions) : undefined;
+    if (next === name) return;
+    setName(next);
+    if (!activeBudgetId) return;
+    try {
+      await updateBudgetName(activeBudgetId, projectName({ name: next, divisions }));
+      onSaved?.({ name: next, region, divisions: originalDivisions, targetBudget }, activeBudgetId);
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Erro ao guardar o nome');
     }
   };
 
@@ -272,9 +290,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   };
 
   const divisionCount = divisions.length;
-  const title = divisionCount === 1
-    ? `Orçamento ${divisions[0].label}`
-    : 'Obra completa';
 
   // ── Propostas de empreiteiros, no formato do BudgetWorkspace ────────────────
 
@@ -316,7 +331,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   // ── Callbacks ────────────────────────────────────────────────────────────────
 
-  const editedProject: Project = { region, divisions, targetBudget };
+  const editedProject: Project = { name, region, divisions, targetBudget };
 
   const handlePreview = () => {
     const sections = divisions.flatMap(d =>
@@ -364,7 +379,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     setSaveError(null);
     try {
       setIsSaving(true);
-      await updateClientBudget(activeBudgetId!, toDivisionsToSave(divisions), targetBudget ?? null);
+      await updateClientBudget(activeBudgetId!, title, toDivisionsToSave(divisions), targetBudget ?? null);
       confirmSaved();
       onSaved?.(editedProject, activeBudgetId!);
     } catch (e) {
@@ -399,6 +414,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     <>
       <BudgetWorkspace
         projectTitle={title}
+        onProjectTitleChange={handleNameChange}
         divisions={displayDivisions}
         targetBudget={targetBudget ?? null}
         proposals={proposals}

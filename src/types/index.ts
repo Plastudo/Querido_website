@@ -123,6 +123,8 @@ export interface SavedDivision {
 }
 
 export interface Project {
+  /** Nome dado pelo cliente; sem ele usa-se o automático */
+  name?: string;
   region: Region;
   divisions: ProjectDivision[];
   /** Orçamento alvo definido pelo cliente, usado para comparação no gráfico */

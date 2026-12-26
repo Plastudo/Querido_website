@@ -35,6 +35,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { MAX_PROJECT_NAME } from '../../utils/projectName';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
 
 // ─── Tipos públicos ──────────────────────────────────────────────────────────
@@ -53,6 +54,7 @@ export interface ContractorProposal {
 
 export interface BudgetWorkspaceProps {
   projectTitle: string;
+  onProjectTitleChange: (title: string) => void;
   divisions: ProjectDivision[];
   targetBudget: number | null;
   proposals?: ContractorProposal[];
@@ -199,7 +201,7 @@ function allSplit(divisions: ProjectDivision[]): Split {
 
 export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const {
-    projectTitle, divisions, targetBudget, proposals = [], editedItemIds = [],
+    projectTitle, onProjectTitleChange, divisions, targetBudget, proposals = [], editedItemIds = [],
     pendingCount = 0, isSaved, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
     onPreview, onBack, onAddProposal, onEditProposal, onDeleteProposal,
   } = props;
@@ -233,20 +235,20 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
             >
               <Icon.ChevronLeft />
             </button>
-            <div>
+            <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.14em', textTransform: 'uppercase', color: STONE_SOFT }}>Obra</span>
                 <span style={{ font: `400 11px ${F_MONO}`, color: STONE, background: 'var(--paper-warm2, #f4efe6)', borderRadius: 999, padding: '2px 10px', whiteSpace: 'nowrap' }}>
                   {divisions.length} {divisions.length === 1 ? 'divisão' : 'divisões'}
                 </span>
               </div>
-              <h1 style={{ margin: '6px 0 0', font: `600 25px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: INK, lineHeight: 1.05 }}>{projectTitle}</h1>
+              <ProjectTitle title={projectTitle} onChange={onProjectTitleChange} />
             </div>
           </div>
 
           <div className="bw-head__side" style={{ display: 'flex', alignItems: 'stretch', gap: 32, paddingBottom: 14 }}>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 300 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 16, rowGap: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                   <span style={labelStyle}>Previsto</span>
                   <span style={{ font: `700 27px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(grandTotal)}</span>
@@ -1021,7 +1023,7 @@ function DistributionCard({ divisions, grandTotal }: { divisions: ProjectDivisio
           })}
           <div style={{ position: 'absolute', left: '50%', top: '58%', transform: 'translate(-50%,-50%)', width: 156, height: 156, borderRadius: '50%', background: '#fff', boxShadow: '0 18px 40px -18px rgba(60,40,10,0.28), inset 0 0 0 7px #faf7f2', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', zIndex: 30 }}>
             <div style={{ font: `600 10px ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: STONE_SOFT }}>previsto</div>
-            <div style={{ marginTop: 3, font: `700 30px ${F_DISPLAY}`, letterSpacing: '-0.035em', lineHeight: 1, color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums' }}>{eur(grandTotal)}</div>
+            <div style={{ marginTop: 3, font: `700 ${grandTotal >= 999_999.5 ? 23 : 30}px ${F_DISPLAY}`, letterSpacing: '-0.035em', lineHeight: 1, color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(grandTotal)}</div>
           </div>
         </div>
       </div>
@@ -1076,6 +1078,46 @@ const cmpCell: React.CSSProperties = {
 
 function initials(name: string) {
   return name.split(/[\s&]+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('') || '—';
+}
+
+const TITLE_FONT: React.CSSProperties = { font: `600 25px ${F_DISPLAY}`, letterSpacing: '-0.035em', lineHeight: 1.05, color: INK };
+
+function ProjectTitle({ title, onChange }: { title: string; onChange: (title: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  if (draft === null) {
+    return (
+      <h1 style={{ ...TITLE_FONT, margin: '6px 0 0', overflowWrap: 'anywhere' }}>
+        {title}
+        <button type="button" className="bw-title__edit" onClick={() => setDraft(title)} aria-label="Mudar o nome da obra" title="Mudar o nome da obra">
+          <Icon.Rename />
+        </button>
+      </h1>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+      <div className="bw-title__field">
+        <span aria-hidden style={{ ...TITLE_FONT, whiteSpace: 'pre' }}>{draft}</span>
+        <input
+          aria-label="Nome da obra"
+          autoFocus
+          maxLength={MAX_PROJECT_NAME}
+          value={draft}
+          onFocus={e => e.target.select()}
+          onChange={e => setDraft(e.target.value)}
+          onBlur={() => { onChange(draft); setDraft(null); }}
+          onKeyDown={e => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Escape') setDraft(null);
+          }}
+          style={{ ...TITLE_FONT, lineHeight: 1.25 }}
+        />
+      </div>
+      <span style={{ font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{draft.length}/{MAX_PROJECT_NAME}</span>
+    </div>
+  );
 }
 
 function TabButton({ active, onClick, label, badge, style }: { active: boolean; onClick: () => void; label: string; badge?: number; style?: React.CSSProperties }) {
@@ -1151,6 +1193,7 @@ const Icon = {
   ),
   Check: () => svg(<path d="M20 6L9 17l-5-5" />, 13, 2.4, GREEN),
   Eye: () => svg(<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>, 13, 2),
+  Rename: () => svg(<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>, 15, 2),
   Pencil: () => svg(<><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, 9, 2.4),
   Revert: () => svg(<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>, 13, 2),
   Edit: () => svg(<><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, 13, 2),

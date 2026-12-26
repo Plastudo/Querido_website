@@ -7,6 +7,7 @@ import LiveBudgetBar from '../components/Questionnaire/LiveBudgetBar';
 import ProgressBar from '../components/ProgressBar';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { toDivisionsToSave, updateClientBudget } from '../services/clientBudgetService';
+import { projectName } from '../utils/projectName';
 import type { Region, Project } from '../types';
 
 interface Props {
@@ -59,6 +60,7 @@ export default function SupabaseQuestionnaire({
     if (!isComplete) return;
 
     const updatedProject: Project = {
+      name: project?.name,
       region,
       divisions: [
         ...(project?.divisions ?? []),
@@ -79,6 +81,7 @@ export default function SupabaseQuestionnaire({
         try {
           await updateClientBudget(
             savedBudgetId,
+            projectName(updatedProject),
             toDivisionsToSave(updatedProject.divisions),
             updatedProject.targetBudget ?? null,
           );

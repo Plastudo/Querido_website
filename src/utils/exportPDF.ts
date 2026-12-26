@@ -1,3 +1,4 @@
+import { fileSlug } from './projectName';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { BudgetSection, Region, Unit } from '../types';
@@ -252,6 +253,6 @@ export function exportPDF({
     doc.text(`Pagina ${p} de ${totalPages} - Pato + Bravo`, pageW - margin, footerY + 2, { align: 'right' });
   }
 
-  const slug = title.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+  const slug = fileSlug(title);
   doc.save(`orcamento_${slug}_${now.toISOString().slice(0, 10)}.pdf`);
 }

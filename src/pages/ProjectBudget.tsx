@@ -7,6 +7,7 @@ import { fetchQuestionnaire } from '../services/questionnaireService';
 import { buildBudget, answersToHistory } from '../hooks/useSupabaseQuestionnaire';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { applyOverrides } from '../utils/budgetOverrides';
+import { customProjectName } from '../utils/projectName';
 
 // ── Hook: load and reconstruct a saved budget from Supabase ──────────────────
 
@@ -45,7 +46,12 @@ function useLoadedBudget(savedBudgetId: string) {
         );
 
         if (!cancelled) {
-          setProject({ region: (saved.region as Region) ?? 'Norte', divisions, targetBudget: saved.target_budget });
+          setProject({
+            name: customProjectName(saved.name, divisions),
+            region: (saved.region as Region) ?? 'Norte',
+            divisions,
+            targetBudget: saved.target_budget,
+          });
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Erro ao carregar orçamento.');

@@ -1926,7 +1926,31 @@ p { margin: 0; }
   .bw-dist { position: static !important; align-self: stretch !important; }
 }
 
-.bw-head__title { flex: 1 1 260px; }
+.bw-head__title { flex: 1 1 auto; min-width: 0; }
+.bw-title__edit {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 5px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--stone);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.bw-title__edit:hover { background: var(--paper-warm2); color: var(--ink); }
+.bw-title__field { display: grid; min-width: 220px; max-width: 100%; overflow: hidden; }
+.bw-title__field > * { grid-area: 1 / 1; min-width: 0; }
+.bw-title__field > span { visibility: hidden; padding-right: 4px; }
+.bw-title__field > input {
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  border-bottom: 1px dashed var(--line-strong);
+  border-radius: 0;
+  background: none;
+  outline: none;
+}
 
 @media (max-width: 960px) {
   .bw-wide { display: none; }

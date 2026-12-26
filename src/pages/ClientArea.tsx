@@ -45,7 +45,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
           <h3 style={{
             fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)',
-            letterSpacing: -0.2, lineHeight: 1.3, margin: 0,
+            letterSpacing: -0.2, lineHeight: 1.3, margin: 0, overflowWrap: 'anywhere',
           }}>
             {budget.name}
           </h3>

@@ -104,6 +104,7 @@ export async function createClientBudget(
 
 export async function updateClientBudget(
   budgetId: string,
+  name: string,
   divisions: DivisionToSave[],
   targetBudget?: number | null,
 ): Promise<void> {
@@ -128,9 +129,18 @@ export async function updateClientBudget(
     if (error) throw new Error(error.message);
   }
 
+  await updateBudgetName(budgetId, name);
   if (targetBudget !== undefined) {
     await updateBudgetTarget(budgetId, targetBudget);
   }
+}
+
+export async function updateBudgetName(budgetId: string, name: string): Promise<void> {
+  const { error } = await supabase
+    .from('client_budgets')
+    .update({ name })
+    .eq('id', budgetId);
+  if (error) throw new Error(error.message);
 }
 
 /** Standalone update of just the client's target budget — used to autosave the

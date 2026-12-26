@@ -1,3 +1,4 @@
+import { fileSlug } from '../utils/projectName';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { exportPDF, type PDFData } from '../utils/exportPDF';
 import { useProtectedAction } from '../hooks/useProtectedAction';
@@ -33,7 +34,7 @@ export default function BudgetPreview() {
   const timeLabel = now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
   const ref = genRef(now);
 
-  const slug = title.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+  const slug = fileSlug(title);
   const filename = `orcamento_${slug}_${now.toISOString().slice(0, 10)}.pdf`;
 
   const filledSections = sections.filter(s =>
