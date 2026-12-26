@@ -57,13 +57,13 @@ export default function Navbar() {
             className="btn btn-ghost btn--sm"
             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
           >
-            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <svg className="navbar__folder" width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
             <span className="navbar__wide">{t('Os meus orçamentos')}</span>
             <span className="navbar__narrow">{t('Orçamentos')}</span>
             {count > 0 && (
-              <span style={{
+              <span className="navbar__count" style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 minWidth: 18, height: 18, borderRadius: 'var(--radius-sm)',
                 background: 'var(--color-primary)',
@@ -90,7 +90,10 @@ export default function Navbar() {
               onClick={logout}
               aria-label={t('Terminar sessão')}
             >
-              {t('Sair')}
+              <span className="navbar__wide">{t('Sair')}</span>
+              <svg className="navbar__narrow" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg>
             </button>
           </>
         ) : (
@@ -102,7 +105,7 @@ export default function Navbar() {
           </button>
         )}
 
-        <button className={`btn btn-ghost btn--sm${isAuthenticated ? ' navbar__wide' : ''}`} onClick={toggleLang}>
+        <button className="btn btn-ghost btn--sm" onClick={toggleLang} aria-label={isEnglish() ? 'Mudar para português' : 'Switch to English'}>
           {isEnglish() ? 'PT' : 'EN'}
         </button>
       </div>
