@@ -88,7 +88,6 @@ export interface BudgetWorkspaceProps {
 // ─── Paleta local (o que não existe em tokens.css) ───────────────────────────
 
 const CLAY = 'var(--clay, #d97742)';
-const CLAY_DEEP = 'var(--clay-deep, #bd5f2f)';
 const INK = 'var(--ink, #1a1a18)';
 const INK_SOFT = 'var(--ink-soft, #2d2c28)';
 const STONE = 'var(--stone, #665e54)';
@@ -232,7 +231,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
             <Icon.ChevronLeft />
           </button>
           <ProjectTitle title={projectTitle} onChange={onProjectTitleChange} />
-          <span className="bw-head__status" style={{ color: needsSave ? CLAY_DEEP : STONE }}>
+          <span className="bw-head__status" style={{ color: needsSave ? INK : STONE }}>
             {!isSaved
               ? 'Ainda não guardado'
               : pendingCount > 0
@@ -364,7 +363,7 @@ function SimulationTab(p: SimulationTabProps) {
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ ...labelStyle, color: STONE_SOFT }}>Subtotal</div>
-                <div style={{ marginTop: 3, font: `700 20px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums' }}>{eur(total)}</div>
+                <div style={{ marginTop: 3, font: `700 20px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: CLAY, fontVariantNumeric: 'tabular-nums' }}>{eur(total)}</div>
               </div>
               <span style={{ display: 'flex', transform: `rotate(${isOpen ? 180 : 0}deg)`, transition: 'transform 0.18s ease' }}>
                 <Icon.ChevronDown />
@@ -494,7 +493,7 @@ function SimulationTab(p: SimulationTabProps) {
                   </div>
                   <button
                     onClick={p.onGoToProposals}
-                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', font: `500 13px ${F_BODY}`, color: CLAY_DEEP, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}
+                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', font: `500 13px ${F_BODY}`, color: INK, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}
                   >
                     {nProposals > 0
                       ? `${nProposals} ${nProposals === 1 ? 'proposta recebida' : 'propostas recebidas'}`
@@ -593,7 +592,7 @@ function ProposalsTab(p: ProposalsTabProps) {
                       <div className="bw-offer__name">{o.contractorName}</div>
                       {o.meta && <div style={{ marginTop: 2, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{o.meta}</div>}
                       {nPriced < nItems && (
-                        <div style={{ marginTop: 2, font: `500 12px ${F_BODY}`, color: CLAY_DEEP }}>Só tem preço em {nPriced} de {nItems} alíneas</div>
+                        <div style={{ marginTop: 2, font: `500 12px ${F_BODY}`, color: INK }}>Só tem preço em {nPriced} de {nItems} alíneas</div>
                       )}
                     </div>
                     {isBest && <span className="bw-tag">mais baixa</span>}
@@ -1074,7 +1073,7 @@ function TabButton({ active, onClick, label, badge, style }: { active: boolean; 
       onClick={onClick}
       style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '0 4px 12px', display: 'flex', alignItems: 'baseline', borderBottom: `2px solid ${active ? CLAY : 'transparent'}`, ...style }}
     >
-      <span style={{ fontFamily: F_DISPLAY, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', color: active ? CLAY_DEEP : STONE }}>{label}</span>
+      <span style={{ fontFamily: F_DISPLAY, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', color: active ? INK : STONE }}>{label}</span>
       {badge != null && badge > 0 && (
         <span style={{ font: `400 11px ${F_MONO}`, color: '#fff', background: STONE, borderRadius: 'var(--radius-sm)', margin: '-4px 0', padding: '2px 7px' }}>{badge}</span>
       )}
