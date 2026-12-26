@@ -68,14 +68,13 @@ export default function FeedbackWidget() {
 
       {/* Painel */}
       {step !== 'closed' && (
-        <div className="feedback-widget__panel" style={{
+        <div style={{
           width: 'min(340px, calc(100vw - 32px))',
           background: 'var(--color-bg-card)',
           border: '1px solid var(--color-border-card)',
           borderRadius: '16px',
           boxShadow: '0 8px 32px rgba(0,0,0,0.14)',
-          overflowX: 'hidden',
-          overflowY: 'auto',
+          overflow: 'hidden',
           animation: 'fw-slide-up 0.2s ease',
         }}>
           {/* Header */}
@@ -85,7 +84,7 @@ export default function FeedbackWidget() {
               {step === 'form' && (type === 'bug' ? '🐛 Reportar bug' : '💡 Sugerir melhoria')}
               {step === 'success' && 'Obrigado!'}
             </span>
-            <button onClick={reset} aria-label="Fechar" className="tap-area" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: 'var(--color-text-secondary)', display: 'flex' }}>
+            <button onClick={reset} aria-label="Fechar" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: 'var(--color-text-secondary)', display: 'flex' }}>
               <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
@@ -161,7 +160,6 @@ export default function FeedbackWidget() {
       <button
         onClick={() => step === 'closed' ? setStep('choose') : reset()}
         aria-label="Feedback"
-        className="feedback-widget__button"
         style={{
           width: '52px',
           height: '52px',

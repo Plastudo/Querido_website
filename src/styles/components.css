@@ -2979,22 +2979,6 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   .auth-overlay { padding: 16px; }
 }
 
-.feedback-widget__panel { max-height: calc(100dvh - 112px); }
-
-@media (max-width: 1240px) {
-  body:has(.bw) .feedback-widget__panel { max-height: calc(100dvh - 200px); }
-}
-
-@media (max-width: 840px) {
-  .feedback-widget__button { width: 44px !important; height: 44px !important; }
-  body:has(.live-bar, .home-bar) .feedback-widget__panel { max-height: calc(100dvh - 160px); }
-}
-
-@media (max-width: 960px) {
-  body:has(.home-bar) .feedback-widget { bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body:has(.bw-picker__list, .cf, .auth-overlay, .adm-modal, .adm-editor) .feedback-widget { display: none !important; }
-}
-
 @media (max-width: 350px) {
   .q-info > .q-info__text { width: 220px !important; }
   .bw-tab { padding-left: 0 !important; padding-right: 0 !important; font-size: 12px; letter-spacing: -0.01em; }
