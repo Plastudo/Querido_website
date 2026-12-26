@@ -2096,8 +2096,9 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--paper-warm2);
-  color: var(--ink-soft);
+  background: var(--paper);
+  box-shadow: 0 1px 3px rgba(26, 26, 24, .2), 0 0 1px rgba(26, 26, 24, .24);
+  color: var(--clay);
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .bw-actions > button:hover > span { background: var(--clay); color: #fff; }
@@ -2189,6 +2190,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 .bw-pill--input:focus { box-shadow: 0 0 0 1.5px var(--clay); }
 
 .bw-pill--action { padding: 9px 15px; font-size: 13px; font-weight: 500; }
+.bw-pill--action, .bw-pill[type='submit'], .cf__foot > .btn-secondary { color: var(--clay-deep); }
 .bw-tag { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: #d4dfd6; font: 500 12px/1.2 var(--font-body); color: #26563a; }
 .bw-tag--sm { padding: 3px 8px; font-size: 11px; }
 
@@ -2204,7 +2206,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 .bw-offer__total { font: 600 17px var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
 
 .bw-more { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 24px; border: none; border-top: 1px solid rgba(26, 26, 24, .08); background: var(--paper-warm); font: 500 14px var(--font-body); color: var(--ink); text-align: left; cursor: pointer; }
-.bw-more > span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgba(26, 26, 24, .2); transition: background var(--transition-fast), color var(--transition-fast); }
+.bw-more > span { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgba(26, 26, 24, .2); color: var(--clay); transition: background var(--transition-fast), color var(--transition-fast); }
 .bw-more:hover > span { background: var(--clay); color: #fff; }
 .bw-none { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 24px; background: var(--paper-warm); }
 .bw-none > p { max-width: 420px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--stone); }
