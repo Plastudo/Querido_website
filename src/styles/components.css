@@ -921,9 +921,9 @@ p { margin: 0; }
   text-align: left;
 }
 .navbar__menu > span { overflow-wrap: anywhere; color: var(--stone); font-size: 13px; }
-.navbar__menu > button { min-height: 44px; border: none; border-radius: var(--radius-sm); background: none; color: var(--ink); cursor: pointer; }
-.navbar__menu > button:is(:hover, :focus-visible) { background: var(--paper-warm2); }
-.navbar__menu > button:focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; }
+.navbar__menu > :is(a, button) { min-height: 44px; border: none; border-radius: var(--radius-sm); background: none; color: var(--ink); text-decoration: none; cursor: pointer; }
+.navbar__menu > :is(a, button):is(:hover, :focus-visible) { background: var(--paper-warm2); }
+.navbar__menu > :is(a, button):focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; }
 .navbar__avatar {
   width: 28px;
   height: 28px;

@@ -37,20 +37,6 @@ export default function Navbar() {
       </Link>
 
       <div className="navbar__actions">
-        {isAdmin && (
-          <Link
-            to="/admin"
-            aria-label="Admin"
-            className="btn btn-ghost btn--sm"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, opacity: 0.7 }}
-          >
-            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-            </svg>
-            <span className="navbar__wide">Admin</span>
-          </Link>
-        )}
-
         {isAuthenticated ? (
           <Link
             to="/area-cliente"
@@ -78,7 +64,7 @@ export default function Navbar() {
         ) : null}
 
         {isAuthenticated ? (
-          <UserMenu name={user!.name} initials={initials} onLogout={logout} />
+          <UserMenu name={user!.name} initials={initials} isAdmin={isAdmin} onLogout={logout} />
         ) : (
           <button
             className="btn btn-secondary btn--sm"
@@ -96,7 +82,14 @@ export default function Navbar() {
   );
 }
 
-function UserMenu({ name, initials, onLogout }: { name: string; initials: string; onLogout: () => void }) {
+interface UserMenuProps {
+  name: string;
+  initials: string;
+  isAdmin: boolean;
+  onLogout: () => void;
+}
+
+function UserMenu({ name, initials, isAdmin, onLogout }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -138,6 +131,7 @@ function UserMenu({ name, initials, onLogout }: { name: string; initials: string
       {isOpen && (
         <div className="navbar__menu">
           <span>{name}</span>
+          {isAdmin && <Link to="/admin">Admin</Link>}
           <button type="button" onClick={onLogout}>{t('Sair')}</button>
         </div>
       )}
