@@ -22,8 +22,8 @@
   --clay-soft:   #eac3a8;
 
   /* ── Cinza quente ── */
-  --stone:       #8c8378;
-  --stone-soft:  #b3a89c;
+  --stone:       #665e54;
+  --stone-soft:  #736a5f;
   --stone-pale:  #d9d2c8;
 
   /* ── Linhas técnicas (hairlines) ── */
@@ -38,6 +38,9 @@
   --surface-sand: var(--sand);
   --surface-dark: var(--ink);
   --on-dark:      #ffffff;
+  --on-dark-soft:  #b3a89c;
+  --on-dark-muted: #8c8378;
+  --placeholder:   #b3a89c;
   --fg:           var(--ink);
   --fg-soft:      var(--ink-soft);
   --fg-muted:     var(--stone);

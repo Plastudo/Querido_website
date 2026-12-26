@@ -482,7 +482,7 @@ p { margin: 0; }
 }
 
 .form-input::placeholder,
-.form-textarea::placeholder { color: var(--stone-soft); }
+.form-textarea::placeholder { color: var(--placeholder); }
 
 .form-input:hover,
 .form-select:hover,
@@ -1440,11 +1440,11 @@ p { margin: 0; }
    ============================================================ */
 .home-why {
   background: var(--ink);
-  color: var(--stone-soft);
+  color: var(--on-dark-soft);
 }
 
 .home-why .home-sec__h2 { color: #fff; }
-.home-why .home-sec__num { color: var(--stone-soft); }
+.home-why .home-sec__num { color: var(--on-dark-soft); }
 
 .home-feats {
   display: grid;
@@ -1492,6 +1492,8 @@ p { margin: 0; }
   background: var(--ink);
   padding: 100px 0;
 }
+
+.home-pro-head .q-label { color: var(--on-dark-soft); }
 
 .home-pro-head {
   max-width: 640px;
@@ -1542,7 +1544,7 @@ p { margin: 0; }
    ============================================================ */
 .home-foot {
   background: var(--ink);
-  color: var(--stone-soft);
+  color: var(--on-dark-soft);
   padding: 64px 0 36px;
 }
 
@@ -1567,7 +1569,7 @@ p { margin: 0; }
   display: block;
   font-family: var(--font-body);
   font-size: 15px;
-  color: var(--stone-soft);
+  color: var(--on-dark-soft);
   padding: 5px 0;
   transition: color var(--transition-base);
   text-decoration: none;
@@ -1584,7 +1586,7 @@ p { margin: 0; }
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: var(--stone);
+  color: var(--on-dark-muted);
   text-transform: uppercase;
 }
 
@@ -1666,7 +1668,7 @@ p { margin: 0; }
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 400;
-  color: var(--stone);
+  color: var(--on-dark-muted);
   letter-spacing: 0.1em;
   vertical-align: super;
   margin-left: 2px;

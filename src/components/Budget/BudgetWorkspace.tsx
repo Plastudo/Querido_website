@@ -83,8 +83,8 @@ const CLAY = 'var(--clay, #d97742)';
 const CLAY_DEEP = 'var(--clay-deep, #bd5f2f)';
 const INK = 'var(--ink, #1a1a18)';
 const INK_SOFT = 'var(--ink-soft, #2d2c28)';
-const STONE = 'var(--stone, #8c8378)';
-const STONE_SOFT = 'var(--stone-soft, #b3a89c)';
+const STONE = 'var(--stone, #665e54)';
+const STONE_SOFT = 'var(--stone-soft, #736a5f)';
 const LINE = 'var(--line, rgba(26,26,24,0.12))';
 const LINE_2 = 'var(--line-2, rgba(26,26,24,0.22))';
 const HAIRLINE = 'rgba(26,26,24,0.05)';
@@ -453,8 +453,8 @@ function SimulationTab(p: SimulationTabProps) {
                   {p.showComposition && (
                     <>
                       <div style={{ ...bandHead, paddingLeft: 8, color: C_MATERIAL }}><Icon.Pencil /> Material /un</div>
-                      <div style={{ ...bandHead, color: C_LABOR }}>Mão de obra /un</div>
-                      <div style={{ ...bandHead, paddingRight: 8, color: C_OVERHEAD }}>Indiretos /un</div>
+                      <div style={{ ...bandHead, color: '#3e6647' }}>Mão de obra /un</div>
+                      <div style={{ ...bandHead, paddingRight: 8, color: '#75634e' }}>Indiretos /un</div>
                     </>
                   )}
                   <button

@@ -22,8 +22,8 @@ function pdf(s: string): string {
 // Design tokens (RGB) — espelha src/styles/tokens.css ("Blueprint encontra lar")
 const PRIMARY   = [217, 119, 66]  as [number, number, number]; // --clay
 const TEXT      = [26, 26, 24]    as [number, number, number]; // --ink
-const TEXT_SEC  = [140, 131, 120] as [number, number, number]; // --stone
-const TEXT_TERT = [179, 168, 156] as [number, number, number]; // --stone-soft
+const TEXT_SEC  = [102, 94, 84] as [number, number, number]; // --stone
+const TEXT_TERT = [115, 106, 95] as [number, number, number]; // --stone-soft
 const SURFACE   = [250, 247, 242] as [number, number, number]; // --paper-warm
 const BORDER    = [205, 205, 204] as [number, number, number]; // --line-2 sobre --paper
 const MATERIAL  = [189, 95, 47]   as [number, number, number]; // --clay-deep

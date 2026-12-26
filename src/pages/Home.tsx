@@ -549,7 +549,7 @@ export default function Home() {
           <div className="wrap home-sec" style={{ paddingBottom: 96 }}>
             <div className="home-sec__head">
               <div>
-                <span className="home-sec__num" style={{ color: 'var(--stone-soft)' }}>
+                <span className="home-sec__num" style={{ color: 'var(--on-dark-soft)' }}>
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="1" y="6" width="14" height="4" rx="1"/><rect x="6" y="6.8" width="4" height="2.4" rx="1.2"/>
                   </svg>
@@ -568,7 +568,7 @@ export default function Home() {
                 <div key={f.n} className="home-feat">
                   <span className="q-label" style={{ color: 'var(--clay)', display: 'block', marginBottom: 14 }}>{f.n}</span>
                   <h3 style={{ color: '#fff', fontSize: 22, letterSpacing: '-0.02em' }}>{f.t}</h3>
-                  <p style={{ color: 'var(--stone-soft)', marginTop: 11, fontSize: 16 }}>{f.p}</p>
+                  <p style={{ color: 'var(--on-dark-soft)', marginTop: 11, fontSize: 16 }}>{f.p}</p>
                 </div>
               ))}
             </div>

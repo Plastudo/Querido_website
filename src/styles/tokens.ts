@@ -14,8 +14,8 @@ export const colors = {
   clay:       '#d97742',
   clayDeep:   '#bd5f2f',
   claySoft:   '#eac3a8',
-  stone:      '#8c8378',
-  stoneSoft:  '#b3a89c',
+  stone:      '#665e54',
+  stoneSoft:  '#736a5f',
 
   /* backward-compat */
   primary:      '#d97742',
@@ -24,9 +24,9 @@ export const colors = {
 
   text: {
     primary:   '#1a1a18',
-    secondary: '#8c8378',
-    tertiary:  '#b3a89c',
-    muted:     '#8c8378',
+    secondary: '#665e54',
+    tertiary:  '#736a5f',
+    muted:     '#665e54',
   },
 
   border: {

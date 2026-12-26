@@ -36,7 +36,7 @@ export default function Footer() {
               <span className="home-brand__mark" />
               <span className="home-brand__name">Bravo</span>
             </div>
-            <p style={{ color: 'var(--stone-soft)', fontSize: 15, maxWidth: '30ch' }}>
+            <p style={{ color: 'var(--on-dark-soft)', fontSize: 15, maxWidth: '30ch' }}>
               Orçamentos de remodelação ao milímetro. Decida com números, não com surpresas.
             </p>
           </div>
