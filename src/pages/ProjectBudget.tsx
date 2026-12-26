@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Project, Region } from '../types';
 import ConsolidatedBudgetView from '../components/Budget/ConsolidatedBudgetView';
-import { fetchBudgetWithDivisions } from '../services/clientBudgetService';
+import { fetchBudgetWithDivisions, freezeDivision } from '../services/clientBudgetService';
 import { fetchQuestionnaire } from '../services/questionnaireService';
 import { buildBudget, answersToHistory } from '../hooks/useSupabaseQuestionnaire';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
@@ -29,17 +29,18 @@ function useLoadedBudget(savedBudgetId: string) {
             .filter(d => d.divisions?.prefix)
             .map(async d => {
               const prefix = d.divisions!.prefix!;
-              const questions = await fetchQuestionnaire(prefix);
-              const history = answersToHistory(d.answers as Record<string, string | number>);
-              const live = buildBudget(questions, history);
+              const answers = d.answers as Record<string, string | number>;
               const overrides = d.overrides ?? {};
-              return {
-                workType: prefix,
+              if (d.snapshot) return { workType: prefix, ...d.snapshot, answers, overrides };
+
+              const questions = await fetchQuestionnaire(prefix);
+              const live = buildBudget(questions, answersToHistory(answers));
+              const snapshot = {
                 label: d.divisions!.label,
                 budget: applyOverrides(liveBudgetToProjectBudget(live), overrides),
-                answers: d.answers as Record<string, string | number>,
-                overrides,
               };
+              await freezeDivision(d.id, snapshot);
+              return { workType: prefix, ...snapshot, answers, overrides };
             }),
         );
 

@@ -71,7 +71,7 @@ export default function Publish() {
         <h1 style={{ margin: '0 0 6px', fontSize: 22 }}>Publicar no site</h1>
         <p style={{ margin: '0 0 22px', fontSize: 14, color: 'rgba(29,29,31,0.65)' }}>
           {changes === null ? (error ? '' : 'A carregar…')
-            : count ? `${plural(count)} por publicar. Os orçamentos já guardados pelos clientes passam a usar os preços novos.`
+            : count ? `${plural(count)} por publicar. Os orçamentos já guardados pelos clientes não mudam.`
             : 'O rascunho está igual ao site. Não há nada para publicar.'}
         </p>
 

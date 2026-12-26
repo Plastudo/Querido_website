@@ -18,11 +18,14 @@ import AdminDashboard from './pages/Admin/AdminDashboard';
 import QuestionnaireEditor from './pages/Admin/QuestionnaireEditor';
 import Publish from './pages/Admin/Publish';
 import { PreviewLayout, PreviewHome, PreviewQuestionnaire, PreviewBudget } from './pages/Admin/Preview';
+import { useDivisions } from './hooks/useDivisions';
 import FeedbackWidget from './components/FeedbackWidget';
 
 function SupabaseQuestionnairePage() {
   const { prefix = '' } = useParams<{ prefix: string }>();
-  return <SupabaseQuestionnaire questionPrefix={prefix || undefined} categoryLabel={prefix || 'Questionário'} />;
+  const { divisions } = useDivisions();
+  const label = divisions.find(d => d.prefix === prefix)?.label ?? 'Questionário';
+  return <SupabaseQuestionnaire questionPrefix={prefix || undefined} categoryLabel={label} />;
 }
 
 function MainLayout() {

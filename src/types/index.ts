@@ -116,6 +116,12 @@ export interface ProjectDivision {
   overrides?: BudgetOverrides;
 }
 
+/** O que o cliente guardou, com os preços desse dia. Não depende do questionário atual. */
+export interface SavedDivision {
+  label: string;
+  budget: Budget;
+}
+
 export interface Project {
   region: Region;
   divisions: ProjectDivision[];

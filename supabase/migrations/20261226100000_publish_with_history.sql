@@ -13,11 +13,11 @@ CREATE POLICY "admin_select_content_versions" ON public.content_versions FOR SEL
 REVOKE ALL ON public.content_versions FROM anon, authenticated;
 GRANT SELECT ON public.content_versions TO authenticated;
 
--- Apagar uma opção deixa de apagar os valores já inseridos nas propostas de empreiteiros
-ALTER TABLE public.contractor_budget_items ALTER COLUMN option_id DROP NOT NULL;
+-- Os orçamentos guardados ficam com as alíneas e os preços do dia em que foram feitos
+ALTER TABLE public.client_budget_divisions ADD COLUMN snapshot JSONB;
+
+-- As propostas de empreiteiros referem-se às alíneas guardadas: apagar uma opção já não as altera
 ALTER TABLE public.contractor_budget_items DROP CONSTRAINT contractor_budget_items_option_id_fkey;
-ALTER TABLE public.contractor_budget_items ADD CONSTRAINT contractor_budget_items_option_id_fkey
-  FOREIGN KEY (option_id) REFERENCES public.options(id) ON DELETE SET NULL;
 
 CREATE FUNCTION public.content_snapshot()
 RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp

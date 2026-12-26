@@ -1,15 +1,21 @@
 import { supabase } from '../lib/supabase';
-import type { BudgetOverrides, ProjectDivision, Region } from '../types';
+import type { BudgetOverrides, ProjectDivision, Region, SavedDivision } from '../types';
 import type { ClientBudget, ClientBudgetWithDivisions } from '../types/questionnaire';
 
 export interface DivisionToSave {
   workType: string; // corresponds to divisions.prefix
   answers: Record<string, string | number>;
   overrides: BudgetOverrides;
+  snapshot: SavedDivision;
 }
 
 export const toDivisionsToSave = (divisions: ProjectDivision[]): DivisionToSave[] =>
-  divisions.map(d => ({ workType: d.workType, answers: d.answers ?? {}, overrides: d.overrides ?? {} }));
+  divisions.map(d => ({
+    workType: d.workType,
+    answers: d.answers ?? {},
+    overrides: d.overrides ?? {},
+    snapshot: { label: d.label, budget: d.budget },
+  }));
 
 export interface ClientBudgetSummary extends ClientBudget {
   division_labels: string[];
@@ -35,6 +41,7 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
     .select(`
       *,
       client_budget_divisions (
+        label:snapshot->>label,
         divisions ( label )
       )
     `)
@@ -51,7 +58,7 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
     created_at: b.created_at,
     updated_at: b.updated_at,
     division_labels: (b.client_budget_divisions ?? [])
-      .map((d: any) => d.divisions?.label)
+      .map((d: any) => d.label ?? d.divisions?.label)
       .filter(Boolean) as string[],
   }));
 }
@@ -82,6 +89,7 @@ export async function createClientBudget(
       division_id: idMap[d.workType],
       answers:     d.answers,
       overrides:   d.overrides,
+      snapshot:    d.snapshot,
     }));
 
   if (divRows.length > 0) {
@@ -109,6 +117,7 @@ export async function updateClientBudget(
       division_id: idMap[d.workType],
       answers:     d.answers,
       overrides:   d.overrides,
+      snapshot:    d.snapshot,
       saved_at:    new Date().toISOString(),
     }));
 
@@ -135,6 +144,13 @@ export async function updateBudgetTarget(
     .update({ target_budget: targetBudget })
     .eq('id', budgetId);
   if (error) throw new Error(error.message);
+}
+
+/** Congela uma divisão guardada antes de existir `snapshot`. */
+export async function freezeDivision(id: string, snapshot: SavedDivision): Promise<void> {
+  const { error } = await supabase
+    .from('client_budget_divisions').update({ snapshot }).eq('id', id).is('snapshot', null);
+  if (error) console.error('Falha ao fixar o orçamento guardado:', error.message);
 }
 
 export async function deleteClientBudget(id: string): Promise<void> {
