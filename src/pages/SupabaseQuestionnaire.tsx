@@ -128,7 +128,7 @@ export default function SupabaseQuestionnaire({
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, color: 'var(--stone)', maxWidth: 360, textAlign: 'center' }}>
           Não foi possível carregar o questionário.
         </p>
-        <button className="btn btn-primary btn--sm" onClick={() => window.location.reload()}>
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>
           Tentar novamente
         </button>
       </div>

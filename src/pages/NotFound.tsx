@@ -9,8 +9,8 @@ export default function NotFound() {
       intro="O endereço pode estar errado ou a página ter mudado de sítio."
     >
       <div className="info-page__actions">
-        <Link to="/" className="q-btn q-btn--lg">Voltar ao início</Link>
-        <Link to="/contacto" className="q-btn q-btn--ghost q-btn--lg">Contactar</Link>
+        <Link to="/" className="q-btn">Voltar ao início</Link>
+        <Link to="/contacto" className="q-btn q-btn--ghost">Contactar</Link>
       </div>
     </InfoPage>
   );

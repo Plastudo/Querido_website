@@ -218,12 +218,12 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
             />
           </div>
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-            <button type="submit" className="q-btn q-btn--lg" disabled={submitting}>
+            <button type="submit" className="q-btn" disabled={submitting}>
               {submitting ? 'A enviar…' : 'Enviar pedido'}
             </button>
             <button
               type="button"
-              className="q-btn q-btn--ghost q-btn--lg"
+              className="q-btn q-btn--ghost"
               onClick={() => setOpen(false)}
               disabled={submitting}
             >
@@ -241,7 +241,7 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
             {description}
           </p>
           <button
-            className="q-btn q-btn--lg"
+            className="q-btn"
             onClick={() => setOpen(true)}
             style={{ width: '100%', justifyContent: 'center', marginTop: 'auto' }}
           >
@@ -605,7 +605,7 @@ export default function Home() {
                 </p>
               </div>
               <button
-                className="q-btn q-btn--lg"
+                className="q-btn"
                 onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
               >
                 Criar orçamento grátis <span className="q-btn__arrow">→</span>

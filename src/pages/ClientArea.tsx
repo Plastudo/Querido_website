@@ -103,7 +103,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
             <button
               className="btn btn--sm"
               onClick={onDelete}
-              style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: 'var(--radius-button)', fontSize: 13, fontWeight: 500, padding: '6px 12px', cursor: 'pointer' }}
+              style={{ background: '#dc2626', color: '#fff', border: 'none' }}
             >
               Sim
             </button>

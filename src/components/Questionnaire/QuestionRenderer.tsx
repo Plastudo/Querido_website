@@ -705,12 +705,12 @@ export default function QuestionRenderer({
         {/* Navegação — sempre no fundo do card, posição estável entre questões */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 'var(--space-6)' }}>
           {canGoBack
-            ? <button className="btn btn-ghost btn--sm" onClick={onBack} style={{ color: 'var(--stone)', padding: '6px 0' }}>← Voltar</button>
+            ? <button className="btn btn-ghost" onClick={onBack} style={{ paddingInline: 0 }}>← Voltar</button>
             : <span />
           }
           {needsExplicitSubmit
             ? <button
-                className="btn btn-primary btn--sm"
+                className="btn btn-primary"
                 onClick={handleContinue}
                 disabled={isContinueDisabled}
               >

@@ -9,7 +9,7 @@ export default function LegalPending({ title }: { title: string }) {
       intro="Estamos a preparar este documento. Será publicado nesta página."
     >
       <div className="info-page__actions">
-        <Link to="/contacto" className="q-btn q-btn--ghost q-btn--lg">Tenho uma dúvida</Link>
+        <Link to="/contacto" className="q-btn q-btn--ghost">Tenho uma dúvida</Link>
       </div>
     </InfoPage>
   );

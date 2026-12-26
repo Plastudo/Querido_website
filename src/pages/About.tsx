@@ -32,8 +32,8 @@ export default function About() {
         ))}
       </div>
       <div className="info-page__actions">
-        <Link to="/#divisoes" className="q-btn q-btn--lg">Criar orçamento <span className="q-btn__arrow">→</span></Link>
-        <Link to="/contacto" className="q-btn q-btn--ghost q-btn--lg">Contactar</Link>
+        <Link to="/#divisoes" className="q-btn">Criar orçamento <span className="q-btn__arrow">→</span></Link>
+        <Link to="/contacto" className="q-btn q-btn--ghost">Contactar</Link>
       </div>
     </InfoPage>
   );

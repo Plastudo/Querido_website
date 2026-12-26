@@ -61,7 +61,7 @@ export default function Contact() {
               required
             />
           </div>
-          <button type="submit" className="q-btn q-btn--lg" disabled={isSending}>
+          <button type="submit" className="q-btn" disabled={isSending}>
             {isSending ? 'A enviar…' : 'Enviar mensagem'}
           </button>
         </form>
