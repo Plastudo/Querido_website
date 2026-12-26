@@ -225,9 +225,9 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
 
       {/* ── Cabeçalho: obra + previsto/budget/margem (visível nos dois separadores) ── */}
       <div className="bw-head" style={{ flexShrink: 0, background: 'var(--paper, #fff)', borderBottom: `1px solid ${LINE}`, padding: '16px 40px 0' }}>
-        <div className="bw-head__row" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 40 }}>
+        <div className="bw-head__row">
 
-          <div className="bw-head__title" style={{ display: 'flex', alignItems: 'flex-start', gap: 14, paddingBottom: 14 }}>
+          <div className="bw-head__title" style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
             <button
               onClick={onBack}
               aria-label="Voltar"
@@ -246,96 +246,94 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
             </div>
           </div>
 
-          <div className="bw-head__side" style={{ display: 'flex', alignItems: 'stretch', gap: 32, paddingBottom: 14 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 300 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 16, rowGap: 4 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                  <span style={labelStyle}>Previsto</span>
-                  <span style={{ font: `700 27px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(grandTotal)}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
-                  <span style={labelStyle}>Budget</span>
-                  <input
-                    ref={targetInputRef}
-                    aria-label="Budget da obra em euros"
-                    type="text"
-                    inputMode="decimal"
-                    value={budgetDraft ?? (target ? grouper.format(target) : '')}
-                    placeholder="—"
-                    onChange={e => setBudgetDraft(e.target.value)}
-                    onBlur={() => {
-                      if (budgetDraft != null) onTargetBudgetChange(parseNum(budgetDraft));
-                      setBudgetDraft(null);
-                    }}
-                    style={{
-                      width: 96, background: 'transparent', border: 'none', borderBottom: `1px dashed ${LINE_2}`,
-                      font: `600 19px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: 'var(--fg-soft, #6f6a61)',
-                      textAlign: 'right', padding: '2px 0', outline: 'none', fontVariantNumeric: 'tabular-nums',
-                    }}
-                  />
-                  <span style={{ font: `500 15px ${F_DISPLAY}`, color: 'var(--fg-soft, #6f6a61)' }}>€</span>
-                </div>
+          <div className="bw-head__money">
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 16, rowGap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <span style={labelStyle}>Previsto</span>
+                <span style={{ font: `700 27px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(grandTotal)}</span>
               </div>
-
-              <div style={{ marginTop: 9, height: 6, background: 'var(--sand, #eae4dc)', borderRadius: 3, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${gaugePct}%`, background: overBudget ? RED : GREEN, borderRadius: 3 }} />
-              </div>
-
-              <div style={{ marginTop: 7, display: 'flex', alignItems: 'center', gap: 6 }}>
-                {target > 0 ? (
-                  <>
-                    <span style={{ font: `500 13px ${F_BODY}`, color: margin.color }}>
-                      {margin.label} {overBudget ? 'acima do budget' : grandTotal === target ? 'ao budget' : 'de margem'}
-                    </span>
-                    <span style={{ font: `400 13px ${F_BODY}`, color: STONE }}>· {Math.round(targetPct)}% do budget</span>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => targetInputRef.current?.focus()}
-                    style={{ font: `500 13px ${F_BODY}`, color: 'var(--fg-soft, #2d2c28)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}
-                  >
-                    Defina um budget para ver a margem
-                  </button>
-                )}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                <span style={labelStyle}>Budget</span>
+                <input
+                  ref={targetInputRef}
+                  aria-label="Budget da obra em euros"
+                  type="text"
+                  inputMode="decimal"
+                  value={budgetDraft ?? (target ? grouper.format(target) : '')}
+                  placeholder="—"
+                  onChange={e => setBudgetDraft(e.target.value)}
+                  onBlur={() => {
+                    if (budgetDraft != null) onTargetBudgetChange(parseNum(budgetDraft));
+                    setBudgetDraft(null);
+                  }}
+                  style={{
+                    width: 96, background: 'transparent', border: 'none', borderBottom: `1px dashed ${LINE_2}`,
+                    font: `600 19px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: 'var(--fg-soft, #6f6a61)',
+                    textAlign: 'right', padding: '2px 0', outline: 'none', fontVariantNumeric: 'tabular-nums',
+                  }}
+                />
+                <span style={{ font: `500 15px ${F_DISPLAY}`, color: 'var(--fg-soft, #6f6a61)' }}>€</span>
               </div>
             </div>
 
-            <div className="bw-head__rule" style={{ width: 1, background: LINE }} />
+            <div style={{ marginTop: 9, height: 6, background: 'var(--sand, #eae4dc)', borderRadius: 3, position: 'relative', overflow: 'hidden' }}>
+              <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${gaugePct}%`, background: overBudget ? RED : GREEN, borderRadius: 3 }} />
+            </div>
 
-            <div className="bw-head__actions" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 9 }}>
-              {needsSave ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 7, font: `500 13px ${F_BODY}`, color: CLAY_DEEP, whiteSpace: 'nowrap' }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: CLAY, flexShrink: 0 }} />
-                    {!isSaved
-                      ? 'Ainda não guardado'
-                      : `${pendingCount} ${pendingCount === 1 ? 'alteração por guardar' : 'alterações por guardar'}`}
+            <div style={{ marginTop: 7, display: 'flex', alignItems: 'center', gap: 6 }}>
+              {target > 0 ? (
+                <>
+                  <span style={{ font: `500 13px ${F_BODY}`, color: margin.color }}>
+                    {margin.label} {overBudget ? 'acima do budget' : grandTotal === target ? 'ao budget' : 'de margem'}
                   </span>
-                  <button className="btn btn-primary btn--sm" onClick={onSave} disabled={isSaving}>
+                  <span style={{ font: `400 13px ${F_BODY}`, color: STONE }}>· {Math.round(targetPct)}% do budget</span>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => targetInputRef.current?.focus()}
+                  style={{ font: `500 13px ${F_BODY}`, color: 'var(--fg-soft, #2d2c28)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}
+                >
+                  Defina um budget para ver a margem
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="bw-head__actions">
+            {needsSave ? (
+              <>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, font: `500 13px ${F_BODY}`, color: CLAY_DEEP }}>
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: CLAY, flexShrink: 0 }} />
+                  {!isSaved
+                    ? 'Ainda não guardado'
+                    : `${pendingCount} ${pendingCount === 1 ? 'alteração por guardar' : 'alterações por guardar'}`}
+                </span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button className="btn btn-primary btn--sm" style={{ flex: 1 }} onClick={onSave} disabled={isSaving}>
                     {isSaving ? 'A guardar…' : isSaved ? 'Guardar' : 'Guardar orçamento'}
                   </button>
                   {pendingCount > 0 && (
                     <button className="btn btn-ghost btn--sm" onClick={onDiscard} disabled={isSaving}>Descartar</button>
                   )}
                 </div>
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7, font: `400 13px ${F_BODY}`, color: STONE }}>
-                  <Icon.Check />
-                  Tudo guardado
-                </div>
-              )}
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button className={`btn ${needsSave ? 'btn-secondary' : 'btn-primary'} btn--sm`} onClick={onAddDivision} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <Icon.Plus />
-                  Adicionar divisão
-                </button>
-                <button className="btn btn-secondary btn--sm" onClick={onPreview} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <Icon.Eye />
-                  Pré-visualizar
-                </button>
+              </>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, font: `400 13px ${F_BODY}`, color: STONE }}>
+                <Icon.Check />
+                Tudo guardado
               </div>
+            )}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button className={`btn ${needsSave ? 'btn-secondary' : 'btn-primary'} btn--sm`} onClick={onAddDivision} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Icon.Plus />
+                Adicionar divisão
+              </button>
+              <button className="btn btn-secondary btn--sm" onClick={onPreview} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Icon.Eye />
+                Pré-visualizar
+              </button>
             </div>
           </div>
         </div>
