@@ -557,8 +557,8 @@ export default function Home() {
 
       {/* ── PORQUÊ O PATO + BRAVO (apenas sem projeto) ── */}
       {!hasProject && (
-        <section className="home-why" id="porque">
-          <div className="wrap home-sec" style={{ paddingBottom: 96 }}>
+        <section className="home-why home-sec" id="porque">
+          <div className="wrap">
             <div className="home-sec__head">
               <div>
                 <span className="home-sec__num" style={{ color: 'var(--on-dark-soft)' }}>
