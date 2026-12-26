@@ -1,5 +1,6 @@
 import { Fragment, useRef, useEffect, useState } from 'react';
 import type { LiveBudget } from '../../types/questionnaire';
+import { UNIT_LABEL } from '../../utils/units';
 
 interface Props {
   budget: LiveBudget;
@@ -94,25 +95,8 @@ export default function LiveBudgetPanel({ budget }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
 
-      {/* Nota — o orçamento é ajustável no final */}
-      <div className="q-tip-card" style={{ marginBottom: 'var(--space-6)', flexShrink: 0 }}>
-        <div className="q-tip-card__inner">
-          <svg className="q-tip-card__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <div className="q-tip-card__body">
-            <span className="q-tip-card__label">Nota</span>
-            <p className="q-tip-card__text" style={{ fontWeight: 700, textAlign: 'justify' }}>
-              No final do questionário pode ajustar qualquer valor que pretenda, que já tenha informação ou que necessite de maior detalhe.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Cabeçalho */}
-      <div style={{ marginBottom: 'var(--space-6)', flexShrink: 0 }}>
+      <div style={{ marginBottom: 'var(--space-4)', flexShrink: 0 }}>
         <div style={{
           display: 'flex', alignItems: 'center', gap: 'var(--space-2)',
           marginBottom: 'var(--space-4)',
@@ -180,6 +164,10 @@ export default function LiveBudgetPanel({ budget }: Props) {
         </div>
       </div>
 
+      <p className="q-budget-note">
+        No final do questionário pode ajustar qualquer valor que pretenda, que já tenha informação ou que necessite de maior detalhe.
+      </p>
+
       <hr className="q-hair" style={{ marginBottom: 'var(--space-6)', flexShrink: 0 }} />
 
       {/* Estado vazio */}
@@ -212,7 +200,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
               fontFamily: 'var(--font-body)', fontSize: 14,
               color: 'var(--stone-soft)', lineHeight: 1.55,
             }}>
-              O orçamento surge<br />à medida que respondes
+              O orçamento surge<br />à medida que responde
             </p>
           </div>
         </div>
@@ -264,7 +252,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
                           fontFamily: 'var(--font-mono)', fontSize: 10,
                           color: 'var(--stone)', marginTop: 4, letterSpacing: '0.02em',
                         }}>
-                          {item.quantity % 1 === 0 ? item.quantity : item.quantity.toFixed(1)} un ×{' '}
+                          {item.quantity % 1 === 0 ? item.quantity : item.quantity.toFixed(1)} {UNIT_LABEL[item.unit ?? 'vb']} ×{' '}
                           {fmt((item.materialCost + item.laborCost + item.overheadCost) / item.quantity)}
                         </div>
                       </div>

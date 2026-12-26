@@ -4,11 +4,13 @@ import { useSupabaseQuestionnaire } from '../hooks/useSupabaseQuestionnaire';
 import QuestionRenderer from '../components/Questionnaire/QuestionRenderer';
 import LiveBudgetPanel from '../components/Questionnaire/LiveBudgetPanel';
 import LiveBudgetBar from '../components/Questionnaire/LiveBudgetBar';
-import ProgressBar from '../components/ProgressBar';
+import TapeProgress from '../components/Questionnaire/TapeProgress';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { toDivisionsToSave, updateClientBudget } from '../services/clientBudgetService';
 import { projectName } from '../utils/projectName';
 import type { Region, Project } from '../types';
+
+const COMPLETE_PAUSE_MS = 650;
 
 interface Props {
   questionPrefix?: string;
@@ -40,6 +42,8 @@ export default function SupabaseQuestionnaire({
     answers,
     budget,
     progress,
+    themes,
+    currentTheme,
     isLoading,
     isComplete,
     error,
@@ -75,6 +79,7 @@ export default function SupabaseQuestionnaire({
     };
 
     (async () => {
+      const pause = new Promise(resolve => setTimeout(resolve, COMPLETE_PAUSE_MS));
       // Se a obra já tinha sido guardada, a divisão nova é gravada automaticamente
       // — o utilizador não precisa de voltar a clicar em "Guardar".
       if (savedBudgetId) {
@@ -89,12 +94,13 @@ export default function SupabaseQuestionnaire({
           console.error('Falha ao guardar automaticamente a nova divisão:', e);
         }
       }
+      await pause;
       navigate(preview ? '/admin/preview/orcamento' : '/orcamento/obra', { replace: true, state: { project: updatedProject, savedBudgetId } });
     })();
   }, [isComplete]);
 
   // ── Loading ─────────────────────────────────────────────────────────────────
-  if (isLoading || isComplete) {
+  if (isLoading) {
     return (
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -134,25 +140,16 @@ export default function SupabaseQuestionnaire({
     <div className="q-layout">
 
       {/* ── Esquerda: progresso + pergunta ── */}
-      <div className="q-panel-left">
+      <div className="q-panel-left" inert={isComplete}>
 
-        {/* Cabeçalho */}
-        <div style={{ marginBottom: 'var(--space-12)', flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 'var(--space-2)' }}>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone)', letterSpacing: '0.06em' }}>
-              {progress}%
-            </span>
-          </div>
-          <ProgressBar progress={progress} />
-        </div>
+        <div className="q-stage">
+          {currentQuestion && <TapeProgress themes={themes} current={currentTheme} percent={progress} />}
 
-        {/* Pergunta */}
-        <div style={{ flex: 1 }}>
           {currentQuestion ? (
             <QuestionRenderer
               key={currentQuestion.id}
               question={currentQuestion}
-              savedAnswer={answers[currentQuestion.index]}
+              savedAnswer={isComplete ? undefined : answers[currentQuestion.index]}
               categoryLabel={categoryLabel}
               minCardHeight={maxCardHeightRef.current}
               onCardMeasured={(h) => { if (h > (maxCardHeightRef.current ?? 0)) maxCardHeightRef.current = h; }}

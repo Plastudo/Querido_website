@@ -298,7 +298,7 @@ export default function QuestionRenderer({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Snaps the card right and top edges to the nearest 48px grid line.
+  // Encosta a borda direita do cartão à linha de 48px mais próxima.
   // useLayoutEffect (not useEffect) so the snap applies before the browser
   // paints — otherwise the card flashes at its unsnapped position for a
   // frame and then jumps, which reads as a visible twitch on every question.
@@ -306,19 +306,9 @@ export default function QuestionRenderer({
     const GRID = 48;
     const el = containerRef.current;
     if (!el) return;
+    const stage = (el.closest('.q-stage') as HTMLElement | null) ?? el;
 
-    const snap = () => {
-      const rightRemainder = el.clientWidth % GRID;
-      el.style.setProperty('--snap-right', `${rightRemainder}px`);
-
-      const card = el.querySelector('.q-question-card') as HTMLElement | null;
-      const panel = el.closest('.q-panel-left') as HTMLElement | null;
-      if (card && panel) {
-        const cardY = card.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
-        const topRemainder = cardY % GRID;
-        el.style.setProperty('--snap-top', topRemainder > 0 ? `${GRID - topRemainder}px` : '0px');
-      }
-    };
+    const snap = () => stage.style.setProperty('--snap-right', `${el.clientWidth % GRID}px`);
 
     // React only to actual window resizes, not a ResizeObserver on `el` itself.
     // Observing `el` and writing margins back onto a descendant of `el` is a
@@ -458,7 +448,7 @@ export default function QuestionRenderer({
     : false;
 
   return (
-    <div ref={containerRef} className="q-question-in" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
 
       {/* Card branco com cruzes nos cantos */}
       <div
@@ -466,7 +456,6 @@ export default function QuestionRenderer({
         className="q-question-card"
         style={{
           marginRight: 'var(--snap-right, 0px)',
-          marginTop: 'var(--snap-top, 0px)',
           ...(minCardHeight !== null ? { minHeight: minCardHeight } : {}),
         }}
       >
@@ -476,14 +465,7 @@ export default function QuestionRenderer({
         <span className="q-tick" aria-hidden="true" />
 
         {/* Identificação da divisão — canto superior direito */}
-        <div style={{
-          position: 'absolute',
-          top: 14,
-          right: 18,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-        }}>
+        <div className="q-question-division">
           <span style={{
             display: 'block', width: 5, height: 5, borderRadius: '50%',
             background: 'var(--clay)', flexShrink: 0,

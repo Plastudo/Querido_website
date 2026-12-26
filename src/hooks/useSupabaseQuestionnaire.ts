@@ -198,6 +198,46 @@ function nextQuestionIndex(
   return siblings[0]?.index ?? nextInOrder(current.index, allQuestions);
 }
 
+// ── Temas (separadores do orçamento) ──────────────────────────────────────────
+
+/** Temas do questionário e o progresso (0–1) em cada pergunta. */
+function questionThemes(allQuestions: QuestionWithOptions[]) {
+  const sorted = [...allQuestions].sort((a, b) => compareIndex(a.index, b.index));
+  const byIndex = new Map(sorted.map(q => [q.index, q]));
+
+  const rootOf = (q: QuestionWithOptions): QuestionWithOptions => {
+    const parent = q.parent_index ? byIndex.get(q.parent_index) : undefined;
+    return parent && compareIndex(parent.index, q.index) < 0 ? rootOf(parent) : q;
+  };
+
+  const categories = new Map<string, string>();
+  for (const q of sorted) {
+    const root = rootOf(q).index;
+    const category = q.options.find(o => o.budgetItem?.category)?.budgetItem?.category;
+    if (category && !categories.has(root)) categories.set(root, category);
+  }
+
+  const names: string[] = [];
+  const themeOfRoot = new Map<string, number>();
+  for (const q of sorted) {
+    if (rootOf(q) !== q) continue;
+    const previous = names[names.length - 1];
+    const name = categories.get(q.index) ?? previous ?? (q.type === 'numeric' ? 'Área' : 'Início');
+    if (name !== previous) names.push(name);
+    themeOfRoot.set(q.index, names.length - 1);
+  }
+
+  const members = names.map(() => [] as string[]);
+  for (const q of sorted) members[themeOfRoot.get(rootOf(q).index)!].push(q.index);
+
+  const positions = new Map<string, { theme: number; progress: number }>();
+  members.forEach((indexes, theme) => indexes.forEach((index, i) => {
+    positions.set(index, { theme, progress: (theme + i / indexes.length) / names.length });
+  }));
+
+  return { names, positions };
+}
+
 // ── Hook public interface ─────────────────────────────────────────────────────
 
 export interface UseSupabaseQuestionnaireReturn {
@@ -207,6 +247,8 @@ export interface UseSupabaseQuestionnaireReturn {
   budget: LiveBudget;
   /** 0–100 */
   progress: number;
+  themes: string[];
+  currentTheme: number;
   isLoading: boolean;
   isComplete: boolean;
   error: string | null;
@@ -271,34 +313,30 @@ export function useSupabaseQuestionnaire(
 
   const budget = useMemo(() => buildBudget(questions, history), [questions, history]);
 
-  const progress = useMemo(() => {
-    if (isComplete) return 100;
-    if (questions.length === 0) return 0;
-    return Math.min(95, Math.round((history.length / questions.length) * 100));
-  }, [isComplete, history.length, questions.length]);
+  const { names: themes, positions } = useMemo(() => questionThemes(questions), [questions]);
+  const position = currentIndex ? positions.get(currentIndex) : undefined;
+  const progress = isComplete ? 100 : Math.min(99, Math.round((position?.progress ?? 0) * 100));
 
   const advance = useCallback(
     (answer: QuestionnaireAnswer, option: OptionWithDetails | null) => {
-      if (!currentQuestion) return;
+      if (!currentQuestion || isComplete) return;
 
       const entry: HistoryEntry = { questionIndex: currentQuestion.index, answer };
       setHistory(prev => [...prev, entry]);
 
       if (option?.is_final_answer) {
         setIsComplete(true);
-        setCurrentIndex(null);
         return;
       }
 
       const next = nextQuestionIndex(currentQuestion, option, questions);
       if (!next) {
         setIsComplete(true);
-        setCurrentIndex(null);
       } else {
         setCurrentIndex(next);
       }
     },
-    [currentQuestion, questions],
+    [currentQuestion, questions, isComplete],
   );
 
   const answerWithOption = useCallback(
@@ -354,6 +392,8 @@ export function useSupabaseQuestionnaire(
     answers,
     budget,
     progress,
+    themes,
+    currentTheme: position?.theme ?? 0,
     isLoading,
     isComplete,
     error,
