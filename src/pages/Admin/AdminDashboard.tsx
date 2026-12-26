@@ -173,7 +173,7 @@ function DivisionModal({
   };
 
   const handleDelete = async () => {
-    if (!onDelete || !confirm(`Eliminar a divisão "${form.label}"? Só sai do site quando publicares.`)) return;
+    if (!onDelete || !confirm(`Eliminar a divisão "${form.label}"? Só sai do site quando publicar.`)) return;
     setIsSaving(true);
     try {
       await onDelete();
@@ -473,7 +473,7 @@ export default function AdminDashboard() {
           </div>
         </div>
         <p style={{ margin: '-12px 0 20px', fontSize: 13, color: C.textSec }}>
-          As alterações ficam em rascunho. O site só muda quando publicares.
+          As alterações ficam em rascunho. O site só muda quando publicar.
         </p>
         {loadError && <p role="alert" style={{ fontSize: 13, color: C.danger }}>{loadError}</p>}
 
@@ -499,7 +499,7 @@ export default function AdminDashboard() {
         )}
 
         <p style={{ marginTop: 32, fontSize: 12, color: C.textTert, textAlign: 'center' }}>
-          Admin · {user?.email} · querido.pt
+          Admin · {user?.email} · Pato + Bravo
         </p>
       </div>
 

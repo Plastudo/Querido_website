@@ -530,7 +530,7 @@ function SimulationTab(p: SimulationTabProps) {
                             {edited && (
                               <button
                                 onClick={() => p.onRevertItem(d.workType, item.id)}
-                                title="Reverter ao valor Querido"
+                                title="Reverter ao valor Pato + Bravo"
                                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: STONE_SOFT }}
                               >
                                 <Icon.Revert />
@@ -623,7 +623,7 @@ function ProposalsTab(p: ProposalsTabProps) {
           </div>
         </div>
         <p style={{ margin: 0, maxWidth: 300, font: `400 13px/1.5 ${F_BODY}`, color: 'rgba(255,255,255,0.6)', textWrap: 'pretty' as never }}>
-          A proposta completa mais baixa de cada divisão. Onde ainda não há, entra o valor da simulação Querido.
+          A proposta completa mais baixa de cada divisão. Onde ainda não há, entra o valor da simulação Pato + Bravo.
         </p>
       </div>
 
@@ -645,7 +645,7 @@ function ProposalsTab(p: ProposalsTabProps) {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ ...labelStyle, color: STONE_SOFT }}>Simulação Querido</div>
+                <div style={{ ...labelStyle, color: STONE_SOFT }}>Simulação Pato + Bravo</div>
                 <div style={{ marginTop: 3, font: `600 19px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: STONE, fontVariantNumeric: 'tabular-nums' }}>{eur(simTotal)}</div>
               </div>
             </div>
@@ -703,7 +703,7 @@ function ProposalsTab(p: ProposalsTabProps) {
             {offers.length === 0 && (
               <div className="bw-stack" style={{ margin: '16px 24px', padding: 20, border: `1px dashed ${LINE_2}`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, background: PAPER_WARM }}>
                 <p style={{ margin: 0, maxWidth: 420, font: `400 14px/1.5 ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)', textWrap: 'pretty' as never }}>
-                  Ainda sem propostas. Adiciona o orçamento de um empreiteiro para o comparar, alínea a alínea, com os <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> da simulação.
+                  Ainda sem propostas. Adicione o orçamento de um empreiteiro para o comparar, alínea a alínea, com os <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> da simulação.
                 </p>
                 <button className="btn btn-primary btn--sm" onClick={() => p.onAddProposal(d.workType)} style={{ flexShrink: 0 }}>Adicionar proposta</button>
               </div>
@@ -771,7 +771,7 @@ interface ComparisonProps {
 export function LineItemComparison({ division, offers, selection, onSelect, onClose }: ComparisonProps) {
   const options = [
     ...offers.map(o => ({ key: o.id, label: o.contractorName, initials: initials(o.contractorName) })),
-    { key: SIM_KEY, label: 'Simulação Querido', initials: 'Q' },
+    { key: SIM_KEY, label: 'Simulação Pato + Bravo', initials: 'PB' },
   ];
   const pick = (k: string) => options.find(o => o.key === k) ?? options[0];
   const A = pick(selection.a);
@@ -911,7 +911,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
       {gaps > 0 && (
         <div style={{ marginTop: 11, display: 'flex', alignItems: 'center', gap: 8, font: `400 13px ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)' }}>
           <Icon.Alert />
-          {gaps} {gaps === 1 ? 'alínea não está' : 'alíneas não estão'} nos dois lados — confirma o âmbito antes de decidir.
+          {gaps} {gaps === 1 ? 'alínea não está' : 'alíneas não estão'} nos dois lados — confirme o âmbito antes de decidir.
         </div>
       )}
     </div>

@@ -81,7 +81,7 @@ export default function Publish() {
         {broken.length > 0 && (
           <div style={{ ...card, background: 'rgb(255, 248, 230)', fontSize: 13.5, lineHeight: 1.5, marginBottom: 18 }}>
             <strong>Perguntas ligadas a outra que não existe:</strong> {broken.map(l => `${l.from} → ${l.to}`).join(', ')}.
-            {' '}Podes publicar na mesma: o questionário salta para a pergunta seguinte.
+            {' '}Pode publicar na mesma: o questionário salta para a pergunta seguinte.
           </div>
         )}
 
@@ -131,7 +131,7 @@ export default function Publish() {
 
         <h2 style={{ fontSize: 17, margin: '44px 0 6px' }}>Versões anteriores</h2>
         <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'rgba(29,29,31,0.65)' }}>
-          {versions.length ? 'Se algo correr mal, podes repor o que estava no site antes.' : 'A primeira cópia é guardada quando publicares.'}
+          {versions.length ? 'Se algo correr mal, pode repor o que estava no site antes.' : 'A primeira cópia é guardada quando publicar.'}
         </p>
         <div style={{ display: 'grid', gap: 8 }}>
           {versions.map(v => {

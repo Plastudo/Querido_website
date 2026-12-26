@@ -34,7 +34,7 @@ export async function register({ name, email, password }: RegisterPayload): Prom
     options: { data: { name } },
   });
   if (error) throw new Error(translateError(error.message));
-  if (!data.session) throw new Error('Confirma o teu email para activar a conta.');
+  if (!data.session) throw new Error('Confirme o seu email para activar a conta.');
   return sessionToUser(data.user);
 }
 

@@ -459,7 +459,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
             </span>
             <div>
               <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text-primary)' }}>Guardar como novo</div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 1 }}>Cria uma cópia independente</div>
+              <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 1 }}>Criar uma cópia independente</div>
             </div>
           </button>
           <button

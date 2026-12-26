@@ -43,7 +43,7 @@ export interface PDFData {
 function genRef(date: Date): string {
   const y = date.getFullYear();
   const seed = String((date.getMonth() + 1) * 10000 + date.getDate() * 100 + date.getHours()).padStart(6, '0');
-  return `#QRD-${y}-${seed}`;
+  return `#PB-${y}-${seed}`;
 }
 
 export function exportPDF({
@@ -83,12 +83,7 @@ export function exportPDF({
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...PRIMARY);
-  doc.text('Querido', pageW - margin, 13, { align: 'right' });
-
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...TEXT_TERT);
-  doc.text('querido.pt', pageW - margin, 19, { align: 'right' });
+  doc.text('Pato + Bravo', pageW - margin, 13, { align: 'right' });
 
   // Header separator
   doc.setDrawColor(...BORDER);
@@ -254,7 +249,7 @@ export function exportPDF({
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...TEXT_TERT);
     doc.text(`Documento gerado em ${pdf(date)}`, margin, footerY + 2);
-    doc.text(`Pagina ${p} de ${totalPages} - querido.pt`, pageW - margin, footerY + 2, { align: 'right' });
+    doc.text(`Pagina ${p} de ${totalPages} - Pato + Bravo`, pageW - margin, footerY + 2, { align: 'right' });
   }
 
   const slug = title.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');

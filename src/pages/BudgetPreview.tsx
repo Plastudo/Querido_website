@@ -12,7 +12,7 @@ const UNIT_LABEL: Record<string, string> = {
 function genRef(date: Date): string {
   const y = date.getFullYear();
   const seed = String((date.getMonth() + 1) * 10000 + date.getDate() * 100 + date.getHours()).padStart(6, '0');
-  return `#QRD-${y}-${seed}`;
+  return `#PB-${y}-${seed}`;
 }
 
 export default function BudgetPreview() {
@@ -137,10 +137,7 @@ export default function BudgetPreview() {
 
             <div style={{ textAlign: 'right', paddingTop: 2 }}>
               <div style={{ fontSize: 19, fontWeight: 700, color: C.primary, letterSpacing: '-0.3px' }}>
-                Querido
-              </div>
-              <div style={{ fontSize: 11, color: C.textTert, marginTop: 3 }}>
-                querido.pt
+                Pato + Bravo
               </div>
             </div>
           </div>
@@ -348,7 +345,7 @@ export default function BudgetPreview() {
             color: C.textTert,
           }}>
             <span>Documento gerado em {dateLabel} às {timeLabel}</span>
-            <span>Página 1 de 1 · querido.pt</span>
+            <span>Página 1 de 1 · Pato + Bravo</span>
           </div>
         </div>
       </div>

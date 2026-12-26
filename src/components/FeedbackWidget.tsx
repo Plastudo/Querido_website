@@ -53,7 +53,7 @@ export default function FeedbackWidget() {
       });
       setStep('success');
     } catch {
-      setError('Erro ao enviar. Tenta novamente.');
+      setError('Erro ao enviar. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ export default function FeedbackWidget() {
           {/* Header */}
           <div style={{ padding: '16px 20px 14px', borderBottom: '1px solid var(--color-border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontWeight: 600, fontSize: '14px', color: 'var(--color-text-primary)' }}>
-              {step === 'choose' && 'O que queres reportar?'}
+              {step === 'choose' && 'O que quer reportar?'}
               {step === 'form' && (type === 'bug' ? '🐛 Reportar bug' : '💡 Sugerir melhoria')}
               {step === 'success' && 'Obrigado!'}
             </span>
@@ -111,15 +111,15 @@ export default function FeedbackWidget() {
           {step === 'form' && (
             <form onSubmit={handleSubmit} style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <Field
-                label="Onde encontraste?"
+                label="Onde encontrou?"
                 placeholder={type === 'bug' ? 'Ex: página de orçamento, passo 2' : 'Ex: painel admin, listagem de divisões'}
                 value={fields.location}
                 onChange={v => set('location', v)}
                 required
               />
               <Field
-                label={type === 'bug' ? 'O que aconteceu?' : 'O que gostavas de ver?'}
-                placeholder={type === 'bug' ? 'Descreve o erro com detalhe' : 'Descreve a melhoria que queres'}
+                label={type === 'bug' ? 'O que aconteceu?' : 'O que gostaria de ver?'}
+                placeholder={type === 'bug' ? 'Descreva o erro com detalhe' : 'Descreva a melhoria que pretende'}
                 value={fields.description}
                 onChange={v => set('description', v)}
                 multiline
@@ -149,7 +149,7 @@ export default function FeedbackWidget() {
             <div style={{ padding: '24px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
               <span style={{ fontSize: '32px' }}>✅</span>
               <p style={{ margin: 0, fontSize: '14px', color: 'var(--color-text-primary)', fontWeight: 500 }}>Feedback recebido!</p>
-              <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)' }}>Obrigado por ajudares a melhorar o produto.</p>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)' }}>Obrigado por ajudar a melhorar o produto.</p>
               <button onClick={reset} style={{ ...primaryBtn, marginTop: '8px' }}>Fechar</button>
             </div>
           )}

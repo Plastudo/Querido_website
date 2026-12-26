@@ -460,7 +460,7 @@ function QuestionPanel({
             padding: '14px', background: 'rgba(29,29,31,0.04)',
             borderRadius: 10, fontSize: 13, color: C.textSec,
           }}>
-            Este tipo de pergunta não tem opções. Usa o campo <strong>Próxima pergunta</strong> acima para definir o fluxo.
+            Este tipo de pergunta não tem opções. Use o campo <strong>Próxima pergunta</strong> acima para definir o fluxo.
           </div>
         )}
 
@@ -630,7 +630,7 @@ export default function QuestionnaireEditor() {
     const warning = sources.length
       ? `\n\nAtenção: ${sources.join(', ')} ${sources.length === 1 ? 'aponta' : 'apontam'} para esta pergunta. O questionário vai saltar para a seguinte.`
       : '';
-    if (!confirm(`Eliminar a pergunta "${editQ.index}"? As opções e custos associados também saem. No site só muda quando publicares.${warning}`)) return;
+    if (!confirm(`Eliminar a pergunta "${editQ.index}"? As opções e custos associados também saem. No site só muda quando publicar.${warning}`)) return;
     setIsSaving(true);
     try {
       await deleteQuestion(editQ.id);

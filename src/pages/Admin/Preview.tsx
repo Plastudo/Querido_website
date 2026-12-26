@@ -29,10 +29,10 @@ export function PreviewHome() {
   return (
     <main className="wrap" style={{ paddingTop: 40, paddingBottom: 60 }}>
       <h1 style={{ fontSize: 26, marginBottom: 8 }}>
-        {project ? 'Adicionar outra divisão' : 'Escolhe a divisão a testar'}
+        {project ? 'Adicionar outra divisão' : 'Escolha a divisão a testar'}
       </h1>
       <p style={{ color: 'var(--stone)', fontSize: 15, marginBottom: 28 }}>
-        Aparecem as divisões ativas no rascunho, como vão ficar no site depois de publicares.
+        Aparecem as divisões ativas no rascunho, como vão ficar no site depois de publicar.
       </p>
       {isLoading && <p className="q-label">A carregar…</p>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 12 }}>

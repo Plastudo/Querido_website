@@ -410,7 +410,7 @@ export default function BudgetView({
                             fontSize: 'var(--text-label-size)',
                             color: 'var(--color-text-muted)',
                           }}>
-                            Nenhum item. Adiciona uma linha abaixo.
+                            Nenhum item. Adicione uma linha abaixo.
                           </td>
                         </tr>
                       )}

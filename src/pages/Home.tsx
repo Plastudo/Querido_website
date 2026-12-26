@@ -347,7 +347,7 @@ export default function Home() {
                     className="q-btn q-btn--lg"
                     onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
                   >
-                    Cria o teu orçamento <span className="q-btn__arrow">→</span>
+                    Crie o seu orçamento <span className="q-btn__arrow">→</span>
                   </button>
                   <button
                     className="q-btn q-btn--ghost q-btn--lg"

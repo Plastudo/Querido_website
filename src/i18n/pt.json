@@ -6,14 +6,14 @@
   },
   "home": {
     "title": "Bem-vindo",
-    "subtitle": "Este é o teu novo projeto."
+    "subtitle": "Este é o seu novo projeto."
   },
   "about": {
     "title": "Sobre",
-    "description": "Fica a conhecer-nos melhor."
+    "description": "Fique a conhecer-nos melhor."
   },
   "contact": {
     "title": "Contacto",
-    "description": "Entra em contacto connosco."
+    "description": "Entre em contacto connosco."
   }
 }

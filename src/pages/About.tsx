@@ -8,7 +8,7 @@ const POINTS = [
   },
   {
     title: 'Como fazemos',
-    text: 'Responde a perguntas simples sobre a sua casa e vê o valor mudar a cada resposta. No fim, pode ajustar quantidades e preços e descarregar o orçamento em PDF.',
+    text: 'Responda a perguntas simples sobre a sua casa e veja o valor mudar a cada resposta. No fim, pode ajustar quantidades e preços e descarregar o orçamento em PDF.',
   },
   {
     title: 'O que não fazemos',

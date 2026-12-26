@@ -32,8 +32,9 @@ export default function Footer() {
         <div className="home-foot__grid">
           <div>
             <div className="home-brand" style={{ marginBottom: 16 }}>
+              <span className="home-brand__name">Pato</span>
               <span className="home-brand__mark" />
-              <span className="home-brand__name">Querido<sup>®</sup></span>
+              <span className="home-brand__name">Bravo</span>
             </div>
             <p style={{ color: 'var(--stone-soft)', fontSize: 15, maxWidth: '30ch' }}>
               Orçamentos de remodelação ao milímetro. Decida com números, não com surpresas.
@@ -49,7 +50,7 @@ export default function Footer() {
           ))}
         </div>
         <div className="home-foot__bot">
-          <span>© 2026 QUERIDO · LISBOA, PT</span>
+          <span>© 2026 PATO + BRAVO · LISBOA, PT</span>
           <span>38.7223° N · 9.1393° W</span>
         </div>
       </div>
