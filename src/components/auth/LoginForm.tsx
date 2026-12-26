@@ -19,7 +19,7 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
   function validate(): string | null {
     if (!email.trim()) return 'Introduza o seu email.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Formato de email inválido.';
-    if (!password) return 'Introduza a sua password.';
+    if (!password) return 'Introduza a sua palavra-passe.';
     return null;
   }
 
@@ -68,7 +68,7 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
       </div>
 
       <div className="form-field">
-        <label htmlFor="login-password" className="form-label">Password</label>
+        <label htmlFor="login-password" className="form-label">Palavra-passe</label>
         <input
           id="login-password"
           type="password"
@@ -86,7 +86,7 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
           onClick={onSwitchToForgot}
           style={{ alignSelf: 'flex-end', marginTop: 4 }}
         >
-          Esqueci a password
+          Esqueci a palavra-passe
         </button>
       </div>
 

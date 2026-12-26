@@ -14,7 +14,7 @@ const TITLES: Record<string, { title: string; subtitle: string }> = {
     subtitle: 'Guarde e gerencie os seus orçamentos de obra.',
   },
   'forgot-password': {
-    title: 'Recuperar password',
+    title: 'Recuperar palavra-passe',
     subtitle: 'Enviamos um link para o seu email.',
   },
 };

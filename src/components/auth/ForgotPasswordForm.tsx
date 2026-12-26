@@ -53,9 +53,9 @@ export default function ForgotPasswordForm({ onSwitchToLogin }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-label="Formulário de recuperação de password">
+    <form onSubmit={handleSubmit} noValidate aria-label="Formulário de recuperação de palavra-passe">
       <p style={{ fontSize: 'var(--text-body-sm-size)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-6)', lineHeight: 1.5 }}>
-        Introduza o email da sua conta e enviamos um link para redefinir a password.
+        Introduza o email da sua conta e enviamos um link para redefinir a palavra-passe.
       </p>
 
       {error && (

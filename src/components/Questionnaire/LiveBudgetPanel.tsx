@@ -129,7 +129,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
             <line x1="3" y1="3" x2="13" y2="13" strokeDasharray="2 3" />
             <line x1="49" y1="49" x2="39" y2="39" strokeDasharray="2 3" />
           </svg>
-          <strong>Em processamento</strong>
+          <strong>Ainda sem valores</strong>
           <p>O orçamento surge<br />à medida que responde</p>
         </div>
       )}

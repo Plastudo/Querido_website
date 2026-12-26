@@ -37,8 +37,8 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
     if (!name.trim()) return 'Introduza o seu nome completo.';
     if (!email.trim()) return 'Introduza o seu email.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Formato de email inválido.';
-    if (password.length < 8) return 'A password deve ter pelo menos 8 caracteres.';
-    if (password !== confirm) return 'As passwords não coincidem.';
+    if (password.length < 8) return 'A palavra-passe deve ter pelo menos 8 caracteres.';
+    if (password !== confirm) return 'As palavras-passe não coincidem.';
     if (!terms) return 'Deve aceitar os Termos e Condições.';
     return null;
   }
@@ -103,7 +103,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
       </div>
 
       <div className="form-field">
-        <label htmlFor="reg-password" className="form-label">Password</label>
+        <label htmlFor="reg-password" className="form-label">Palavra-passe</label>
         <input
           id="reg-password"
           type="password"
@@ -139,7 +139,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
       </div>
 
       <div className="form-field">
-        <label htmlFor="reg-confirm" className="form-label">Confirmar password</label>
+        <label htmlFor="reg-confirm" className="form-label">Confirmar palavra-passe</label>
         <input
           id="reg-confirm"
           type="password"
@@ -152,7 +152,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
           required
         />
         {confirm.length > 0 && password !== confirm && (
-          <span className="form-field-error">As passwords não coincidem.</span>
+          <span className="form-field-error">As palavras-passe não coincidem.</span>
         )}
       </div>
 

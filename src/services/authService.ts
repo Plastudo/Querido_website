@@ -34,7 +34,7 @@ export async function register({ name, email, password }: RegisterPayload): Prom
     options: { data: { name } },
   });
   if (error) throw new Error(translateError(error.message));
-  if (!data.session) throw new Error('Confirme o seu email para activar a conta.');
+  if (!data.session) throw new Error('Confirme o seu email para ativar a conta.');
   return sessionToUser(data.user);
 }
 
@@ -59,9 +59,9 @@ function sessionToUser(user: { id: string; email?: string; user_metadata?: Recor
 }
 
 function translateError(msg: string): string {
-  if (msg.includes('Invalid login credentials')) return 'Email ou password incorrectos.';
+  if (msg.includes('Invalid login credentials')) return 'Email ou palavra-passe incorretos.';
   if (msg.includes('User already registered'))   return 'Já existe uma conta com este email.';
-  if (msg.includes('Password should be'))        return 'A password deve ter pelo menos 6 caracteres.';
+  if (msg.includes('Password should be'))        return 'A palavra-passe deve ter pelo menos 8 caracteres.';
   if (msg.includes('Unable to validate email'))  return 'Email inválido.';
   return msg;
 }
