@@ -2044,7 +2044,8 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   margin: 0 auto;
   padding: 3px;
   border-radius: 999px;
-  background: var(--paper-warm2);
+  background: var(--paper);
+  box-shadow: 0 1px 3px rgba(26, 26, 24, .2), 0 0 1px rgba(26, 26, 24, .24);
 }
 .bw-step > button {
   display: flex;
@@ -2055,8 +2056,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   height: 28px;
   border: none;
   border-radius: 50%;
-  background: var(--paper);
-  box-shadow: 0 1px 2px rgba(26, 26, 24, .16);
+  background: var(--paper-warm2);
   color: var(--ink-soft);
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast);
@@ -2085,7 +2085,8 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   padding: 8px 14px;
   border: none;
   border-radius: 999px;
-  background: var(--paper-warm2);
+  background: var(--paper);
+  box-shadow: 0 1px 3px rgba(26, 26, 24, .2), 0 0 1px rgba(26, 26, 24, .24);
   font: 600 15px/1.2 var(--font-display);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -2094,15 +2095,13 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   cursor: pointer;
   transition: background var(--transition-fast);
 }
-.bw-pill:hover { background: var(--sand); }
+.bw-pill:hover { background: var(--paper-warm2); }
 .bw-pill--sm { padding: 7px 10px; font-size: 13px; }
 .bw-pill--input {
   width: 100%;
   min-width: 0;
   padding: 7px 10px;
   outline: none;
-  background: var(--paper);
-  box-shadow: 0 1px 2px rgba(26, 26, 24, .16);
   font-size: 13px;
   text-align: right;
   cursor: text;
