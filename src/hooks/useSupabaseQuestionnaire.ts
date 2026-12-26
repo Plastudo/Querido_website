@@ -169,27 +169,32 @@ function costOf(
 
 // ── Navigation helpers ────────────────────────────────────────────────────────
 
+/** Próxima pergunta depois de `index`, ao mesmo nível ou acima. */
+function nextInOrder(index: string, allQuestions: QuestionWithOptions[]): string | null {
+  const depth = index.split('.').length;
+  return allQuestions
+    .filter(q => q.index.split('.').length <= depth && compareIndex(q.index, index) > 0)
+    .sort((a, b) => compareIndex(a.index, b.index))[0]?.index ?? null;
+}
+
 function nextQuestionIndex(
   current: QuestionWithOptions,
   selectedOption: OptionWithDetails | null,
   allQuestions: QuestionWithOptions[],
 ): string | null {
-  // Option-driven skip logic (boolean / choice)
-  if (selectedOption?.next_question_index) {
-    return selectedOption.next_question_index;
+  // A opção escolhida manda; depois a própria pergunta
+  const target = selectedOption?.next_question_index || current.next_question_index;
+  if (target) {
+    // Se a pergunta indicada já não existir, segue para a próxima em vez de ficar em branco
+    return allQuestions.some(q => q.index === target) ? target : nextInOrder(target, allQuestions);
   }
 
-  // Explicit next on the question itself (numeric / text with diverging paths)
-  if (current.next_question_index) {
-    return current.next_question_index;
-  }
-
-  // Fallback: next sibling with the same parent, ordered by index
   const siblings = allQuestions
     .filter(q => q.parent_index === current.parent_index && compareIndex(q.index, current.index) > 0)
     .sort((a, b) => compareIndex(a.index, b.index));
 
-  return siblings[0]?.index ?? null;
+  // Só termina antes do fim com uma opção marcada como final
+  return siblings[0]?.index ?? nextInOrder(current.index, allQuestions);
 }
 
 // ── Hook public interface ─────────────────────────────────────────────────────
