@@ -9,7 +9,7 @@ import ExampleBudget from '../components/ExampleBudget';
 import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
 
 const fmt = (n: number) =>
-  new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
+  new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
 
 /* ── Plantas técnicas (vista de cima) por tipo de divisão ── */
 const FLOOR_PLANS: Record<string, React.ReactNode> = {
