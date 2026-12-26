@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDivisions, type Division } from '../hooks/useDivisions';
 import type { Region, Project } from '../types';
 import { submitLead } from '../services/leadService';
+import Footer from '../components/Footer';
 import HeroCalculator from '../components/HeroCalculator';
 
 const fmt = (n: number) =>
@@ -295,6 +296,10 @@ export default function Home() {
   const hasProject = !!project && project.divisions.length > 0;
   const activeRegion: Region = hasProject ? project!.region : region;
   const projectTotal = project?.divisions.reduce((sum, d) => sum + d.budget.totalPrice, 0) ?? 0;
+
+  useEffect(() => {
+    if (location.hash && !isLoading) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+  }, [location.hash, location.key, isLoading]);
 
   const handleCategoryClick = (div: Division) => {
     if (!div.prefix) return;
@@ -602,31 +607,7 @@ export default function Home() {
       {!hasProject && <ProVersionSection />}
 
       {/* ── FOOTER ── */}
-      <footer className="home-foot">
-        <div className="wrap">
-          <div className="home-foot__grid">
-            <div>
-              <div className="home-brand" style={{ marginBottom: 16 }}>
-                <span className="home-brand__mark" />
-                <span className="home-brand__name">Querido<sup>®</sup></span>
-              </div>
-              <p style={{ color: 'var(--stone-soft)', fontSize: 15, maxWidth: '30ch' }}>
-                Orçamentos de remodelação ao milímetro. Decida com números, não com surpresas.
-              </p>
-            </div>
-            <div>
-              <h4 className="home-foot__h4">Produto</h4>
-              <a href="#como" className="home-foot__link">Como funciona</a>
-              <a href="#divisoes" className="home-foot__link">Divisões</a>
-              <a href="#porque" className="home-foot__link">Porquê o Pato + Bravo</a>
-            </div>
-          </div>
-          <div className="home-foot__bot">
-            <span>© 2026 QUERIDO · LISBOA, PT</span>
-            <span>38.7223° N · 9.1393° W</span>
-          </div>
-        </div>
-      </footer>
+      <Footer />
 
       {/* ── Friso fixo — obra em curso ── */}
       {hasProject && (

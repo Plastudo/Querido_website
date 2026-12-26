@@ -1,11 +1,40 @@
-import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import InfoPage from '../components/InfoPage';
+
+const POINTS = [
+  {
+    title: 'O que fazemos',
+    text: 'Ajudamos a decompor uma remodelação em partes que se percebem: divisão a divisão, alínea a alínea, com materiais e mão de obra separados.',
+  },
+  {
+    title: 'Como fazemos',
+    text: 'Responde a perguntas simples sobre a sua casa e vê o valor mudar a cada resposta. No fim, pode ajustar quantidades e preços e descarregar o orçamento em PDF.',
+  },
+  {
+    title: 'O que não fazemos',
+    text: 'Não prometemos um preço final. Os valores são estimativas, que servem para preparar a obra e comparar propostas de empreiteiros com mais informação.',
+  },
+];
 
 export default function About() {
-  const { t } = useTranslation();
   return (
-    <main className="flex flex-col items-center justify-center flex-1 py-20 px-6 text-center">
-      <h1 className="text-4xl font-bold text-gray-900 mb-4">{t('about.title')}</h1>
-      <p className="text-gray-600 text-lg">{t('about.description')}</p>
-    </main>
+    <InfoPage
+      label="Sobre"
+      title="Números claros antes de começar a obra."
+      intro="Trazemos o know-how de profissionais da área para o ajudar a decompor a sua obra e a tomar decisões informadas."
+    >
+      <div className="info-page__points">
+        {POINTS.map(p => (
+          <section key={p.title}>
+            <h2>{p.title}</h2>
+            <p>{p.text}</p>
+          </section>
+        ))}
+      </div>
+      <div className="info-page__actions">
+        <Link to="/#divisoes" className="q-btn q-btn--lg">Criar orçamento <span className="q-btn__arrow">→</span></Link>
+        <Link to="/contacto" className="q-btn q-btn--ghost q-btn--lg">Contactar</Link>
+      </div>
+    </InfoPage>
   );
 }

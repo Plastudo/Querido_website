@@ -10,6 +10,9 @@ import SupabaseQuestionnaire from './pages/SupabaseQuestionnaire';
 import BudgetPreview from './pages/BudgetPreview';
 import ProjectBudget from './pages/ProjectBudget';
 import ClientArea from './pages/ClientArea';
+import About from './pages/About';
+import Contact from './pages/Contact';
+import LegalPending from './pages/LegalPending';
 import StyleGuide from './pages/StyleGuide';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import QuestionnaireEditor from './pages/Admin/QuestionnaireEditor';
@@ -42,6 +45,10 @@ export default function App() {
           <Route path="/questionario-v2/:prefix" element={<SupabaseQuestionnairePage />} />
           <Route path="/orcamento/obra" element={<ProjectBudget />} />
           <Route path="/area-cliente" element={<ProtectedRoute><ClientArea /></ProtectedRoute>} />
+          <Route path="/sobre" element={<About />} />
+          <Route path="/contacto" element={<Contact />} />
+          <Route path="/termos" element={<LegalPending title="Termos e Condições" />} />
+          <Route path="/privacidade" element={<LegalPending title="Política de Privacidade" />} />
           <Route path="/styleguide" element={<StyleGuide />} />
         </Route>
         <Route path="/orcamento/preview" element={<><BudgetPreview /><AuthModal /></>} />
