@@ -12,11 +12,13 @@ import type { Region, Project } from '../types';
 interface Props {
   questionPrefix?: string;
   categoryLabel?: string;
+  preview?: boolean;
 }
 
 export default function SupabaseQuestionnaire({
   questionPrefix,
   categoryLabel: labelProp = 'Questionário',
+  preview = false,
 }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,7 +27,7 @@ export default function SupabaseQuestionnaire({
   const locationState = location.state as { project?: Project; categoryLabel?: string; savedBudgetId?: string } | null;
   const project = locationState?.project ?? null;
   const categoryLabel = locationState?.categoryLabel ?? labelProp;
-  const savedBudgetId = locationState?.savedBudgetId;
+  const savedBudgetId = preview ? undefined : locationState?.savedBudgetId;
   const region = (searchParams.get('region') as Region) ?? 'Norte';
 
   // Must be before any conditional returns — Rules of Hooks.
@@ -47,7 +49,7 @@ export default function SupabaseQuestionnaire({
     answerText,
     answerCounter,
     goBack,
-  } = useSupabaseQuestionnaire(questionPrefix);
+  } = useSupabaseQuestionnaire(questionPrefix, preview ? 'draft' : 'live');
 
   // Once the questionnaire is complete, hand off to the dedicated /orcamento/obra
   // route instead of rendering the dashboard inline. That route rebuilds the
@@ -84,7 +86,7 @@ export default function SupabaseQuestionnaire({
           console.error('Falha ao guardar automaticamente a nova divisão:', e);
         }
       }
-      navigate('/orcamento/obra', { replace: true, state: { project: updatedProject, savedBudgetId } });
+      navigate(preview ? '/admin/preview/orcamento' : '/orcamento/obra', { replace: true, state: { project: updatedProject, savedBudgetId } });
     })();
   }, [isComplete]);
 

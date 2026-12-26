@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
-  fetchAllDivisions, createDivision, updateDivision, deleteDivision,
+  fetchAllDivisions, countQuestions, createDivision, updateDivision, deleteDivision,
   type Division, type DivisionInput,
 } from '../../services/adminService';
 import { ICON_PATHS, ICON_TYPES, ICON_LABELS } from '../../config/divisionIcons';
@@ -171,7 +171,7 @@ function DivisionModal({
   };
 
   const handleDelete = async () => {
-    if (!onDelete || !confirm(`Eliminar a divisão "${form.label}"? Esta ação não pode ser desfeita.`)) return;
+    if (!onDelete || !confirm(`Eliminar a divisão "${form.label}"? Só sai do site quando publicares.`)) return;
     setIsSaving(true);
     try {
       await onDelete();
@@ -364,6 +364,7 @@ export default function AdminDashboard() {
   const [divisions, setDivisions] = useState<Division[]>([]);
   const [questionCounts, setQuestionCounts] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [modal, setModal] = useState<(DivisionInput & { id?: number }) | null>(null);
 
   const load = useCallback(async () => {
@@ -372,18 +373,15 @@ export default function AdminDashboard() {
       const divs = await fetchAllDivisions();
       setDivisions(divs);
 
-      // Fetch question counts per prefix
-      const { supabase } = await import('../../lib/supabase');
       const prefixes = divs.filter(d => d.prefix).map(d => d.prefix!);
       const counts: Record<string, number> = {};
       await Promise.all(prefixes.map(async prefix => {
-        const { count } = await supabase
-          .from('questions')
-          .select('*', { count: 'exact', head: true })
-          .like('index', `${prefix}.%`);
-        counts[prefix] = count ?? 0;
+        counts[prefix] = await countQuestions(prefix);
       }));
       setQuestionCounts(counts);
+      setLoadError('');
+    } catch (e) {
+      setLoadError(`Não foi possível carregar os rascunhos. ${e instanceof Error ? e.message : ''}`);
     } finally {
       setIsLoading(false);
     }
@@ -441,6 +439,15 @@ export default function AdminDashboard() {
       <div style={{ maxWidth: 800, margin: '0 auto', padding: '36px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text }}>Divisões</h1>
+          <div style={{ display: 'flex', gap: 10 }}>
+          <button
+            onClick={() => navigate('/admin/preview')}
+            style={{
+              fontSize: 13.5, fontWeight: 600, color: C.primary, background: C.primaryBg,
+              border: 'none', borderRadius: 9, padding: '9px 18px', cursor: 'pointer',
+            }}>
+            Pré-visualizar
+          </button>
           <button
             onClick={() => setModal({ ...BLANK_DIVISION, order_index: divisions.length + 1 })}
             style={{
@@ -450,7 +457,12 @@ export default function AdminDashboard() {
             }}>
             + Nova Divisão
           </button>
+          </div>
         </div>
+        <p style={{ margin: '-12px 0 20px', fontSize: 13, color: C.textSec }}>
+          As alterações ficam em rascunho. O site só muda quando publicares.
+        </p>
+        {loadError && <p role="alert" style={{ fontSize: 13, color: C.danger }}>{loadError}</p>}
 
         {isLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

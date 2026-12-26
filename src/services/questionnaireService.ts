@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabase';
 import type { QuestionWithOptions, OptionWithDetails } from '../types/questionnaire';
 
+export type ContentSource = 'live' | 'draft';
+
 /**
  * Fetches all questions (with nested options, rules, costs, budget_items)
  * from Supabase. Pass `prefix` to filter by question index prefix, e.g. '1'
@@ -17,18 +19,29 @@ function compareIndex(a: string, b: string): number {
   return 0;
 }
 
-export async function fetchQuestionnaire(prefix?: string): Promise<QuestionWithOptions[]> {
-  let query = supabase
-    .from('questions')
-    .select(`
-      *,
-      options (
+export async function fetchQuestionnaire(
+  prefix?: string,
+  source: ContentSource = 'live',
+): Promise<QuestionWithOptions[]> {
+  let query = source === 'draft'
+    ? supabase.from('draft_questions').select(`
         *,
-        question_rules (*),
-        costs (*),
-        budget_items (*)
-      )
-    `);
+        options:draft_options (
+          *,
+          question_rules:draft_question_rules (*),
+          costs:draft_costs (*),
+          budget_items:draft_budget_items (*)
+        )
+      `).eq('deleted', false)
+    : supabase.from('questions').select(`
+        *,
+        options (
+          *,
+          question_rules (*),
+          costs (*),
+          budget_items (*)
+        )
+      `);
 
   if (prefix) {
     query = query.or(`index.eq.${prefix},index.like.${prefix}.%`);
@@ -41,6 +54,7 @@ export async function fetchQuestionnaire(prefix?: string): Promise<QuestionWithO
   return (data as any[]).map(q => ({
     ...q,
     options: ((q.options ?? []) as any[])
+      .filter(o => !o.deleted)
       .sort((a, b) => a.order_index - b.order_index)
       .map(o => ({
         ...o,

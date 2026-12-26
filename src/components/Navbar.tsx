@@ -10,7 +10,7 @@ export default function Navbar() {
   const toggleLang = () => i18n.changeLanguage(i18n.language === 'pt' ? 'en' : 'pt');
 
   const { user, isAuthenticated, logout, openAuthModal } = useAuth();
-  const isAdmin = useAdmin();
+  const { isAdmin } = useAdmin();
 
   const [count, setCount] = useState(() => getSavedBudgets().length);
 

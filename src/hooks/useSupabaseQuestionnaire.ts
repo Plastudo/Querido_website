@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { fetchQuestionnaire } from '../services/questionnaireService';
+import { fetchQuestionnaire, type ContentSource } from '../services/questionnaireService';
 import { evaluateFormula, toNumericAnswers } from '../utils/formulaEvaluator';
 import type {
   QuestionWithOptions,
@@ -232,6 +232,7 @@ export interface UseSupabaseQuestionnaireReturn {
  */
 export function useSupabaseQuestionnaire(
   prefix?: string,
+  source: ContentSource = 'live',
 ): UseSupabaseQuestionnaireReturn {
   const [questions, setQuestions]     = useState<QuestionWithOptions[]>([]);
   const [isLoading, setIsLoading]     = useState(true);
@@ -251,14 +252,14 @@ export function useSupabaseQuestionnaire(
     setHistory([]);
     setIsComplete(false);
 
-    fetchQuestionnaire(prefix)
+    fetchQuestionnaire(prefix, source)
       .then(data => {
         setQuestions(data);
         setCurrentIndex(data[0]?.index ?? null);
       })
       .catch(err => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => setIsLoading(false));
-  }, [prefix]);
+  }, [prefix, source]);
 
   const currentQuestion = currentIndex ? (questionMap.get(currentIndex) ?? null) : null;
 

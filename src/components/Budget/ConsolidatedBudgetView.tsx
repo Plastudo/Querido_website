@@ -35,6 +35,8 @@ const UNIT_LABEL: Record<Unit, string> = { m2: 'm²', ml: 'ml', un: 'un', hr: 'h
 interface Props {
   project: Project;
   savedBudgetId?: string;
+  /** Pré-visualização do admin: mostra tudo, não grava nada */
+  preview?: boolean;
   onBack?: (editedProject: Project, savedBudgetId?: string) => void;
   onAddDivision?: (editedProject: Project, savedBudgetId?: string) => void;
   onPreview?: (data: PDFData) => void;
@@ -80,11 +82,13 @@ function findItemLocation(divisions: ProjectDivision[], workType: string, itemId
   return null;
 }
 
+const PREVIEW_MESSAGE = 'Isto é uma pré-visualização: nada é guardado.';
+
 const dateFmt = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' });
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack, onAddDivision, onPreview, onSaved }: Props) {
+export default function ConsolidatedBudgetView({ project, savedBudgetId, preview = false, onBack, onAddDivision, onPreview, onSaved }: Props) {
   const { region } = project;
   const multiplier = REGION_MULTIPLIER[region] ?? 1;
   const { withAuth } = useProtectedAction();
@@ -244,6 +248,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
   };
 
   const handleAddProposal = (workType: string) => {
+    if (preview) { setSaveError(PREVIEW_MESSAGE); return; }
     const division = divisions.find(d => d.workType === workType);
     const divisionId = divisionIdMap[workType];
     if (!division || divisionId === undefined) return;
@@ -336,6 +341,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
   };
 
   const handleSaveClick = async () => {
+    if (preview) { setSaveError(PREVIEW_MESSAGE); return; }
     setSaveError(null);
     if (activeBudgetId) {
       setSaveMode('choosing');
@@ -467,7 +473,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
 
       {saveError && (
         <div style={{
-          position: 'fixed', bottom: 20, right: 40, zIndex: 60,
+          position: 'fixed', bottom: 96, right: 24, zIndex: 60,
           background: '#fee2e2', color: '#dc2626', padding: '10px 16px',
           borderRadius: 8, fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
         }}>
@@ -477,7 +483,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
 
       {isSaving && (
         <div style={{
-          position: 'fixed', bottom: 20, right: 40, zIndex: 60,
+          position: 'fixed', bottom: 96, right: 24, zIndex: 60,
           background: 'var(--ink)', color: '#fff', padding: '10px 16px',
           borderRadius: 8, fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
         }}>

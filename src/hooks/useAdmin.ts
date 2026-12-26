@@ -1,11 +1,23 @@
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 
-const ADMIN_EMAILS = ((import.meta.env.VITE_ADMIN_EMAIL as string) ?? '')
-  .split(',')
-  .map(e => e.trim())
-  .filter(Boolean);
+/** Quem é admin decide-se na base de dados (tabela `admins`), a mesma regra que
+ *  protege os rascunhos. */
+export function useAdmin(): { isAdmin: boolean; isChecking: boolean } {
+  const { user, isInitializing } = useAuth();
+  const email = user?.email;
+  const [result, setResult] = useState<{ email: string; isAdmin: boolean } | null>(null);
 
-export function useAdmin(): boolean {
-  const { user } = useAuth();
-  return !!(user?.email && ADMIN_EMAILS.includes(user.email));
+  useEffect(() => {
+    if (!email) return;
+    let cancelled = false;
+    supabase.rpc('am_i_admin').then(({ data, error }) => {
+      if (!cancelled) setResult({ email, isAdmin: !error && data === true });
+    });
+    return () => { cancelled = true; };
+  }, [email]);
+
+  const known = !!email && result?.email === email;
+  return { isAdmin: known && result.isAdmin, isChecking: isInitializing || (!!email && !known) };
 }

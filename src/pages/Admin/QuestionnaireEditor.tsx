@@ -56,6 +56,18 @@ const labelCss: React.CSSProperties = {
   display: 'block', marginBottom: 4,
 };
 
+interface BrokenLink { from: string; to: string }
+
+/** Ligações "pergunta seguinte" para perguntas que não existem. */
+function brokenLinks(questions: AdminQuestion[]): BrokenLink[] {
+  const existing = new Set(questions.map(q => q.index));
+  return questions.flatMap(q =>
+    [...new Set([q.next_question_index, ...q.options.map(o => o.next_question_index)])]
+      .filter(to => to && !existing.has(to))
+      .map(to => ({ from: q.index, to })),
+  );
+}
+
 function blank(): AdminQuestion {
   return {
     index: '', text: '', type: 'choice', required: true,
@@ -623,7 +635,13 @@ export default function QuestionnaireEditor() {
   };
 
   const handleDelete = async () => {
-    if (!editQ?.id || !confirm(`Eliminar a pergunta "${editQ.index}"? As opções e custos associados também serão eliminados.`)) return;
+    if (!editQ?.id) return;
+    const sources = brokenLinks(questions.filter(q => q.id !== editQ.id))
+      .filter(l => l.to === editQ.index).map(l => l.from);
+    const warning = sources.length
+      ? `\n\nAtenção: ${sources.join(', ')} ${sources.length === 1 ? 'aponta' : 'apontam'} para esta pergunta. O questionário vai saltar para a seguinte.`
+      : '';
+    if (!confirm(`Eliminar a pergunta "${editQ.index}"? As opções e custos associados também saem. No site só muda quando publicares.${warning}`)) return;
     setIsSaving(true);
     try {
       await deleteQuestion(editQ.id);
@@ -655,6 +673,8 @@ export default function QuestionnaireEditor() {
     setEditQ({ ...editQ, options: editQ.options.map((o, i) => i === idx ? { ...o, ...changes } : o) });
   };
 
+  const broken = brokenLinks(questions);
+
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-family)' }}>
       {/* Header */}
@@ -675,6 +695,12 @@ export default function QuestionnaireEditor() {
           {isLoading ? '…' : `${questions.length} perguntas`}
         </span>
         <div style={{ flex: 1 }} />
+        <a href={`/admin/preview/${prefix}`} target="_blank" rel="noreferrer" style={{
+          fontSize: 12.5, color: 'rgba(255,255,255,0.75)', textDecoration: 'none',
+          border: '1px solid rgba(255,255,255,0.25)', borderRadius: 7, padding: '5px 12px',
+        }}>
+          Pré-visualizar rascunho
+        </a>
         <button onClick={handleNewQuestion} style={{
           fontSize: 12.5, fontWeight: 600, color: '#fff',
           background: C.primary, border: 'none', borderRadius: 7,
@@ -683,6 +709,12 @@ export default function QuestionnaireEditor() {
           + Nova Pergunta
         </button>
       </div>
+
+      {broken.length > 0 && (
+        <div role="status" style={{ background: C.dangerBg, color: C.danger, fontSize: 13, padding: '9px 20px', flexShrink: 0 }}>
+          Ligações para perguntas que não existem: {broken.map(l => `${l.from} → ${l.to}`).join(', ')}
+        </div>
+      )}
 
       {/* Body */}
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>

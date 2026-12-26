@@ -4,12 +4,49 @@ import type { Division } from '../hooks/useDivisions';
 export type { Division };
 export type DivisionInput = Omit<Division, 'id'>;
 
+// O admin só escreve nas tabelas draft_*; o site lê as tabelas publicadas.
+
+const DIVISION_COLUMNS = 'id, prefix, label, subtitle, icon_type, bg_color, icon_color, is_active, order_index';
+
+type DraftTable = 'draft_divisions' | 'draft_questions' | 'draft_options';
+
+const UNIQUE_KEY: Partial<Record<DraftTable, string>> = { draft_questions: 'index', draft_options: 'value' };
+
+/** O que já está no site fica marcado para sair ao publicar; o que nunca foi
+ *  publicado é apagado já. A chave única é libertada para poder ser reutilizada. */
+async function removeDraft(table: DraftTable, id: number): Promise<void> {
+  const { error: deleteError } = await supabase.from(table).delete().eq('id', id).is('live_id', null);
+  if (deleteError) throw new Error(deleteError.message);
+  const key = UNIQUE_KEY[table];
+  const { error } = await supabase
+    .from(table)
+    .update({ deleted: true, ...(key ? { [key]: `__removido_${id}` } : {}) })
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+async function clearOptionRows(table: string, optionId: number): Promise<void> {
+  const { error } = await supabase.from(table).delete().eq('option_id', optionId);
+  if (error) throw new Error(error.message);
+}
+
+export async function countQuestions(prefix: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('draft_questions')
+    .select('id', { count: 'exact', head: true })
+    .eq('deleted', false)
+    .like('index', `${prefix}.%`);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
 // ── Division CRUD ──────────────────────────────────────────────────────────────
 
 export async function fetchAllDivisions(): Promise<Division[]> {
   const { data, error } = await supabase
-    .from('divisions')
-    .select('*')
+    .from('draft_divisions')
+    .select(DIVISION_COLUMNS)
+    .eq('deleted', false)
     .order('order_index');
   if (error) throw new Error(error.message);
   return (data ?? []) as Division[];
@@ -17,21 +54,20 @@ export async function fetchAllDivisions(): Promise<Division[]> {
 
 export async function createDivision(input: DivisionInput): Promise<Division> {
   const { data, error } = await supabase
-    .from('divisions').insert(input).select().single();
+    .from('draft_divisions').insert(input).select(DIVISION_COLUMNS).single();
   if (error) throw new Error(error.message);
   return data as Division;
 }
 
 export async function updateDivision(id: number, input: Partial<DivisionInput>): Promise<Division> {
   const { data, error } = await supabase
-    .from('divisions').update(input).eq('id', id).select().single();
+    .from('draft_divisions').update(input).eq('id', id).select(DIVISION_COLUMNS).single();
   if (error) throw new Error(error.message);
   return data as Division;
 }
 
 export async function deleteDivision(id: number): Promise<void> {
-  const { error } = await supabase.from('divisions').delete().eq('id', id);
-  if (error) throw new Error(error.message);
+  await removeDraft('draft_divisions', id);
 }
 
 // ── Index sort (version-style: "1.1" < "1.1.1" < "1.2") ──────────────────────
@@ -91,16 +127,17 @@ export interface AdminQuestion {
 
 export async function fetchAdminQuestions(prefix: string): Promise<AdminQuestion[]> {
   const { data, error } = await supabase
-    .from('questions')
+    .from('draft_questions')
     .select(`
       id, index, text, type, required, help_text, unit, tip, order_index, parent_index, next_question_index,
-      options (
-        id, value, label, next_question_index, is_final_answer, order_index, is_addon, addon_info, parent_option_id,
-        question_rules ( rule_type, quantity_formula ),
-        costs ( cost_type, value ),
-        budget_items ( description, category, order_index )
+      options:draft_options (
+        id, deleted, value, label, next_question_index, is_final_answer, order_index, is_addon, addon_info, parent_option_id,
+        question_rules:draft_question_rules ( rule_type, quantity_formula ),
+        costs:draft_costs ( cost_type, value ),
+        budget_items:draft_budget_items ( description, category, order_index )
       )
     `)
+    .eq('deleted', false)
     .like('index', `${prefix}.%`);
 
   if (error) throw new Error(error.message);
@@ -108,7 +145,11 @@ export async function fetchAdminQuestions(prefix: string): Promise<AdminQuestion
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (data ?? []).map((q: any): AdminQuestion => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const options: AdminOption[] = (q.options ?? []).map((o: any): AdminOption => {
+    const rows = (q.options ?? []).filter((o: any) => !o.deleted);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ids = new Set(rows.map((o: any) => o.id));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const options: AdminOption[] = rows.map((o: any): AdminOption => {
       const costs: AdminCosts = { material: 0, labor: 0, overhead: 0 };
       for (const c of o.costs ?? []) {
         costs[c.cost_type as keyof AdminCosts] = Number(c.value);
@@ -129,7 +170,7 @@ export async function fetchAdminQuestions(prefix: string): Promise<AdminQuestion
         budget_category:      bi?.category ?? '',
         is_addon:             o.is_addon ?? false,
         addon_info:           o.addon_info ?? '',
-        parent_option_id:     o.parent_option_id ?? null,
+        parent_option_id:     ids.has(o.parent_option_id) ? o.parent_option_id : null,
       };
     }).sort((a: AdminOption, b: AdminOption) => a.order_index - b.order_index);
 
@@ -171,20 +212,16 @@ export async function saveQuestion(
 
   let questionId: number;
   if (q.id) {
-    const { error } = await supabase.from('questions').update(qPayload).eq('id', q.id);
+    const { error } = await supabase.from('draft_questions').update(qPayload).eq('id', q.id);
     if (error) throw new Error(error.message);
     questionId = q.id;
   } else {
-    const { data, error } = await supabase.from('questions').insert(qPayload).select('id').single();
+    const { data, error } = await supabase.from('draft_questions').insert(qPayload).select('id').single();
     if (error) throw new Error(error.message);
     questionId = data.id;
   }
 
-  // Delete removed options (cascade clears rules/costs/budget_items)
-  if (deletedOptionIds.length > 0) {
-    const { error } = await supabase.from('options').delete().in('id', deletedOptionIds);
-    if (error) throw new Error(error.message);
-  }
+  for (const id of deletedOptionIds) await removeDraft('draft_options', id);
 
   for (const opt of q.options) {
     const optPayload = {
@@ -201,45 +238,45 @@ export async function saveQuestion(
 
     let optionId: number;
     if (opt.id) {
-      const { error } = await supabase.from('options').update(optPayload).eq('id', opt.id);
+      const { error } = await supabase.from('draft_options').update(optPayload).eq('id', opt.id);
       if (error) throw new Error(error.message);
       optionId = opt.id;
     } else {
-      const { data, error } = await supabase.from('options').insert(optPayload).select('id').single();
+      const { data, error } = await supabase.from('draft_options').insert(optPayload).select('id').single();
       if (error) throw new Error(error.message);
       optionId = data.id;
     }
 
     // Replace costs
-    await supabase.from('costs').delete().eq('option_id', optionId);
+    await clearOptionRows('draft_costs', optionId);
     const costsPayload = [];
     if (opt.costs.material > 0)  costsPayload.push({ option_id: optionId, cost_type: 'material',  value: opt.costs.material });
     if (opt.costs.labor > 0)     costsPayload.push({ option_id: optionId, cost_type: 'labor',     value: opt.costs.labor });
     if (opt.costs.overhead > 0)  costsPayload.push({ option_id: optionId, cost_type: 'overhead',  value: opt.costs.overhead });
     if (costsPayload.length > 0) {
-      const { error } = await supabase.from('costs').insert(costsPayload);
+      const { error } = await supabase.from('draft_costs').insert(costsPayload);
       if (error) throw new Error(error.message);
     }
 
     // Replace rule
-    await supabase.from('question_rules').delete().eq('option_id', optionId);
+    await clearOptionRows('draft_question_rules', optionId);
     const hasCosts = opt.costs.material > 0 || opt.costs.labor > 0 || opt.costs.overhead > 0;
     if (opt.quantity_formula) {
-      const { error } = await supabase.from('question_rules').insert({
+      const { error } = await supabase.from('draft_question_rules').insert({
         option_id: optionId, rule_type: 'formula', quantity_formula: opt.quantity_formula,
       });
       if (error) throw new Error(error.message);
     } else if (hasCosts) {
-      const { error } = await supabase.from('question_rules').insert({
+      const { error } = await supabase.from('draft_question_rules').insert({
         option_id: optionId, rule_type: 'fixed', quantity_formula: '1',
       });
       if (error) throw new Error(error.message);
     }
 
     // Replace budget item
-    await supabase.from('budget_items').delete().eq('option_id', optionId);
+    await clearOptionRows('draft_budget_items', optionId);
     if (opt.budget_description) {
-      const { error } = await supabase.from('budget_items').insert({
+      const { error } = await supabase.from('draft_budget_items').insert({
         option_id: optionId, description: opt.budget_description,
         category: opt.budget_category || 'Geral', order_index: opt.order_index,
       });
@@ -251,7 +288,5 @@ export async function saveQuestion(
 // ── Question delete ────────────────────────────────────────────────────────────
 
 export async function deleteQuestion(id: number): Promise<void> {
-  // CASCADE on FK handles options → rules/costs/budget_items
-  const { error } = await supabase.from('questions').delete().eq('id', id);
-  if (error) throw new Error(error.message);
+  await removeDraft('draft_questions', id);
 }
