@@ -6,7 +6,6 @@ import AuthModal from './components/auth/AuthModal';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute, { AdminLoading } from './components/Admin/AdminRoute';
 import Home from './pages/Home';
-import Questionnaire from './pages/Questionnaire';
 import SupabaseQuestionnaire from './pages/SupabaseQuestionnaire';
 import ProjectBudget from './pages/ProjectBudget';
 import ClientArea from './pages/ClientArea';
@@ -14,7 +13,6 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import LegalPending from './pages/LegalPending';
 import NotFound from './pages/NotFound';
-import StyleGuide from './pages/StyleGuide';
 import { useDivisions } from './hooks/useDivisions';
 import FeedbackWidget from './components/FeedbackWidget';
 
@@ -58,7 +56,6 @@ export default function App() {
         {/* ── Main app ──────────────────────────────────────────────────────── */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/questionario/:workType" element={<Questionnaire />} />
           <Route path="/questionario-v2/:prefix" element={<SupabaseQuestionnairePage />} />
           <Route path="/orcamento/obra" element={<ProjectBudget />} />
           <Route path="/area-cliente" element={<ProtectedRoute><ClientArea /></ProtectedRoute>} />
@@ -66,7 +63,6 @@ export default function App() {
           <Route path="/contacto" element={<Contact />} />
           <Route path="/termos" element={<LegalPending title="Termos e Condições" />} />
           <Route path="/privacidade" element={<LegalPending title="Política de Privacidade" />} />
-          <Route path="/styleguide" element={<StyleGuide />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
