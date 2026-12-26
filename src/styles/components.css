@@ -1486,12 +1486,32 @@ p { margin: 0; }
   background: var(--paper-warm2);
   border-top: 1px solid var(--line-2);
   border-bottom: 1px solid var(--line-2);
-  text-align: center;
 }
 
-.home-manifesto .wrap {
-  max-width: 860px;
+.home-manifesto__in {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.house-model {
   position: relative;
+  height: 640px;
+}
+
+.house-model canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+@media (max-width: 960px) {
+  .home-manifesto__in { grid-template-columns: 1fr; gap: 32px; }
+  .house-model { height: min(120vw, 600px); }
 }
 
 .home-manifesto__quote {
