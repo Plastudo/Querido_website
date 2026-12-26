@@ -620,16 +620,6 @@ export default function Home() {
               <a href="#divisoes" className="home-foot__link">Divisões</a>
               <a href="#porque" className="home-foot__link">Porquê o Pato + Bravo</a>
             </div>
-            <div>
-              <h4 className="home-foot__h4">Empresa</h4>
-              <a href="/sobre" className="home-foot__link">Sobre</a>
-              <a href="/contacto" className="home-foot__link">Contacto</a>
-            </div>
-            <div>
-              <h4 className="home-foot__h4">Legal</h4>
-              <a href="/termos" className="home-foot__link">Termos</a>
-              <a href="/privacidade" className="home-foot__link">Privacidade</a>
-            </div>
           </div>
           <div className="home-foot__bot">
             <span>© 2026 QUERIDO · LISBOA, PT</span>
