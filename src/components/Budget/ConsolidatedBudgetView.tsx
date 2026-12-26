@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { customProjectName, projectName } from '../../utils/projectName';
+import { customProjectName, projectName, storedProjectName } from '../../utils/projectName';
 import type { Project, ProjectDivision, BudgetItem, ItemOverride } from '../../types';
-import { UNIT_LABEL } from '../../utils/units';
+import { unitLabel } from '../../utils/units';
 import type { PDFData } from '../../utils/budgetDocument';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import {
@@ -25,6 +25,7 @@ import ContractorBudgetForm from './ContractorBudgetForm';
 import BudgetPreview from './BudgetPreview';
 import BudgetWorkspace, { type ContractorProposal } from './BudgetWorkspace';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
+import { dateLocale, t } from '../../i18n';
 
 const REGION_MULTIPLIER = {
   Norte:     1.000,
@@ -85,8 +86,6 @@ function findItemLocation(divisions: ProjectDivision[], workType: string, itemId
 }
 
 const PREVIEW_MESSAGE = 'Isto é uma pré-visualização: nada é guardado.';
-
-const dateFmt = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' });
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -223,7 +222,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       await updateBudgetTarget(activeBudgetId, value ?? null);
       onSaved?.({ name, region, divisions: originalDivisions, targetBudget: value }, activeBudgetId);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Erro ao guardar orçamento-alvo');
+      setSaveError(e instanceof Error ? e.message : t('Erro ao guardar orçamento-alvo'));
     }
   };
 
@@ -235,10 +234,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     setName(next);
     if (!activeBudgetId) return;
     try {
-      await updateBudgetName(activeBudgetId, projectName({ name: next, divisions }));
+      await updateBudgetName(activeBudgetId, storedProjectName({ name: next, divisions }));
       onSaved?.({ name: next, region, divisions: originalDivisions, targetBudget }, activeBudgetId);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Erro ao guardar o nome');
+      setSaveError(e instanceof Error ? e.message : t('Erro ao guardar o nome'));
     }
   };
 
@@ -256,7 +255,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       optionId: Number(item.id),
       sectionTitle: s.title,
       name: item.name,
-      unit: UNIT_LABEL[item.unit] ?? item.unit,
+      unit: unitLabel(item.unit),
       systemQuantity: item.quantity,
       systemUnitPrice: item.unitPrice * multiplier,
       systemTotal: item.totalPrice * multiplier,
@@ -283,10 +282,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   });
 
   const handleAddProposal = (workType?: string) => {
-    if (preview) { setSaveError(PREVIEW_MESSAGE); return; }
-    if (!activeBudgetId) { showNotice('Guarde o orçamento antes de adicionar propostas.'); return; }
+    if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
+    if (!activeBudgetId) { showNotice(t('Guarde o orçamento antes de adicionar propostas.')); return; }
     const options = divisions.filter(d => divisionIdMap[d.workType] !== undefined && (!workType || d.workType === workType));
-    if (options.length === 0) { showNotice('Não foi possível abrir a proposta. Atualize a página e tente novamente.'); return; }
+    if (options.length === 0) { showNotice(t('Não foi possível abrir a proposta. Atualize a página e tente novamente.')); return; }
     withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision) }));
   };
 
@@ -301,7 +300,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   const handleDeleteProposal = async (id: string) => {
     const cb = contractorBudgets.find(c => c.id === id);
     if (!cb) return;
-    if (!confirm(`Eliminar a proposta de "${cb.contractor_name}"? Esta ação não pode ser desfeita.`)) return;
+    if (!confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return;
     await deleteContractorBudget(id);
     setContractorBudgets(prev => prev.filter(c => c.id !== id));
   };
@@ -322,7 +321,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     contractorName: cb.contractor_name,
     total: cb.contractor_budget_items.reduce((sum, it) => sum + it.total_price, 0),
     itemTotals: Object.fromEntries(cb.contractor_budget_items.map(it => [String(it.option_id), it.total_price])),
-    meta: `recebido ${dateFmt.format(new Date(cb.created_at))}`,
+    meta: `${t('recebido')} ${new Date(cb.created_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}`,
   }));
 
   // ── Divisões ajustadas ao preço regional, para o BudgetWorkspace desenhar ───
@@ -373,7 +372,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   };
 
   const handleSaveClick = async () => {
-    if (preview) { setSaveError(PREVIEW_MESSAGE); return; }
+    if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
     setSaveError(null);
     if (activeBudgetId) {
       setSaveMode('choosing');
@@ -381,12 +380,12 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     }
     try {
       setIsSaving(true);
-      const newId = await createClientBudget(title, region, toDivisionsToSave(divisions), targetBudget ?? null);
+      const newId = await createClientBudget(storedProjectName({ name, divisions }), region, toDivisionsToSave(divisions), targetBudget ?? null);
       setActiveBudgetId(newId);
       confirmSaved();
       onSaved?.(editedProject, newId);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Erro ao guardar');
+      setSaveError(e instanceof Error ? e.message : t('Erro ao guardar'));
     } finally {
       setIsSaving(false);
     }
@@ -396,11 +395,11 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     setSaveError(null);
     try {
       setIsSaving(true);
-      await updateClientBudget(activeBudgetId!, title, toDivisionsToSave(divisions), targetBudget ?? null);
+      await updateClientBudget(activeBudgetId!, storedProjectName({ name, divisions }), toDivisionsToSave(divisions), targetBudget ?? null);
       confirmSaved();
       onSaved?.(editedProject, activeBudgetId!);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Erro ao guardar');
+      setSaveError(e instanceof Error ? e.message : t('Erro ao guardar'));
     } finally {
       setIsSaving(false);
     }
@@ -410,12 +409,12 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     setSaveError(null);
     try {
       setIsSaving(true);
-      const newId = await createClientBudget(title, region, toDivisionsToSave(divisions), targetBudget ?? null);
+      const newId = await createClientBudget(storedProjectName({ name, divisions }), region, toDivisionsToSave(divisions), targetBudget ?? null);
       setActiveBudgetId(newId);
       confirmSaved();
       onSaved?.(editedProject, newId);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Erro ao guardar');
+      setSaveError(e instanceof Error ? e.message : t('Erro ao guardar'));
     } finally {
       setIsSaving(false);
     }
@@ -467,7 +466,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
           overflow: 'hidden', minWidth: 240,
         }}>
           <div style={{ padding: '10px 14px 8px', fontSize: 11, fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: '1px solid var(--color-border-subtle)' }}>
-            Guardar alterações como…
+            {t('Guardar alterações como…')}
           </div>
           <button
             onClick={handleUpdate}
@@ -479,8 +478,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
               </svg>
             </span>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text-primary)' }}>Atualizar orçamento</div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 1 }}>Substitui o orçamento guardado</div>
+              <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text-primary)' }}>{t('Atualizar orçamento')}</div>
+              <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 1 }}>{t('Substitui o orçamento guardado')}</div>
             </div>
           </button>
           <button
@@ -494,15 +493,15 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
               </svg>
             </span>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text-primary)' }}>Guardar como novo</div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 1 }}>Criar uma cópia independente</div>
+              <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text-primary)' }}>{t('Guardar como novo')}</div>
+              <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 1 }}>{t('Criar uma cópia independente')}</div>
             </div>
           </button>
           <button
             onClick={() => setSaveMode('idle')}
             style={{ width: '100%', padding: '9px 16px', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--color-text-tertiary)', fontFamily: 'var(--font-family)' }}
           >
-            Cancelar
+            {t('Cancelar')}
           </button>
         </div>
       )}
@@ -521,7 +520,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
           background: 'var(--ink)', color: '#fff', padding: '10px 16px',
           borderRadius: 'var(--radius)', fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
         }}>
-          A guardar…
+          {t('A guardar…')}
         </div>
       )}
 

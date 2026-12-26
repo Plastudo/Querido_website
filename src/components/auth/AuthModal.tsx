@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import ForgotPasswordForm from './ForgotPasswordForm';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
+import { t } from '../../i18n';
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
   'login': {
@@ -61,7 +62,7 @@ export default function AuthModal() {
         <button
           className="auth-modal__close"
           onClick={closeAuthModal}
-          aria-label="Fechar"
+          aria-label={t('Fechar')}
           type="button"
         >
           <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
@@ -72,8 +73,8 @@ export default function AuthModal() {
 
         {/* Cabeçalho */}
         <div className="auth-modal__header">
-          <h2 id={titleId} className="auth-modal__title">{title}</h2>
-          <p className="auth-modal__subtitle">{subtitle}</p>
+          <h2 id={titleId} className="auth-modal__title">{t(title)}</h2>
+          <p className="auth-modal__subtitle">{t(subtitle)}</p>
         </div>
 
         {/* Formulário activo */}

@@ -7,6 +7,7 @@ import Footer from '../components/Footer';
 import HeroCalculator from '../components/HeroCalculator';
 import ExampleBudget from '../components/ExampleBudget';
 import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
+import { t } from '../i18n';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
@@ -166,7 +167,7 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
       await submitLead({ email, message, source });
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar. Tente novamente.');
+      setError(err instanceof Error ? err.message : t('Erro ao enviar. Tente novamente.'));
     } finally {
       setSubmitting(false);
     }
@@ -179,9 +180,9 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
 
       {submitted ? (
         <div>
-          <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>Obrigado</span>
+          <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>{t('Obrigado')}</span>
           <h3 style={{ fontSize: 'clamp(20px,2.4vw,26px)', letterSpacing: '-0.02em' }}>
-            Recebemos o seu pedido — entraremos em contacto brevemente.
+            {t('Recebemos o seu pedido — entraremos em contacto brevemente.')}
           </h3>
         </div>
       ) : open ? (
@@ -192,12 +193,12 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
             </div>
           )}
           <div className="form-field">
-            <label className="form-label" htmlFor={`${source}-email`}>O seu email</label>
+            <label className="form-label" htmlFor={`${source}-email`}>{t('O seu email')}</label>
             <input
               id={`${source}-email`}
               type="email"
               className="form-input"
-              placeholder="o.seu@email.com"
+              placeholder={t('o.seu@email.com')}
               autoComplete="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -206,11 +207,11 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
             />
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor={`${source}-message`}>O que pretende?</label>
+            <label className="form-label" htmlFor={`${source}-message`}>{t('O que pretende?')}</label>
             <textarea
               id={`${source}-message`}
               className="form-textarea"
-              placeholder="Descreva o projeto ou a obra que tem em mente…"
+              placeholder={t('Descreva o projeto ou a obra que tem em mente…')}
               value={message}
               onChange={e => setMessage(e.target.value)}
               disabled={submitting}
@@ -219,7 +220,7 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
           </div>
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <button type="submit" className="q-btn" disabled={submitting}>
-              {submitting ? 'A enviar…' : 'Enviar pedido'}
+              {submitting ? t('A enviar…') : t('Enviar pedido')}
             </button>
             <button
               type="button"
@@ -227,7 +228,7 @@ function OfferCard({ label, heading, description, buttonLabel, source }: OfferCa
               onClick={() => setOpen(false)}
               disabled={submitting}
             >
-              Cancelar
+              {t('Cancelar')}
             </button>
           </div>
         </form>
@@ -260,24 +261,24 @@ function ProVersionSection() {
         <div className="home-pro-head">
           <span className="q-label home-pro-label">
             <span className="q-plus" style={{ width: 9, height: 9 }} />
-            Precisa de mais?
+            {t('Precisa de mais?')}
           </span>
-          <h2 className="home-sec__h2 home-pro-h2">Duas formas de ir mais além.</h2>
+          <h2 className="home-sec__h2 home-pro-h2">{t('Duas formas de ir mais além.')}</h2>
         </div>
 
         <div className="home-pro-grid">
           <OfferCard
-            label="Versão profissional"
-            heading="Pretende uma versão profissional?"
-            description="Deixe o seu email e conte-nos o que precisa — entramos em contacto consigo."
-            buttonLabel="Pedir contacto"
+            label={t('Versão profissional')}
+            heading={t('Pretende uma versão profissional?')}
+            description={t('Deixe o seu email e conte-nos o que precisa — entramos em contacto consigo.')}
+            buttonLabel={t('Pedir contacto')}
             source="versao_profissional"
           />
           <OfferCard
-            label="Acompanhamento técnico"
-            heading="Acompanhamento personalizado"
-            description="Pretende acompanhamento personalizado de um dos nossos técnicos para acompanhar as obras da sua casa? Entre em contacto connosco."
-            buttonLabel="Falar com um técnico"
+            label={t('Acompanhamento técnico')}
+            heading={t('Acompanhamento personalizado')}
+            description={t('Pretende acompanhamento personalizado de um dos nossos técnicos para acompanhar as obras da sua casa? Entre em contacto connosco.')}
+            buttonLabel={t('Falar com um técnico')}
             source="acompanhamento_tecnico"
           />
         </div>
@@ -324,24 +325,24 @@ export default function Home() {
               <span className="home-hero__kicker q-label">
                 <span className="q-plus" style={{ width: 9, height: 9 }} />
                 {hasProject
-                  ? `Obra em curso · ${project!.divisions.length} ${project!.divisions.length === 1 ? 'divisão' : 'divisões'}`
-                  : 'Orçamentos de remodelação · em tempo real'
+                  ? `${t('Obra em curso')} · ${project!.divisions.length} ${t(project!.divisions.length === 1 ? 'divisão' : 'divisões')}`
+                  : t('Orçamentos de remodelação · em tempo real')
                 }
               </span>
 
               <h1 className="home-hero__h1">
                 {hasProject ? (
-                  <>Adicione outra <em>divisão.</em></>
+                  <>{t('Adicione outra')} <em>{t('divisão.')}</em></>
                 ) : (
-                  <>A sua remodelação<em>,</em><br />orçamen<img src="/t-logo.webp" className="hero-t-img" alt="t" />ada ao milímetro<em>.</em></>
+                  <>{t('A sua remodelação')}<em>,</em><br />{t('orçamen')}<img src="/t-logo.webp" className="hero-t-img" alt="t" />{t('ada ao milímetro')}<em>.</em></>
 
                 )}
               </h1>
 
               <p className="home-hero__sub">
                 {hasProject
-                  ? 'Escolha a próxima divisão para incluir no orçamento da sua obra.'
-                  : 'Escolha as divisões, responda a algumas perguntas e veja o orçamento calcular-se em tempo real — com os preços atuais de materiais e mão de obra.'
+                  ? t('Escolha a próxima divisão para incluir no orçamento da sua obra.')
+                  : t('Escolha as divisões, responda a algumas perguntas e veja o orçamento calcular-se em tempo real — com os preços atuais de materiais e mão de obra.')
                 }
               </p>
 
@@ -351,13 +352,13 @@ export default function Home() {
                     className="q-btn q-btn--lg"
                     onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
                   >
-                    Crie o seu orçamento <span className="q-btn__arrow">→</span>
+                    {t('Crie o seu orçamento')} <span className="q-btn__arrow">→</span>
                   </button>
                   <button
                     className="q-btn q-btn--ghost q-btn--lg"
                     onClick={() => document.getElementById('como')?.scrollIntoView({ behavior: 'smooth' })}
                   >
-                    Como funciona
+                    {t('Como funciona')}
                   </button>
                 </div>
               )}
@@ -365,23 +366,23 @@ export default function Home() {
               {!hasProject && (
                 <div className="home-hero__meta">
                   <div>
-                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Divisões</span>
+                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>{t('Divisões')}</span>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
                       <b className="home-hero__meta-val">
                         {isLoading ? '—' : divisions.filter(d => !!d.prefix).length}
                       </b>
                       {!isLoading && divisions.some(d => !d.prefix) && (
-                        <span className="home-hero__soon"><em>+</em> em breve</span>
+                        <span className="home-hero__soon"><em>+</em> {t('em breve')}</span>
                       )}
                     </div>
                   </div>
                   <div>
-                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Materiais</span>
-                    <b className="home-hero__meta-val">Personalizáveis</b>
+                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>{t('Materiais')}</span>
+                    <b className="home-hero__meta-val">{t('Personalizáveis')}</b>
                   </div>
                   <div>
-                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>Preços</span>
-                    <b className="home-hero__meta-val">Atualizados</b>
+                    <span className="q-label" style={{ display: 'block', marginBottom: 5 }}>{t('Preços')}</span>
+                    <b className="home-hero__meta-val">{t('Atualizados')}</b>
                   </div>
                 </div>
               )}
@@ -402,12 +403,12 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2.5 2 V14 H14.5 Z"/><path d="M5.5 14 v-2 M8.5 14 v-2 M11.5 14 v-2"/>
                   </svg>
-                  01 / DIVISÕES
+                  {t('01 / DIVISÕES')}
                 </span>
-                <h2 className="home-sec__h2">O que está a planear renovar?</h2>
-                <p className="home-sec__sub">Comece por uma divisão — depois pode juntar cozinha, casa de banho e mais divisões na mesma obra.</p>
+                <h2 className="home-sec__h2">{t('O que está a planear renovar?')}</h2>
+                <p className="home-sec__sub">{t('Comece por uma divisão — depois pode juntar cozinha, casa de banho e mais divisões na mesma obra.')}</p>
               </div>
-              <span className="q-annot">clique para começar</span>
+              <span className="q-annot">{t('clique para começar')}</span>
             </div>
           )}
 
@@ -467,7 +468,7 @@ export default function Home() {
                         {div.label}
                         {!isAvailable && (
                           <span style={{ marginLeft: 8, fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', color: 'var(--stone)', textTransform: 'uppercase' }}>
-                            em breve
+                            {t('em breve')}
                           </span>
                         )}
                       </div>
@@ -490,11 +491,11 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M11 1.5 l3.5 3.5 -8.5 8.5 -4.5 1 1 -4.5 z"/><path d="M9.8 2.7 l3.5 3.5"/>
                   </svg>
-                  02 / O PROCESSO
+                  {t('02 / O PROCESSO')}
                 </span>
-                <h2 className="home-sec__h2">Três passos entre a ideia e o orçamento.</h2>
+                <h2 className="home-sec__h2">{t('Três passos entre a ideia e o orçamento.')}</h2>
               </div>
-              <span className="q-annot">tempo médio · 4 min</span>
+              <span className="q-annot">{t('tempo médio · 4 min')}</span>
             </div>
 
             <div className="home-steps">
@@ -503,18 +504,18 @@ export default function Home() {
                 <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M7 5 V27 H29 Z"/><path d="M11 27 v-3 M15 27 v-3 M19 27 v-3 M23 27 v-3"/>
                 </svg>
-                <span className="home-step__n">PASSO 01</span>
-                <h3>Escolha as divisões</h3>
-                <p>Cozinha, casa de banho, sala, quarto… Selecione tudo o que quer remodelar. Pode somar quantas divisões precisar.</p>
+                <span className="home-step__n">{t('PASSO 01')}</span>
+                <h3>{t('Escolha as divisões')}</h3>
+                <p>{t('Cozinha, casa de banho, sala, quarto… Selecione tudo o que quer remodelar. Pode somar quantas divisões precisar.')}</p>
               </div>
               <div className="home-step">
                 <span className="home-step__bar" />
                 <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 4 l7 7 -15 15 -8 2 2 -8 z"/><path d="M19 6 l7 7"/>
                 </svg>
-                <span className="home-step__n">PASSO 02</span>
-                <h3>Responda ao questionário</h3>
-                <p>Materiais, acabamentos e dimensões. Perguntas claras e visuais, divisão a divisão — sem jargão técnico.</p>
+                <span className="home-step__n">{t('PASSO 02')}</span>
+                <h3>{t('Responda ao questionário')}</h3>
+                <p>{t('Materiais, acabamentos e dimensões. Perguntas claras e visuais, divisão a divisão — sem jargão técnico.')}</p>
               </div>
               <div className="home-step">
                 <span className="home-step__bar" />
@@ -522,9 +523,9 @@ export default function Home() {
                   <rect x="2" y="13" width="28" height="6" rx="1.5"/><rect x="13" y="14.3" width="6" height="3.4" rx="1.7"/>
                   <path d="M14.6 14.3 v3.4 M17.4 14.3 v3.4"/>
                 </svg>
-                <span className="home-step__n">PASSO 03</span>
-                <h3>Veja o orçamento ao vivo</h3>
-                <p>Cada resposta atualiza o valor na hora. Guarde, reveja e compare os cenários na sua área de cliente.</p>
+                <span className="home-step__n">{t('PASSO 03')}</span>
+                <h3>{t('Veja o orçamento ao vivo')}</h3>
+                <p>{t('Cada resposta atualiza o valor na hora. Guarde, reveja e compare os cenários na sua área de cliente.')}</p>
               </div>
             </div>
           </div>
@@ -546,10 +547,10 @@ export default function Home() {
             <span className="home-manifesto__quote" aria-hidden="true">“</span>
             <span className="q-label home-manifesto__label">
               <span className="q-plus" style={{ width: 9, height: 9 }} />
-              O nosso compromisso
+              {t('O nosso compromisso')}
             </span>
             <p className="home-manifesto__text">
-              Trazemos o <em>know-how</em> de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.
+              {t('Trazemos o')} <em>{t('know-how')}</em> {t('de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.')}
             </p>
           </div>
         </section>
@@ -565,17 +566,17 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="1" y="6" width="14" height="4" rx="1"/><rect x="6" y="6.8" width="4" height="2.4" rx="1.2"/>
                   </svg>
-                  0{example === null ? 3 : 4} / PORQUÊ O PATO + BRAVO
+                  0{example === null ? 3 : 4} {t('/ PORQUÊ O PATO + BRAVO')}
                 </span>
-                <h2 className="home-sec__h2" style={{ color: '#fff' }}>Números honestos, antes da primeira parede.</h2>
+                <h2 className="home-sec__h2" style={{ color: '#fff' }}>{t('Números honestos, antes da primeira parede.')}</h2>
               </div>
             </div>
             <div className="home-feats">
               {[
-                { n: '// 01', t: 'Preços sempre atuais', p: 'Ligado a uma base de dados de preços de materiais e mão de obra, atualizada continuamente. O que vê reflete o mercado de hoje.' },
-                { n: '// 02', t: 'Cálculo em tempo real', p: 'O valor muda à medida que decide. Sem formulários para enviar, sem esperar dias por um técnico.' },
-                { n: '// 03', t: 'A sua área de cliente', p: 'Guarde vários cenários lado a lado, reveja e reabra os orçamentos quando quiser. A sua remodelação, organizada.' },
-                { n: '// 04', t: 'Sem surpresas', p: 'Não prometemos valores, ajudamos a decompô-los para perceber os custos reais e tomar decisões informadas.' },
+                { n: '// 01', t: t('Preços sempre atuais'), p: t('Ligado a uma base de dados de preços de materiais e mão de obra, atualizada continuamente. O que vê reflete o mercado de hoje.') },
+                { n: '// 02', t: t('Cálculo em tempo real'), p: t('O valor muda à medida que decide. Sem formulários para enviar, sem esperar dias por um técnico.') },
+                { n: '// 03', t: t('A sua área de cliente'), p: t('Guarde vários cenários lado a lado, reveja e reabra os orçamentos quando quiser. A sua remodelação, organizada.') },
+                { n: '// 04', t: t('Sem surpresas'), p: t('Não prometemos valores, ajudamos a decompô-los para perceber os custos reais e tomar decisões informadas.') },
               ].map(f => (
                 <div key={f.n} className="home-feat">
                   <span className="q-label" style={{ color: 'var(--clay)', display: 'block', marginBottom: 14 }}>{f.n}</span>
@@ -596,19 +597,19 @@ export default function Home() {
               <span className="q-tick" style={{ top: -7, left: -7 }} />
               <span className="q-tick" style={{ bottom: -7, right: -7 }} />
               <div>
-                <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>Comece grátis · sem cartão</span>
+                <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>{t('Comece grátis · sem cartão')}</span>
                 <h2 className="home-sec__h2" style={{ marginTop: 0 }}>
-                  Pronto para orçamentar a sua casa?
+                  {t('Pronto para orçamentar a sua casa?')}
                 </h2>
                 <p style={{ color: 'var(--stone)', marginTop: 14, fontSize: 17 }}>
-                  Crie o primeiro orçamento em minutos. Guarde, ajuste e compare quando quiser.
+                  {t('Crie o primeiro orçamento em minutos. Guarde, ajuste e compare quando quiser.')}
                 </p>
               </div>
               <button
                 className="q-btn"
                 onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
               >
-                Criar orçamento grátis <span className="q-btn__arrow">→</span>
+                {t('Criar orçamento grátis')} <span className="q-btn__arrow">→</span>
               </button>
             </div>
           </div>
@@ -625,7 +626,7 @@ export default function Home() {
       {hasProject && (
         <div className="home-bar">
           <span className="home-bar__wide" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 400, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.12em', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            Obra em curso
+            {t('Obra em curso')}
           </span>
           <div className="home-bar__wide" style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
           <div className="home-bar__list home-bar__wide">
@@ -649,7 +650,7 @@ export default function Home() {
           <div className="home-bar__wide" style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
           <div className="home-bar__total">
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>
-              Total parcial
+              {t('Total parcial')}
             </div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.02em' }}>
               {fmt(projectTotal)}
@@ -660,7 +661,7 @@ export default function Home() {
             className="btn btn-primary"
             style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}
           >
-            <span>Ver orçamento<span className="home-bar__wide"> completo</span></span>
+            <span>{t('Ver orçamento')}<span className="home-bar__wide"> {t('completo')}</span></span>
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '../i18n';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
@@ -44,7 +45,7 @@ export default function HeroCalculator() {
       <span className="q-tick" style={{ bottom: -7, left: -7 }} />
       <span className="q-tick" style={{ bottom: -7, right: -7 }} />
 
-      <span className="q-label" style={{ display: 'block', marginBottom: 18 }}>Simulador rápido</span>
+      <span className="q-label" style={{ display: 'block', marginBottom: 18 }}>{t('Simulador rápido')}</span>
 
       <div className="hero-calc__toggle">
         <button
@@ -52,28 +53,28 @@ export default function HeroCalculator() {
           className={`hero-calc__toggle-btn${workType === 'remodelacao' ? ' hero-calc__toggle-btn--active' : ''}`}
           onClick={() => setWorkType('remodelacao')}
         >
-          Remodelação integral
+          {t('Remodelação integral')}
         </button>
         <button
           type="button"
           className={`hero-calc__toggle-btn${workType === 'construcao' ? ' hero-calc__toggle-btn--active' : ''}`}
           onClick={() => setWorkType('construcao')}
         >
-          Construção nova
+          {t('Construção nova')}
         </button>
       </div>
 
       <div className="hero-calc__field">
-        <span className="hero-calc__field-label">Tipologia</span>
+        <span className="hero-calc__field-label">{t('Tipologia')}</span>
         <div className="hero-calc__pills">
-          {TYPOLOGIES.map(t => (
+          {TYPOLOGIES.map(option => (
             <button
-              key={t}
+              key={option}
               type="button"
-              className={`hero-calc__pill${typology === t ? ' hero-calc__pill--active' : ''}`}
-              onClick={() => setTypology(t)}
+              className={`hero-calc__pill${typology === option ? ' hero-calc__pill--active' : ''}`}
+              onClick={() => setTypology(option)}
             >
-              {t}
+              {option}
             </button>
           ))}
         </div>
@@ -81,7 +82,7 @@ export default function HeroCalculator() {
 
       <div className="hero-calc__field">
         <span className="hero-calc__field-label">
-          Área da casa <b>{area} m²</b>
+          {t('Área da casa')} <b>{area} m²</b>
         </span>
         <input
           type="range"
@@ -96,7 +97,7 @@ export default function HeroCalculator() {
 
       <div className="hero-calc__field">
         <span className="hero-calc__field-label">
-          Áreas exteriores <b>{exteriorArea} m²</b>
+          {t('Áreas exteriores')} <b>{exteriorArea} m²</b>
         </span>
         <input
           type="range"
@@ -110,19 +111,19 @@ export default function HeroCalculator() {
       </div>
 
       <div className="hero-calc__field">
-        <span className="hero-calc__field-label">Região</span>
+        <span className="hero-calc__field-label">{t('Região')}</span>
         <button type="button" className="hero-calc__region" disabled>
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="7" width="10" height="7" rx="1.2" /><path d="M5 7 V4.5 A3 3 0 0 1 11 4.5 V7" />
           </svg>
-          Em breve
+          {t('Em breve')}
         </button>
       </div>
 
       <div className="hero-calc__result">
-        <span className="q-label" style={{ display: 'block', marginBottom: 6 }}>Estimativa</span>
+        <span className="q-label" style={{ display: 'block', marginBottom: 6 }}>{t('Estimativa')}</span>
         <b className="hero-calc__price">{fmt(min)} – {fmt(max)}</b>
-        <span className="hero-calc__note">Valores indicativos · orçamento real após questionário</span>
+        <span className="hero-calc__note">{t('Valores indicativos · orçamento real após questionário')}</span>
       </div>
     </div>
   );

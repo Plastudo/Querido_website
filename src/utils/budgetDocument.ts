@@ -1,5 +1,6 @@
 import type { BudgetSection, Region } from '../types';
-import { UNIT_LABEL } from './units';
+import { dateLocale, t } from '../i18n';
+import { unitLabel } from './units';
 
 export interface PDFData {
   sections: BudgetSection[];
@@ -113,12 +114,12 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
   const nameWidth = M.cols[1] - 22;
 
   const title = wrap(clean(data.title), width - 160, s => measure(s, 'display600', 21, -0.4));
-  const note = wrap(NOTE, width, s => measure(s, 'body400', 10));
+  const note = wrap(t(NOTE), width, s => measure(s, 'body400', 10));
   const summary = [
-    { label: 'Materiais', value: money(materialTotal) },
-    { label: 'Mão de obra', value: money(laborTotal) },
+    { label: t('Materiais'), value: money(materialTotal) },
+    { label: t('Mão de obra'), value: money(laborTotal) },
     ...(overheadTotal > 0
-      ? [{ label: 'Custos indiretos', value: money(overheadTotal) }]
+      ? [{ label: t('Custos indiretos'), value: money(overheadTotal) }]
       : []),
   ];
 
@@ -152,7 +153,7 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
         id: item.id,
         index: i + 1,
         name,
-        unit: UNIT_LABEL[item.unit] ?? item.unit,
+        unit: unitLabel(item.unit),
         quantity: (item.quantity % 1 === 0 ? String(item.quantity) : item.quantity.toFixed(2)).replace('.', ','),
         price: money(item.unitPrice * multiplier),
         total: money(item.totalPrice * multiplier),
@@ -187,8 +188,8 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
     title,
     plainTitle: title.join(' '),
     reference: referenceFor(now),
-    date: now.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' }),
-    time: now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+    date: now.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' }),
+    time: now.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }),
     summary,
     grandTotal: money(grandTotal),
     note,

@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import i18n, { isEnglish, t } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 import { useAdmin } from '../hooks/useAdmin';
 import { getSavedBudgets } from '../utils/storage';
 
 export default function Navbar() {
-  const { i18n } = useTranslation();
-  const toggleLang = () => i18n.changeLanguage(i18n.language === 'pt' ? 'en' : 'pt');
+  const toggleLang = () => i18n.changeLanguage(isEnglish() ? 'pt' : 'en');
 
   const { user, isAuthenticated, logout, openAuthModal } = useAuth();
   const { isAdmin } = useAdmin();
@@ -61,8 +60,8 @@ export default function Navbar() {
             <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
-            <span className="navbar__wide">Os meus orçamentos</span>
-            <span className="navbar__narrow">Orçamentos</span>
+            <span className="navbar__wide">{t('Os meus orçamentos')}</span>
+            <span className="navbar__narrow">{t('Orçamentos')}</span>
             {count > 0 && (
               <span style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -89,9 +88,9 @@ export default function Navbar() {
             <button
               className="btn btn-ghost btn--sm"
               onClick={logout}
-              aria-label="Terminar sessão"
+              aria-label={t('Terminar sessão')}
             >
-              Sair
+              {t('Sair')}
             </button>
           </>
         ) : (
@@ -99,12 +98,12 @@ export default function Navbar() {
             className="btn btn-secondary btn--sm"
             onClick={() => openAuthModal('login')}
           >
-            Entrar
+            {t('Entrar')}
           </button>
         )}
 
         <button className={`btn btn-ghost btn--sm${isAuthenticated ? ' navbar__wide' : ''}`} onClick={toggleLang}>
-          {i18n.language === 'pt' ? 'EN' : 'PT'}
+          {isEnglish() ? 'PT' : 'EN'}
         </button>
       </div>
     </nav>

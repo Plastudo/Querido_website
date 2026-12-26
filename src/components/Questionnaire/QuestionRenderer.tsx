@@ -1,6 +1,7 @@
 import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import type { QuestionWithOptions, OptionWithDetails } from '../../types/questionnaire';
 import QuantityStepper from '../QuantityStepper';
+import { t } from '../../i18n';
 
 interface Props {
   question: QuestionWithOptions;
@@ -532,7 +533,7 @@ export default function QuestionRenderer({
             {globalAddonOptions.length > 0 && (
               <div style={{ marginTop: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>
-                  Extras opcionais
+                  {t('Extras opcionais')}
                 </p>
                 {globalAddonOptions.map(opt => (
                   <AddonCheckbox
@@ -573,7 +574,7 @@ export default function QuestionRenderer({
             {globalAddonOptions.length > 0 && (
               <div style={{ marginTop: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>
-                  Extras opcionais
+                  {t('Extras opcionais')}
                 </p>
                 {globalAddonOptions.map(opt => (
                   <AddonCheckbox
@@ -611,7 +612,7 @@ export default function QuestionRenderer({
                       </span>
                       {unitCost > 0 && (
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--stone)', marginLeft: 8 }}>
-                          ~{unitCost.toLocaleString('pt-PT')}€/un
+                          ~{unitCost.toLocaleString('pt-PT')}{t('€/un')}
                         </span>
                       )}
                     </div>
@@ -657,7 +658,7 @@ export default function QuestionRenderer({
                         </span>
                         {addonCost > 0 && (
                           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone)' }}>
-                            +{addonCost.toLocaleString('pt-PT')}€/un
+                            +{addonCost.toLocaleString('pt-PT')}{t('€/un')}
                           </span>
                         )}
                       </div>
@@ -701,7 +702,7 @@ export default function QuestionRenderer({
               value={textValue}
               onChange={e => setTextValue(e.target.value)}
               rows={3}
-              placeholder="Introduza a sua resposta"
+              placeholder={t('Introduza a sua resposta')}
               autoFocus
               style={{ fontSize: 16 }}
             />
@@ -711,7 +712,7 @@ export default function QuestionRenderer({
         {/* Navegação — sempre no fundo do card, posição estável entre questões */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 'var(--space-6)' }}>
           {canGoBack
-            ? <button className="btn btn-ghost" onClick={onBack} style={{ paddingInline: 0 }}>← Voltar</button>
+            ? <button className="btn btn-ghost" onClick={onBack} style={{ paddingInline: 0 }}>{t('← Voltar')}</button>
             : <span />
           }
           {needsExplicitSubmit
@@ -720,7 +721,7 @@ export default function QuestionRenderer({
                 onClick={handleContinue}
                 disabled={isContinueDisabled}
               >
-                Continuar →
+                {t('Continuar →')}
               </button>
             : <span />
           }
@@ -736,7 +737,7 @@ export default function QuestionRenderer({
             <line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
           <div className="q-tip-card__body">
-            <span className="q-tip-card__label">Nota</span>
+            <span className="q-tip-card__label">{t('Nota')}</span>
             <p className="q-tip-card__text">{question.tip}</p>
           </div>
         </div>

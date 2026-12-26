@@ -1,6 +1,7 @@
 import { Fragment, useRef, useEffect, useState } from 'react';
 import type { LiveBudget } from '../../types/questionnaire';
-import { UNIT_LABEL } from '../../utils/units';
+import { unitLabel } from '../../utils/units';
+import { t } from '../../i18n';
 
 interface Props {
   budget: LiveBudget;
@@ -87,15 +88,15 @@ export default function LiveBudgetPanel({ budget }: Props) {
   const hasItems = budget.categories.length > 0;
 
   const breakdown = [
-    { kind: 'material', label: 'Materiais',        value: budget.totals.material,  Icon: IconMaterial },
-    { kind: 'labor',    label: 'Mão de obra',      value: budget.totals.labor,     Icon: IconLabor    },
-    { kind: 'overhead', label: 'Custos Indiretos', value: budget.totals.overhead,  Icon: IconOverhead },
+    { kind: 'material', label: t('Materiais'),        value: budget.totals.material,  Icon: IconMaterial },
+    { kind: 'labor',    label: t('Mão de obra'),      value: budget.totals.labor,     Icon: IconLabor    },
+    { kind: 'overhead', label: t('Custos Indiretos'), value: budget.totals.overhead,  Icon: IconOverhead },
   ];
 
   return (
     <div className="lb">
       <div className="lb__label">
-        Estimativa
+        {t('Estimativa')}
         {hasItems && <span className="q-live-dot" />}
       </div>
 
@@ -117,7 +118,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
       </div>
 
       <p className="lb__note">
-        No final do questionário pode ajustar qualquer valor que pretenda, que já tenha informação ou que necessite de maior detalhe.
+        {t('No final do questionário pode ajustar qualquer valor que pretenda, que já tenha informação ou que necessite de maior detalhe.')}
       </p>
 
       {!hasItems && (
@@ -129,8 +130,8 @@ export default function LiveBudgetPanel({ budget }: Props) {
             <line x1="3" y1="3" x2="13" y2="13" strokeDasharray="2 3" />
             <line x1="49" y1="49" x2="39" y2="39" strokeDasharray="2 3" />
           </svg>
-          <strong>Ainda sem valores</strong>
-          <p>O orçamento surge<br />à medida que responde</p>
+          <strong>{t('Ainda sem valores')}</strong>
+          <p>{t('O orçamento surge')}<br />{t('à medida que responde')}</p>
         </div>
       )}
 
@@ -155,7 +156,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
                     <div className="lb__desc">
                       <span>{item.description}</span>
                       <small>
-                        {item.quantity % 1 === 0 ? item.quantity : item.quantity.toFixed(1)} {UNIT_LABEL[item.unit ?? 'vb']} ×{' '}
+                        {item.quantity % 1 === 0 ? item.quantity : item.quantity.toFixed(1)} {unitLabel(item.unit ?? 'vb')} ×{' '}
                         {fmt((item.materialCost + item.laborCost + item.overheadCost) / item.quantity)}
                       </small>
                     </div>

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import './i18n';
 import Navbar from './components/Navbar';
 import AuthModal from './components/auth/AuthModal';
@@ -15,6 +16,7 @@ import LegalPending from './pages/LegalPending';
 import NotFound from './pages/NotFound';
 import { useDivisions } from './hooks/useDivisions';
 import FeedbackWidget from './components/FeedbackWidget';
+import { t } from './i18n';
 
 // Depois de uma publicação, o ficheiro antigo deixa de existir: recarrega a página uma vez.
 const AdminApp = lazy(async () => {
@@ -49,6 +51,8 @@ function MainLayout() {
 }
 
 export default function App() {
+  useTranslation(); // volta a desenhar tudo quando o idioma muda
+
   return (
     <BrowserRouter>
       <FeedbackWidget />
@@ -61,8 +65,8 @@ export default function App() {
           <Route path="/area-cliente" element={<ProtectedRoute><ClientArea /></ProtectedRoute>} />
           <Route path="/sobre" element={<About />} />
           <Route path="/contacto" element={<Contact />} />
-          <Route path="/termos" element={<LegalPending title="Termos e Condições" />} />
-          <Route path="/privacidade" element={<LegalPending title="Política de Privacidade" />} />
+          <Route path="/termos" element={<LegalPending title={t('Termos e Condições')} />} />
+          <Route path="/privacidade" element={<LegalPending title={t('Política de Privacidade')} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
@@ -71,7 +75,7 @@ export default function App() {
           path="/admin/*"
           element={
             <AdminRoute>
-              <Suspense fallback={<AdminLoading text="A carregar…" />}>
+              <Suspense fallback={<AdminLoading text={t('A carregar…')} />}>
                 <AdminApp />
               </Suspense>
             </AdminRoute>

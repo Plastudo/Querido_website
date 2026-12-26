@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { t } from '../i18n';
 
 const COLUMNS = [
   {
@@ -37,20 +38,20 @@ export default function Footer() {
               <span className="home-brand__name">Bravo</span>
             </div>
             <p style={{ color: 'var(--on-dark-soft)', fontSize: 15, maxWidth: '30ch' }}>
-              Orçamentos de remodelação ao milímetro. Decida com números, não com surpresas.
+              {t('Orçamentos de remodelação ao milímetro. Decida com números, não com surpresas.')}
             </p>
           </div>
           {COLUMNS.map(col => (
             <div key={col.title}>
-              <h4 className="home-foot__h4">{col.title}</h4>
+              <h4 className="home-foot__h4">{t(col.title)}</h4>
               {col.links.map(link => (
-                <Link key={link.to} to={link.to} className="home-foot__link">{link.label}</Link>
+                <Link key={link.to} to={link.to} className="home-foot__link">{t(link.label)}</Link>
               ))}
             </div>
           ))}
         </div>
         <div className="home-foot__bot">
-          <span>© 2026 PATO + BRAVO · LISBOA, PT</span>
+          <span>{t('© 2026 PATO + BRAVO · LISBOA, PT')}</span>
           <span>38.7223° N · 9.1393° W</span>
         </div>
       </div>

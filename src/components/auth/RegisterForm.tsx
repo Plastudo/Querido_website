@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { t } from '../../i18n';
 
 interface Props {
   onSwitchToLogin: () => void;
@@ -28,18 +29,18 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
   }
 
   const strength = passwordStrength(password);
-  const strengthLabels = ['', 'Fraca', 'Razoável', 'Forte'];
+  const strengthLabels = ['', t('Fraca'), t('Razoável'), t('Forte')];
   const strengthColors = ['', 'var(--danger)', 'rgb(155, 122, 31)', 'rgb(63, 111, 98)'];
 
   // ── Validação cliente ─────────────────────────────────────────────────────
 
   function validate(): string | null {
-    if (!name.trim()) return 'Introduza o seu nome completo.';
-    if (!email.trim()) return 'Introduza o seu email.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Formato de email inválido.';
-    if (password.length < 8) return 'A palavra-passe deve ter pelo menos 8 caracteres.';
-    if (password !== confirm) return 'As palavras-passe não coincidem.';
-    if (!terms) return 'Deve aceitar os Termos e Condições.';
+    if (!name.trim()) return t('Introduza o seu nome completo.');
+    if (!email.trim()) return t('Introduza o seu email.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return t('Formato de email inválido.');
+    if (password.length < 8) return t('A palavra-passe deve ter pelo menos 8 caracteres.');
+    if (password !== confirm) return t('As palavras-passe não coincidem.');
+    if (!terms) return t('Deve aceitar os Termos e Condições.');
     return null;
   }
 
@@ -54,14 +55,14 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
     try {
       await register(name.trim(), email.trim(), password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao criar conta.');
+      setError(err instanceof Error ? err.message : t('Erro ao criar conta.'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-label="Formulário de registo">
+    <form onSubmit={handleSubmit} noValidate aria-label={t('Formulário de registo')}>
 
       {error && (
         <div className="form-error" role="alert">
@@ -73,7 +74,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
       )}
 
       <div className="form-field">
-        <label htmlFor="reg-name" className="form-label">Nome completo</label>
+        <label htmlFor="reg-name" className="form-label">{t('Nome completo')}</label>
         <input
           id="reg-name"
           type="text"
@@ -93,7 +94,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
           id="reg-email"
           type="email"
           className="form-input"
-          placeholder="o.seu@email.com"
+          placeholder={t('o.seu@email.com')}
           autoComplete="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
@@ -103,12 +104,12 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
       </div>
 
       <div className="form-field">
-        <label htmlFor="reg-password" className="form-label">Palavra-passe</label>
+        <label htmlFor="reg-password" className="form-label">{t('Palavra-passe')}</label>
         <input
           id="reg-password"
           type="password"
           className="form-input"
-          placeholder="Mínimo 8 caracteres"
+          placeholder={t('Mínimo 8 caracteres')}
           autoComplete="new-password"
           value={password}
           onChange={e => setPassword(e.target.value)}
@@ -139,7 +140,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
       </div>
 
       <div className="form-field">
-        <label htmlFor="reg-confirm" className="form-label">Confirmar palavra-passe</label>
+        <label htmlFor="reg-confirm" className="form-label">{t('Confirmar palavra-passe')}</label>
         <input
           id="reg-confirm"
           type="password"
@@ -152,7 +153,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
           required
         />
         {confirm.length > 0 && password !== confirm && (
-          <span className="form-field-error">As palavras-passe não coincidem.</span>
+          <span className="form-field-error">{t('As palavras-passe não coincidem.')}</span>
         )}
       </div>
 
@@ -165,13 +166,13 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
           aria-required="true"
         />
         <span>
-          Li e aceito os{' '}
+          {t('Li e aceito os')}{' '}
           <a href="/termos" target="_blank" rel="noopener noreferrer" className="auth-link-btn" style={{ textDecoration: 'underline' }}>
-            Termos e Condições
+            {t('Termos e Condições')}
           </a>{' '}
-          e a{' '}
+          {t('e a')}{' '}
           <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="auth-link-btn" style={{ textDecoration: 'underline' }}>
-            Política de Privacidade
+            {t('Política de Privacidade')}
           </a>
           .
         </span>
@@ -184,13 +185,13 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
         aria-busy={loading}
       >
         {loading ? <span className="btn-spinner" aria-hidden="true" /> : null}
-        {loading ? 'A criar conta…' : 'Criar conta'}
+        {loading ? t('A criar conta…') : t('Criar conta')}
       </button>
 
       <p className="auth-modal__switch">
-        Já tem conta?{' '}
+        {t('Já tem conta?')}{' '}
         <button type="button" onClick={onSwitchToLogin}>
-          Iniciar sessão
+          {t('Iniciar sessão')}
         </button>
       </p>
     </form>

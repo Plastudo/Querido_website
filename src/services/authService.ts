@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { t } from '../i18n';
 
 // ─── Tipos públicos ────────────────────────────────────────────────────────────
 
@@ -34,7 +35,7 @@ export async function register({ name, email, password }: RegisterPayload): Prom
     options: { data: { name } },
   });
   if (error) throw new Error(translateError(error.message));
-  if (!data.session) throw new Error('Confirme o seu email para ativar a conta.');
+  if (!data.session) throw new Error(t('Confirme o seu email para ativar a conta.'));
   return sessionToUser(data.user);
 }
 
@@ -50,7 +51,7 @@ export async function logout(): Promise<void> {
 // ─── Utilitários internos ─────────────────────────────────────────────────────
 
 function sessionToUser(user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null): AuthUser {
-  if (!user) throw new Error('Utilizador não encontrado.');
+  if (!user) throw new Error(t('Utilizador não encontrado.'));
   return {
     id: user.id,
     name: (user.user_metadata?.['name'] as string | undefined) ?? user.email ?? '',
@@ -59,9 +60,9 @@ function sessionToUser(user: { id: string; email?: string; user_metadata?: Recor
 }
 
 function translateError(msg: string): string {
-  if (msg.includes('Invalid login credentials')) return 'Email ou palavra-passe incorretos.';
-  if (msg.includes('User already registered'))   return 'Já existe uma conta com este email.';
-  if (msg.includes('Password should be'))        return 'A palavra-passe deve ter pelo menos 8 caracteres.';
-  if (msg.includes('Unable to validate email'))  return 'Email inválido.';
+  if (msg.includes('Invalid login credentials')) return t('Email ou palavra-passe incorretos.');
+  if (msg.includes('User already registered'))   return t('Já existe uma conta com este email.');
+  if (msg.includes('Password should be'))        return t('A palavra-passe deve ter pelo menos 8 caracteres.');
+  if (msg.includes('Unable to validate email'))  return t('Email inválido.');
   return msg;
 }

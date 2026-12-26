@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseNum, qtyFmt } from '../utils/numbers';
+import { t } from '../i18n';
 
 interface NumberInputProps {
   label: string;
@@ -59,16 +60,16 @@ export default function QuantityStepper({ label, value, onChange, integer, live 
   const text = qtyFmt(value);
   return (
     <div className="bw-step">
-      <button type="button" aria-label={`Diminuir a quantidade de ${label}`} disabled={value <= 0} onClick={() => step(-1)}>{icon('M5 12h14')}</button>
+      <button type="button" aria-label={t('Diminuir a quantidade de {{label}}', { label })} disabled={value <= 0} onClick={() => step(-1)}>{icon('M5 12h14')}</button>
       <NumberInput
         className={`bw-step__value${text.length > 4 ? ' bw-step__value--long' : ''}`}
-        label={`Quantidade de ${label}`}
+        label={t('Quantidade de {{label}}', { label })}
         value={text}
         parse={integer ? s => Math.floor(parseNum(s)) : parseNum}
         onCommit={onChange}
         live={live}
       />
-      <button type="button" aria-label={`Aumentar a quantidade de ${label}`} onClick={() => step(1)}>{icon('M12 5v14M5 12h14')}</button>
+      <button type="button" aria-label={t('Aumentar a quantidade de {{label}}', { label })} onClick={() => step(1)}>{icon('M12 5v14M5 12h14')}</button>
     </div>
   );
 }

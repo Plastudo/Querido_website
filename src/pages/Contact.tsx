@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import InfoPage from '../components/InfoPage';
 import { submitLead } from '../services/leadService';
+import { t } from '../i18n';
 
 export default function Contact() {
   const [email, setEmail] = useState('');
@@ -22,26 +23,26 @@ export default function Contact() {
 
   return (
     <InfoPage
-      label="Contacto"
-      title="Fale connosco."
-      intro="Tem uma dúvida sobre o seu orçamento ou uma sugestão? Escreva-nos e respondemos para o seu email."
+      label={t('Contacto')}
+      title={t('Fale connosco.')}
+      intro={t('Tem uma dúvida sobre o seu orçamento ou uma sugestão? Escreva-nos e respondemos para o seu email.')}
     >
       {status === 'sent' ? (
-        <div className="form-success info-page__form" role="status">Mensagem enviada. Obrigado pelo seu contacto.</div>
+        <div className="form-success info-page__form" role="status">{t('Mensagem enviada. Obrigado pelo seu contacto.')}</div>
       ) : (
         <form className="info-page__form" onSubmit={handleSubmit}>
           {status === 'error' && (
             <div className="form-error" role="alert" style={{ marginBottom: 16 }}>
-              Não foi possível enviar a mensagem. Tente novamente.
+              {t('Não foi possível enviar a mensagem. Tente novamente.')}
             </div>
           )}
           <div className="form-field">
-            <label className="form-label" htmlFor="contact-email">O seu email</label>
+            <label className="form-label" htmlFor="contact-email">{t('O seu email')}</label>
             <input
               id="contact-email"
               type="email"
               className="form-input"
-              placeholder="o.seu@email.com"
+              placeholder={t('o.seu@email.com')}
               autoComplete="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -50,7 +51,7 @@ export default function Contact() {
             />
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor="contact-message">Mensagem</label>
+            <label className="form-label" htmlFor="contact-message">{t('Mensagem')}</label>
             <textarea
               id="contact-message"
               className="form-textarea"
@@ -62,7 +63,7 @@ export default function Contact() {
             />
           </div>
           <button type="submit" className="q-btn" disabled={isSending}>
-            {isSending ? 'A enviar…' : 'Enviar mensagem'}
+            {isSending ? t('A enviar…') : t('Enviar mensagem')}
           </button>
         </form>
       )}
