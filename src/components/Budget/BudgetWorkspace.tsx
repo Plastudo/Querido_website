@@ -223,24 +223,24 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
 
       {/* ── Cabeçalho: obra + previsto/budget/margem (visível nos dois separadores) ── */}
       <div className="bw-head" style={{ flexShrink: 0, background: 'var(--paper, #fff)', borderBottom: `1px solid ${LINE}`, padding: '16px 40px 0' }}>
-        <div className="bw-head__row" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 40 }}>
+        <div className="bw-head__row" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 40 }}>
 
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, paddingBottom: 14 }}>
+          <div className="bw-head__title" style={{ display: 'flex', alignItems: 'flex-start', gap: 14, paddingBottom: 14 }}>
             <button
               onClick={onBack}
               aria-label="Voltar"
-              style={{ width: 26, height: 26, border: `1px solid ${LINE}`, borderRadius: 3, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 5 }}
+              style={{ width: 26, height: 26, border: `1px solid ${LINE}`, borderRadius: 3, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 5, flexShrink: 0 }}
             >
               <Icon.ChevronLeft />
             </button>
             <div>
-              <div style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.14em', textTransform: 'uppercase', color: STONE_SOFT }}>Obra</div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginTop: 3 }}>
-                <h1 style={{ margin: 0, font: `600 25px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: INK, lineHeight: 1 }}>{projectTitle}</h1>
-                <span style={{ font: `400 11px ${F_MONO}`, color: STONE, background: 'var(--paper-warm2, #f4efe6)', borderRadius: 999, padding: '4px 11px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.14em', textTransform: 'uppercase', color: STONE_SOFT }}>Obra</span>
+                <span style={{ font: `400 11px ${F_MONO}`, color: STONE, background: 'var(--paper-warm2, #f4efe6)', borderRadius: 999, padding: '2px 10px', whiteSpace: 'nowrap' }}>
                   {divisions.length} {divisions.length === 1 ? 'divisão' : 'divisões'}
                 </span>
               </div>
+              <h1 style={{ margin: '6px 0 0', font: `600 25px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: INK, lineHeight: 1.05 }}>{projectTitle}</h1>
             </div>
           </div>
 
@@ -249,7 +249,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                   <span style={labelStyle}>Previsto</span>
-                  <span style={{ font: `700 27px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums' }}>{eur(grandTotal)}</span>
+                  <span style={{ font: `700 27px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: CLAY_DEEP, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{eur(grandTotal)}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
                   <span style={labelStyle}>Budget</span>
@@ -304,7 +304,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
             <div className="bw-head__actions" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 9 }}>
               {needsSave ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 7, font: `500 13px ${F_BODY}`, color: CLAY_DEEP }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 7, font: `500 13px ${F_BODY}`, color: CLAY_DEEP, whiteSpace: 'nowrap' }}>
                     <span style={{ width: 7, height: 7, borderRadius: '50%', background: CLAY, flexShrink: 0 }} />
                     {!isSaved
                       ? 'Ainda não guardado'

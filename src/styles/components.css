@@ -1926,12 +1926,15 @@ p { margin: 0; }
   .bw-dist { position: static !important; align-self: stretch !important; }
 }
 
+.bw-head__title { flex: 1 1 260px; }
+
 @media (max-width: 960px) {
   .bw-wide { display: none; }
   .bw-narrow { display: inline; }
 
   .bw-head { padding: 16px 16px 0 !important; }
-  .bw-head__row { flex-direction: column; gap: 4px !important; }
+  .bw-head__row { flex-direction: column; flex-wrap: nowrap !important; gap: 4px !important; }
+  .bw-head__title { flex: none; }
   .bw-head__side { width: 100%; flex-direction: column; gap: 16px !important; }
   .bw-head__side > :first-child { min-width: 0 !important; }
   .bw-head__rule { display: none; }
