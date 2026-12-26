@@ -1,10 +1,11 @@
 import { Navigate } from 'react-router-dom';
+import { C } from '../../pages/Admin/theme';
 import { useAdmin } from '../../hooks/useAdmin';
 
 export function AdminLoading({ text }: { text: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'rgb(248,247,245)' }}>
-      <span style={{ fontSize: 14, color: 'rgba(29,29,31,0.45)' }}>{text}</span>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: C.bg }}>
+      <span style={{ fontSize: 14, color: C.textTert }}>{text}</span>
     </div>
   );
 }
