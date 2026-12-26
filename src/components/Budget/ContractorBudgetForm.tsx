@@ -128,38 +128,23 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
     }
   };
 
-  const inputStyle: React.CSSProperties = {
-    width: '100%', fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600,
-    color: 'var(--ink)', textAlign: 'right', background: 'var(--sand)',
-    border: '1px solid transparent', borderRadius: 'var(--radius)',
-    padding: '7px 10px', outline: 'none',
-  };
-
   return (
     <div
       role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(26,22,18,0.45)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        zIndex: 100, padding: 24,
-      }}
+      className="cf"
     >
       <div
         role="dialog"
         aria-modal="true"
-        style={{
-          background: 'var(--color-bg-card, #fff)', borderRadius: 'var(--radius-card, 16px)',
-          boxShadow: '0 24px 64px rgba(0,0,0,0.25)', width: '100%', maxWidth: 640,
-          maxHeight: '86vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        }}
+        className="cf__box"
       >
         {/* Cabeçalho */}
-        <div style={{ padding: '22px 28px 16px', borderBottom: '1px solid rgba(26,26,24,0.07)' }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 600, color: 'var(--ink)', margin: 0, letterSpacing: '-0.02em' }}>
+        <div className="cf__head">
+          <h2>
             {existing ? 'Editar proposta de empreiteiro' : 'Nova proposta de empreiteiro'}
           </h2>
-          <p style={{ fontSize: 13, color: 'var(--stone-soft)', marginTop: 6 }}>
+          <p>
             {divisions.length === 1
               ? <>Divisão: <strong style={{ color: 'var(--ink)' }}>{divisions[0].label}</strong> · introduza o valor recebido para cada alínea já prevista no orçamento do sistema.</>
               : 'Escolha a divisão e introduza o valor recebido para cada alínea.'}
@@ -168,29 +153,26 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           {/* Corpo scrollável */}
-          <div style={{ padding: '18px 28px', overflowY: 'auto', flex: 1 }}>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+          <div className="cf__body">
+            <label className="cf__label" htmlFor="cf-name">
               Nome do empreiteiro
             </label>
             <input
+              id="cf-name"
+              className="cf__name"
               autoFocus
               type="text"
               value={contractorName}
               onChange={e => setContractorName(e.target.value)}
               placeholder="Ex.: Construções Silva & Filhos"
-              style={{
-                width: '100%', fontSize: 15, fontFamily: 'var(--font-family)', color: 'var(--ink)',
-                border: '1px solid var(--color-border-card, #e5ddd3)', borderRadius: 'var(--radius)',
-                padding: '9px 12px', outline: 'none', marginBottom: 22,
-              }}
             />
 
             {divisions.length > 1 && (
-              <div role="group" aria-labelledby="cf-division" style={{ marginBottom: 24 }}>
-                <div id="cf-division" style={{ fontSize: 11, fontWeight: 600, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
+              <div role="group" aria-labelledby="cf-division">
+                <div id="cf-division" className="cf__label">
                   Divisão
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                <div className="cf__divisions">
                   {divisions.map(d => (
                     <button key={d.id} type="button" className="bw-pill" aria-pressed={division?.id === d.id} onClick={() => { setError(null); setDivision(d); }}>
                       {d.label}
@@ -201,67 +183,50 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
             )}
 
             {sections.map(section => (
-              <div key={section.title} style={{ marginBottom: 18 }}>
-                {section.title && (
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 500, color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 8, paddingLeft: 10, borderLeft: '2px solid rgba(26,26,24,0.14)' }}>
-                    {section.title}
-                  </div>
-                )}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {section.rows.map(row => (
-                    <div key={row.optionId} style={{ border: '1px solid rgba(26,26,24,0.07)', borderRadius: 'var(--radius)', padding: '12px 14px' }}>
-                      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>{row.name}</span>
-                        <span style={{ fontSize: 11, color: 'var(--stone-soft)' }}>
-                          sistema: {fmt(row.systemTotal)}
-                        </span>
-                      </div>
-
-                      {row.mode === 'detail' ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, alignItems: 'center' }}>
-                          <div>
-                            <span style={{ fontSize: 10, color: 'var(--stone-soft)' }}>Quantidade</span>
-                            <input type="number" min={0} step={0.01} value={row.quantity}
-                              onChange={e => updateRow(row.optionId, { quantity: e.target.value })}
-                              style={{ ...inputStyle, marginTop: 3 }} />
-                          </div>
-                          <div>
-                            <span style={{ fontSize: 10, color: 'var(--stone-soft)' }}>Preço unit. (€)</span>
-                            <input type="number" min={0} step={0.01} value={row.unitPrice}
-                              onChange={e => updateRow(row.optionId, { unitPrice: e.target.value })}
-                              style={{ ...inputStyle, marginTop: 3 }} />
-                          </div>
-                          <button type="button" onClick={() => toggleMode(row.optionId)}
-                            style={{ fontSize: 11, color: 'var(--clay)', background: 'none', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', alignSelf: 'end', padding: '7px 0' }}>
-                            usar total
-                          </button>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8, alignItems: 'center' }}>
-                          <div>
-                            <span style={{ fontSize: 10, color: 'var(--stone-soft)' }}>Valor total (€)</span>
-                            <input type="number" min={0} step={0.01} value={row.total}
-                              onChange={e => updateRow(row.optionId, { total: e.target.value })}
-                              style={{ ...inputStyle, marginTop: 3 }} />
-                          </div>
-                          <button type="button" onClick={() => toggleMode(row.optionId)}
-                            style={{ fontSize: 11, color: 'var(--clay)', background: 'none', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', alignSelf: 'end', padding: '7px 0' }}>
-                            usar qtd. × preço
-                          </button>
-                        </div>
-                      )}
+              <div key={section.title} className="cf__section">
+                {section.title && <div className="cf__title">{section.title}</div>}
+                {section.rows.map(row => (
+                  <div key={row.optionId} className="cf__row">
+                    <div>
+                      <div>{row.name}</div>
+                      <small>sistema: {fmt(row.systemTotal)}</small>
                     </div>
-                  ))}
-                </div>
+                    <div className="cf__fields">
+                      {row.mode === 'detail' ? (
+                        <>
+                          <label>
+                            <span>Quantidade</span>
+                            <input type="number" min={0} step={0.01} value={row.quantity}
+                              onChange={e => updateRow(row.optionId, { quantity: e.target.value })} />
+                          </label>
+                          <label>
+                            <span>Preço unit. (€)</span>
+                            <input type="number" min={0} step={0.01} value={row.unitPrice}
+                              onChange={e => updateRow(row.optionId, { unitPrice: e.target.value })} />
+                          </label>
+                        </>
+                      ) : (
+                        <label>
+                          <span>Valor total (€)</span>
+                          <input type="number" min={0} step={0.01} value={row.total}
+                            onChange={e => updateRow(row.optionId, { total: e.target.value })} />
+                        </label>
+                      )}
+                      <button type="button" onClick={() => toggleMode(row.optionId)}>
+                        {row.mode === 'detail' ? 'usar total' : 'usar qtd. × preço'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
 
           {/* Rodapé */}
-          <div style={{ borderTop: '1px solid rgba(26,26,24,0.07)', padding: '14px 28px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 16px' }}>
-            <div className="cf-total" style={{ flex: 1, whiteSpace: 'nowrap' }}>
-              <span style={{ fontSize: 11, color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Total </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>{fmt(grandTotal)}</span>
+          <div className="cf__foot">
+            <div className="cf__total">
+              <span>Total </span>
+              <strong>{fmt(grandTotal)}</strong>
             </div>
             {error && <span style={{ fontSize: 12, color: '#dc2626' }}>{error}</span>}
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>

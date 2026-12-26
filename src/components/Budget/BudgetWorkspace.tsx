@@ -33,7 +33,7 @@
  * Fora isso, só React.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
@@ -92,7 +92,6 @@ const INK_SOFT = 'var(--ink-soft, #2d2c28)';
 const STONE = 'var(--stone, #665e54)';
 const STONE_SOFT = 'var(--stone-soft, #736a5f)';
 const LINE = 'var(--line, rgba(26,26,24,0.12))';
-const LINE_2 = 'var(--line-2, rgba(26,26,24,0.22))';
 const HAIRLINE = 'rgba(26,26,24,0.05)';
 const PAPER_WARM = 'var(--paper-warm, #faf7f2)';
 const F_DISPLAY = "var(--font-display, 'Space Grotesk', sans-serif)";
@@ -103,8 +102,8 @@ const F_MONO = "var(--font-mono, 'Space Mono', monospace)";
 const C_MATERIAL = '#4f6d8c';
 const C_LABOR = '#4c7a55';
 const C_OVERHEAD = '#8c7a63';
-const GREEN = '#3E6647';
-const RED = '#B4453A';
+const GREEN = '#2f6b45';
+const RED = '#b23b32';
 
 /** faixa da tabela quando o preço /un está expandido */
 const BAND_HEAD = 'rgba(217,119,66,0.09)';
@@ -547,16 +546,16 @@ function ProposalsTab(p: ProposalsTabProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="bw-stack" style={{ background: INK, borderRadius: CARD_RADIUS, padding: '22px 26px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 32 }}>
+      <div className="bw-stack bw-best">
         <div>
-          <div style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>Melhor combinação de propostas</div>
-          <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 14px' }}>
-            <span style={{ font: `700 30px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{eur(best)}</span>
-            <span style={{ font: `500 14px ${F_BODY}`, color: vsSim.color === STONE ? 'rgba(255,255,255,0.6)' : vsSim.color }}>{vsSim.label} vs. simulação</span>
-            <span style={{ font: `400 14px ${F_BODY}`, color: 'rgba(255,255,255,0.6)' }}>· {vsBudget}</span>
+          <div style={labelStyle}>Melhor combinação de propostas</div>
+          <div className="bw-best__line">
+            <strong>{eur(best)}</strong>
+            <span style={{ fontWeight: 600, color: vsSim.color }}>{vsSim.label} vs. simulação</span>
+            <span>· {vsBudget}</span>
           </div>
         </div>
-        <p style={{ margin: 0, maxWidth: 300, font: `400 13px/1.5 ${F_BODY}`, color: 'rgba(255,255,255,0.6)', textWrap: 'pretty' as never }}>
+        <p>
           A proposta completa mais baixa de cada divisão. Onde ainda não há, entra o valor da simulação Pato + Bravo.
         </p>
       </div>
@@ -580,7 +579,7 @@ function ProposalsTab(p: ProposalsTabProps) {
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ ...labelStyle, color: STONE_SOFT }}>Simulação Pato + Bravo</div>
-                <div style={{ marginTop: 3, font: `600 19px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: STONE, fontVariantNumeric: 'tabular-nums' }}>{eur(simTotal)}</div>
+                <div style={{ marginTop: 3, font: `700 20px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: STONE, fontVariantNumeric: 'tabular-nums' }}>{eur(simTotal)}</div>
               </div>
             </div>
 
@@ -590,28 +589,26 @@ function ProposalsTab(p: ProposalsTabProps) {
               const nPriced = countPriced(d, o);
               const isBest = cheapest != null && nPriced === nItems && o.total === cheapest && o.total < simTotal;
               return (
-                <div key={o.id} className="bw-offer" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 150px 170px auto', alignItems: 'center', gap: 16, padding: '14px 24px', borderBottom: `1px solid ${HAIRLINE}`, background: isBest ? 'rgba(76,122,85,0.05)' : 'transparent' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
-                    <span style={{ width: 28, height: 28, borderRadius: 3, background: STONE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 11px ${F_MONO}`, flexShrink: 0 }}>{initials(o.contractorName)}</span>
+                <div key={o.id} className="bw-offer">
+                  <div className="bw-offer__who">
+                    <span className="bw-offer__mark" aria-hidden="true">{initials(o.contractorName)}</span>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ font: `600 15px ${F_BODY}`, color: INK }}>{o.contractorName}</div>
+                      <div className="bw-offer__name">{o.contractorName}</div>
                       {o.meta && <div style={{ marginTop: 2, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{o.meta}</div>}
                       {nPriced < nItems && (
                         <div style={{ marginTop: 2, font: `500 12px ${F_BODY}`, color: CLAY_DEEP }}>Só tem preço em {nPriced} de {nItems} alíneas</div>
                       )}
                     </div>
-                    {isBest && (
-                      <span style={{ font: `500 11px ${F_MONO}`, letterSpacing: '0.06em', textTransform: 'uppercase', color: GREEN, background: 'rgba(76,122,85,0.12)', borderRadius: 3, padding: '3px 8px', flexShrink: 0 }}>mais baixa</span>
-                    )}
+                    {isBest && <span className="bw-tag">mais baixa</span>}
                   </div>
-                  <div style={{ textAlign: 'right', font: `700 19px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: INK, fontVariantNumeric: 'tabular-nums' }}>{eur(o.total)}</div>
+                  <div className="bw-offer__total">{eur(o.total)}</div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ font: `600 14px ${F_BODY}`, color: dv.color, fontVariantNumeric: 'tabular-nums' }}>{dv.label}</div>
                     <div style={{ marginTop: 2, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{dv.pctLabel} vs. simulação</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <button
-                      className="btn btn-secondary btn--sm"
+                      className="bw-pill bw-pill--action"
                       onClick={() => {
                         const other = offers.find(x => x.id !== o.id);
                         setComparison({ workType: d.workType, a: o.id, b: other?.id ?? SIM_KEY });
@@ -635,11 +632,11 @@ function ProposalsTab(p: ProposalsTabProps) {
             })}
 
             {offers.length === 0 && (
-              <div className="bw-stack" style={{ margin: '16px 24px', padding: 20, border: `1px dashed ${LINE_2}`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, background: PAPER_WARM }}>
-                <p style={{ margin: 0, maxWidth: 420, font: `400 14px/1.5 ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)', textWrap: 'pretty' as never }}>
+              <div className="bw-stack bw-none">
+                <p>
                   Ainda sem propostas. Adicione a proposta de um empreiteiro para a comparar, alínea a alínea, com os <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> da simulação.
                 </p>
-                <button className="btn btn-primary btn--sm" onClick={() => p.onAddProposal(d.workType)} style={{ flexShrink: 0 }}>Adicionar proposta</button>
+                <button className="btn btn-primary btn--sm" onClick={() => p.onAddProposal(d.workType)}>Adicionar proposta</button>
               </div>
             )}
 
@@ -654,11 +651,8 @@ function ProposalsTab(p: ProposalsTabProps) {
             )}
 
             {offers.length > 0 && (
-              <button
-                onClick={() => p.onAddProposal(d.workType)}
-                style={{ width: '100%', border: 'none', background: 'transparent', cursor: 'pointer', padding: '13px 24px', display: 'flex', alignItems: 'center', gap: 8, font: `600 13px ${F_DISPLAY}`, letterSpacing: '-0.01em', color: STONE }}
-              >
-                <Icon.Plus color={CLAY} />
+              <button className="bw-more" onClick={() => p.onAddProposal(d.workType)}>
+                <span><Icon.StepPlus /></span>
                 Adicionar outra proposta
               </button>
             )}
@@ -702,10 +696,105 @@ interface ComparisonProps {
   onClose: () => void;
 }
 
+interface PickerProps {
+  label: string;
+  value: string;
+  options: { key: string; label: string; total: number }[];
+  onChange: (key: string) => void;
+}
+
+function ProposalPicker({ label, value, options, onChange }: PickerProps) {
+  const [menu, setMenu] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const isOpen = menu !== null;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+    // Só fecha se o botão sair do sítio: ao tocar, a página pode ainda estar a acabar de deslizar.
+    const openedAt = buttonRef.current!.getBoundingClientRect();
+    const closeIfMoved = () => {
+      const now = buttonRef.current?.getBoundingClientRect();
+      if (!now || Math.abs(now.top - openedAt.top) > 4 || Math.abs(now.left - openedAt.left) > 4) setMenu(null);
+    };
+    window.addEventListener('scroll', closeIfMoved, true);
+    window.addEventListener('resize', closeIfMoved);
+    return () => {
+      window.removeEventListener('scroll', closeIfMoved, true);
+      window.removeEventListener('resize', closeIfMoved);
+    };
+  }, [isOpen]);
+
+  const open = () => {
+    const rect = buttonRef.current!.getBoundingClientRect();
+    const width = Math.min(300, window.innerWidth - 24);
+    const height = options.length * 44 + 14;
+    const below = window.innerHeight - rect.bottom - 20;
+    const above = rect.top - 20;
+    const goesUp = height > below && above > below;
+    const maxHeight = Math.min(height, goesUp ? above : below);
+    setMenu({
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
+      top: goesUp ? rect.top - 8 - maxHeight : rect.bottom + 8,
+      maxHeight,
+    });
+  };
+
+  const close = () => {
+    setMenu(null);
+    buttonRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleKeys = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); close(); return; }
+    const items = [...listRef.current!.querySelectorAll<HTMLElement>('[role="option"]')];
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const next = { ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    items[(next + items.length) % items.length].focus();
+  };
+
+  const selected = options.find(o => o.key === value);
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="bw-pill bw-picker"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label={`${label}: ${selected?.label}`}
+        onClick={open}
+      >
+        <span>{selected?.label}</span>
+        <Icon.PickerDown />
+      </button>
+      {menu && createPortal(
+        <>
+          <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 200 }} />
+          <div ref={listRef} role="listbox" aria-label={label} className="bw-picker__list" style={menu} onKeyDown={handleKeys}>
+            {options.map(o => (
+              <button key={o.key} type="button" role="option" aria-selected={o.key === value} tabIndex={-1} onClick={() => { onChange(o.key); close(); }}>
+                <span>{o.key === value && <Icon.PickerCheck />}</span>
+                <span>{o.label}</span>
+                <span>{eur(o.total)}</span>
+              </button>
+            ))}
+          </div>
+        </>,
+        document.body,
+      )}
+    </>
+  );
+}
+
 export function LineItemComparison({ division, offers, selection, onSelect, onClose }: ComparisonProps) {
   const options = [
-    ...offers.map(o => ({ key: o.id, label: o.contractorName, initials: initials(o.contractorName) })),
-    { key: SIM_KEY, label: 'Simulação Pato + Bravo', initials: 'PB' },
+    ...offers.map(o => ({ key: o.id, label: o.contractorName, initials: initials(o.contractorName), total: o.total })),
+    { key: SIM_KEY, label: 'Simulação Pato + Bravo', initials: 'PB', total: divisionTotal(division) },
   ];
   const pick = (k: string) => options.find(o => o.key === k) ?? options[0];
   const A = pick(selection.a);
@@ -750,106 +839,69 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
     }),
   }));
 
-  const cmpGrid = 'minmax(0,1fr) 62px 118px 118px 132px';
   const totalDiff = Math.abs(totalA - totalB) < 0.5
     ? 'totais iguais'
     : `${eur(Math.abs(totalA - totalB))} de diferença`;
 
   return (
-    <div className="bw-cmp" style={{ background: PAPER_WARM, borderTop: `1px solid ${LINE}`, padding: '20px 24px 22px' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
-        <div>
-          <div style={{ ...labelStyle, color: STONE_SOFT, letterSpacing: '0.14em' }}>Comparação alínea a alínea</div>
-          <div style={{ marginTop: 7, display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-            <span style={{ font: `600 17px ${F_DISPLAY}`, letterSpacing: '-0.025em', color: INK }}>{A.label} vs. {B.label}</span>
-            <span style={{ font: `400 13px ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)' }}>
-              {A.initials} mais baixa em {winsA} {winsA === 1 ? 'alínea' : 'alíneas'} · {B.initials} em {winsB}
-            </span>
-          </div>
+    <div className="bw-cmp" role="region" aria-label="Comparação alínea a alínea">
+      <div className="bw-cmp__bar">
+        <div className="bw-cmp__pick">
+          <ProposalPicker label="Primeira proposta a comparar" value={A.key} options={options} onChange={k => onSelect('a', k)} />
+          <span>vs.</span>
+          <ProposalPicker label="Segunda proposta a comparar" value={B.key} options={options} onChange={k => onSelect('b', k)} />
         </div>
-        <button onClick={onClose} title="Fechar comparação" style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 5, display: 'flex', color: CLAY, flexShrink: 0 }}>
-          <Icon.Close />
-        </button>
+        <p>{A.initials} mais baixa em {winsA} {winsA === 1 ? 'alínea' : 'alíneas'} · {B.initials} em {winsB}</p>
+        <button className="bw-cmp__close" onClick={onClose} title="Fechar comparação" aria-label="Fechar comparação"><Icon.Close /></button>
       </div>
 
-      <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
-        {(['a', 'b'] as const).map(side => {
-          const current = side === 'a' ? A : B;
-          return (
-            <div key={side} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-              <span style={{ ...labelStyle, color: STONE_SOFT }}>Coluna {side.toUpperCase()}</span>
-              {options.map(o => {
-                const on = o.key === current.key;
-                return (
-                  <button
-                    key={o.key}
-                    onClick={() => onSelect(side, o.key)}
-                    style={{
-                      border: 'none', cursor: 'pointer', borderRadius: 3, padding: '6px 12px',
-                      background: on ? INK : 'transparent', color: on ? '#fff' : 'var(--fg-soft, #6f6a61)',
-                      boxShadow: `inset 0 0 0 1.5px ${on ? INK : LINE_2}`,
-                      font: `600 12px ${F_DISPLAY}`, letterSpacing: '-0.01em',
-                    }}
-                  >
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
+      <div className="bw-cmp__row bw-cmp__row--head">
+        <div>Alínea</div>
+        <div>Quant</div>
+        <div>{A.initials}</div>
+        <div>{B.initials}</div>
+        <div>Diferença</div>
       </div>
 
-      <div style={{ marginTop: 16, background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
-        <div className="bw-cmp__row bw-cmp__row--head" style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, padding: '11px 18px', borderBottom: `1px solid ${LINE}`, font: `400 10px ${F_MONO}`, letterSpacing: '0.12em', textTransform: 'uppercase', color: STONE_SOFT }}>
-          <div>Alínea</div>
-          <div style={{ textAlign: 'right' }}>Quant</div>
-          <div style={{ textAlign: 'right', color: 'var(--fg-soft, #6f6a61)' }}>{A.initials}</div>
-          <div style={{ textAlign: 'right', color: 'var(--fg-soft, #6f6a61)' }}>{B.initials}</div>
-          <div style={{ textAlign: 'right' }}>Diferença</div>
-        </div>
-
-        {rows.map(section => (
-          <div key={section.title}>
-            <div style={{ padding: '13px 18px 6px', font: `400 10px ${F_MONO}`, letterSpacing: '0.13em', textTransform: 'uppercase', color: STONE_SOFT }}>{section.title}</div>
-            {section.items.map(r => (
-              <div key={r.item.id} className="bw-cmp__row" style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, alignItems: 'center', padding: '8px 18px', borderBottom: `1px solid ${HAIRLINE}` }}>
-                <div style={{ minWidth: 0, font: `400 14px ${F_BODY}`, color: INK_SOFT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.item.name}</div>
-                <div style={{ textAlign: 'right', font: `400 12px ${F_MONO}`, color: STONE_SOFT, fontVariantNumeric: 'tabular-nums' }}>{qtyFmt(r.item.quantity)} {UNIT_LABEL[r.item.unit] ?? r.item.unit}</div>
-                <div style={{ ...cmpCell, background: r.both && (r.va as number) < (r.vb as number) ? 'rgba(76,122,85,0.10)' : 'transparent', color: r.va == null ? STONE_SOFT : INK }}>
-                  {r.va == null ? 'não inclui' : eur(r.va)}
-                </div>
-                <div style={{ ...cmpCell, background: r.both && (r.vb as number) < (r.va as number) ? 'rgba(76,122,85,0.10)' : 'transparent', color: r.vb == null ? STONE_SOFT : INK }}>
-                  {r.vb == null ? 'não inclui' : eur(r.vb)}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 7, font: `500 12px ${F_MONO}`, color: r.diffColor, fontVariantNumeric: 'tabular-nums' }}>
-                  {r.diffLabel}
-                  {r.tag && (
-                    <span style={{ font: `500 10px ${F_MONO}`, letterSpacing: '0.06em', color: GREEN, background: 'rgba(76,122,85,0.12)', borderRadius: 3, padding: '2px 6px' }}>{r.tag}</span>
-                  )}
-                </div>
+      {rows.map(section => (
+        <div key={section.title}>
+          <div className="bw-cmp__sec"><span>{section.title}</span></div>
+          {section.items.map(r => (
+            <div key={r.item.id} className="bw-cmp__row">
+              <div>{r.item.name}</div>
+              <div>{qtyFmt(r.item.quantity)} {UNIT_LABEL[r.item.unit] ?? r.item.unit}</div>
+              <CompareValue value={r.va} isLower={r.both && (r.va as number) < (r.vb as number)} />
+              <CompareValue value={r.vb} isLower={r.both && (r.vb as number) < (r.va as number)} />
+              <div style={{ color: r.diffColor }}>
+                {r.diffLabel}
+                {r.tag && <span className="bw-tag bw-tag--sm">{r.tag}</span>}
               </div>
-            ))}
-          </div>
-        ))}
-
-        <div className="bw-cmp__row" style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, alignItems: 'center', padding: '14px 18px', background: INK }}>
-          <div style={{ font: `600 13px ${F_DISPLAY}`, letterSpacing: '-0.01em', color: '#fff' }}>Total da divisão</div>
-          <div />
-          <div style={{ textAlign: 'right', font: `700 15px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{eur(totalA)}</div>
-          <div style={{ textAlign: 'right', font: `700 15px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{eur(totalB)}</div>
-          <div style={{ textAlign: 'right', font: `500 12px ${F_MONO}`, color: 'rgba(255,255,255,0.72)', fontVariantNumeric: 'tabular-nums' }}>{totalDiff}</div>
+            </div>
+          ))}
         </div>
+      ))}
+
+      <div className="bw-cmp__row bw-cmp__row--total">
+        <div>Total da divisão</div>
+        <div />
+        <div>{eur(totalA)}</div>
+        <div>{eur(totalB)}</div>
+        <div>{totalDiff}</div>
       </div>
 
       {gaps > 0 && (
-        <div style={{ marginTop: 11, display: 'flex', alignItems: 'center', gap: 8, font: `400 13px ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)' }}>
+        <div className="bw-cmp__note">
           <Icon.Alert />
           {gaps} {gaps === 1 ? 'alínea não está' : 'alíneas não estão'} nos dois lados — confirme o âmbito antes de decidir.
         </div>
       )}
     </div>
   );
+}
+
+function CompareValue({ value, isLower }: { value: number | null; isLower: boolean }) {
+  if (value == null) return <div className="bw-cmp__none">não inclui</div>;
+  return <div><span className={isLower ? 'bw-cmp__low' : undefined}>{eur(value)}</span></div>;
 }
 
 // ─── Barra lateral ───────────────────────────────────────────────────────────
@@ -974,17 +1026,6 @@ const bandCell: React.CSSProperties = {
   alignItems: 'center',
 };
 
-const cmpCell: React.CSSProperties = {
-  alignSelf: 'stretch',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'flex-end',
-  padding: '6px 8px',
-  margin: '-6px 0',
-  font: `700 13px ${F_MONO}`,
-  fontVariantNumeric: 'tabular-nums',
-};
-
 function initials(name: string) {
   return name.split(/[\s&]+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('') || '—';
 }
@@ -1032,12 +1073,13 @@ function ProjectTitle({ title, onChange }: { title: string; onChange: (title: st
 function TabButton({ active, onClick, label, badge, style }: { active: boolean; onClick: () => void; label: string; badge?: number; style?: React.CSSProperties }) {
   return (
     <button
+      className="bw-tab"
       onClick={onClick}
-      style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '0 4px 12px', display: 'flex', alignItems: 'baseline', gap: 9, borderBottom: `2px solid ${active ? CLAY : 'transparent'}`, ...style }}
+      style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '0 4px 12px', display: 'flex', alignItems: 'baseline', borderBottom: `2px solid ${active ? CLAY : 'transparent'}`, ...style }}
     >
-      <span style={{ font: `600 15px ${F_DISPLAY}`, letterSpacing: '-0.01em', whiteSpace: 'nowrap', color: active ? CLAY_DEEP : STONE }}>{label}</span>
+      <span style={{ fontFamily: F_DISPLAY, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', color: active ? CLAY_DEEP : STONE }}>{label}</span>
       {badge != null && badge > 0 && (
-        <span style={{ font: `400 11px ${F_MONO}`, color: '#fff', background: STONE, borderRadius: 999, padding: '2px 7px' }}>{badge}</span>
+        <span style={{ font: `400 11px ${F_MONO}`, color: '#fff', background: STONE, borderRadius: 999, margin: '-4px 0', padding: '2px 7px' }}>{badge}</span>
       )}
     </button>
   );
@@ -1107,12 +1149,13 @@ const svg = (d: React.ReactNode, size = 13, stroke = 2.2, color?: string) => (
 const Icon = {
   ChevronLeft: () => svg(<path d="M15 18l-6-6 6-6" />, 12, 2.2, STONE),
   ChevronDown: () => svg(<path d="M19 9l-7 7-7-7" />, 15, 2, STONE_SOFT),
-  Plus: ({ color }: { color?: string } = {}) => svg(<path d="M12 4v16m8-8H4" />, 14, 2.2, color),
   PlusSmall: () => (
     <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
       <path d="M6 2.5v7" /><path d="M2.5 6h7" />
     </svg>
   ),
+  PickerDown: () => svg(<path d="M6 9l6 6 6-6" />, 13, 2.4),
+  PickerCheck: () => svg(<path d="M20 6L9 17l-5-5" />, 14, 2.4),
   StepMinus: () => svg(<path d="M5 12h14" />, 13, 2.4),
   StepPlus: () => svg(<path d="M12 5v14M5 12h14" />, 13, 2.4),
   Minus: () => (
