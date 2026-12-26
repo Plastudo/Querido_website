@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import type { QuestionWithOptions, OptionWithDetails } from '../../types/questionnaire';
+import QuantityStepper from '../QuantityStepper';
 
 interface Props {
   question: QuestionWithOptions;
@@ -205,7 +206,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
         gap: 12,
         padding: '11px 16px',
         marginLeft: indent ? 16 : 0,
-        background: checked ? 'rgba(83,74,183,0.06)' : 'rgba(29,29,31,0.03)',
+        background: checked ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'rgba(29,29,31,0.03)',
         border: `1px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
         borderRadius: 'var(--radius)',
         cursor: 'pointer',
@@ -574,14 +575,14 @@ export default function QuestionRenderer({
               return (
                 <div key={opt.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
+                    display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px',
                     padding: '12px 16px',
-                    background: qty > 0 ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'var(--parchment)',
+                    background: qty > 0 ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'var(--paper)',
                     border: `1.5px solid ${qty > 0 ? 'var(--clay)' : 'var(--line-2)'}`,
                     borderRadius: 'var(--radius)',
                     transition: 'border-color 0.15s, background 0.15s',
                   }}>
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: '1 1 100px', minWidth: 0 }}>
                       <span style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: 'var(--ink)' }}>
                         {opt.label}
                       </span>
@@ -591,37 +592,13 @@ export default function QuestionRenderer({
                         </span>
                       )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <button
-                        onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: Math.max(0, (prev[opt.value] ?? 0) - 1) }))}
-                        disabled={qty === 0}
-                        style={{
-                          width: 32, height: 32, borderRadius: 'var(--radius-sm) 0 0 var(--radius-sm)',
-                          border: '1px solid var(--line-2)', borderRight: 'none',
-                          background: qty === 0 ? 'rgba(0,0,0,0.03)' : '#fff',
-                          fontSize: 17, lineHeight: 1, cursor: qty === 0 ? 'not-allowed' : 'pointer',
-                          color: qty === 0 ? 'var(--line-2)' : 'var(--ink)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                      >−</button>
-                      <div style={{
-                        width: 40, height: 32,
-                        border: '1px solid var(--line-2)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, color: 'var(--ink)',
-                        background: '#fff',
-                      }}>{qty}</div>
-                      <button
-                        onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: (prev[opt.value] ?? 0) + 1 }))}
-                        style={{
-                          width: 32, height: 32, borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
-                          border: '1px solid var(--line-2)', borderLeft: 'none',
-                          background: '#fff', fontSize: 17, lineHeight: 1, cursor: 'pointer',
-                          color: 'var(--ink)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                      >+</button>
-                    </div>
+                    <QuantityStepper
+                      label={opt.label}
+                      value={qty}
+                      integer
+                      live
+                      onChange={n => setCounterCounts(prev => ({ ...prev, [opt.value]: n }))}
+                    />
                   </div>
                   {qty > 0 && linkedAddons.map(addon => {
                     const addonCost = addon.costs.reduce((s, c) => s + Number(c.value), 0);

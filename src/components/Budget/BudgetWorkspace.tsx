@@ -38,6 +38,8 @@ import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
 import { UNIT_LABEL } from '../../utils/units';
+import QuantityStepper, { NumberInput } from '../QuantityStepper';
+import { parseNum, qtyFmt } from '../../utils/numbers';
 
 // ─── Tipos públicos ──────────────────────────────────────────────────────────
 
@@ -115,12 +117,7 @@ const CARD_RADIUS = 'var(--radius)';
 
 const grouper = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
 const eur = (n: number) => `${grouper.format(Math.round(n)).replace(/ | /g, ' ')} €`;
-const qtyFmt = (n: number) => n.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
 const dec2 = (n: number) => n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const parseNum = (s: string) => {
-  const p = parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
-  return Number.isFinite(p) ? p : 0;
-};
 
 /** Em euros, "30.000" são trinta mil. */
 const parseMoney = (s: string) => parseNum(s.replace(/\.(?=\d{3}(\D|$))/g, ''));
@@ -1095,51 +1092,6 @@ function Swatch({ color, label, value }: { color: string; label: string; value: 
   );
 }
 
-interface NumberInputProps {
-  label: string;
-  value: string;
-  className: string;
-  autoFocus?: boolean;
-  parse: (text: string) => number;
-  onCommit: (value: number) => void;
-}
-
-/** Só grava ao sair do campo ou com Enter; texto sem números repõe o valor. */
-function NumberInput({ label, value, className, autoFocus, parse, onCommit }: NumberInputProps) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <input
-      className={className}
-      type="text"
-      inputMode="decimal"
-      aria-label={label}
-      autoFocus={autoFocus}
-      value={draft ?? value}
-      onFocus={e => e.target.select()}
-      onChange={e => setDraft(e.target.value)}
-      onBlur={() => {
-        if (draft != null && draft !== value && /\d/.test(draft)) onCommit(Math.max(0, parse(draft)));
-        setDraft(null);
-      }}
-      onKeyDown={e => {
-        if (e.key === 'Enter') e.currentTarget.blur();
-        if (e.key === 'Escape') setDraft(null);
-      }}
-    />
-  );
-}
-
-function QuantityStepper({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  const step = (by: number) => onChange(Math.max(0, Math.round((value + by) * 100) / 100));
-  return (
-    <div className="bw-step">
-      <button type="button" aria-label={`Diminuir a quantidade de ${label}`} disabled={value <= 0} onClick={() => step(-1)}><Icon.StepMinus /></button>
-      <NumberInput className={`bw-step__value${qtyFmt(value).length > 4 ? ' bw-step__value--long' : ''}`} label={`Quantidade de ${label}`} value={qtyFmt(value)} parse={parseNum} onCommit={onChange} />
-      <button type="button" aria-label={`Aumentar a quantidade de ${label}`} onClick={() => step(1)}><Icon.StepPlus /></button>
-    </div>
-  );
-}
-
 // ─── Ícones (stroke currentColor, 24×24) ─────────────────────────────────────
 
 const svg = (d: React.ReactNode, size = 13, stroke = 2.2, color?: string) => (
@@ -1156,7 +1108,6 @@ const Icon = {
   ),
   PickerDown: () => svg(<path d="M6 9l6 6 6-6" />, 13, 2.4),
   PickerCheck: () => svg(<path d="M20 6L9 17l-5-5" />, 14, 2.4),
-  StepMinus: () => svg(<path d="M5 12h14" />, 13, 2.4),
   StepPlus: () => svg(<path d="M12 5v14M5 12h14" />, 13, 2.4),
   Minus: () => (
     <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">

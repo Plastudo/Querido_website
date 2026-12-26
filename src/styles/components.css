@@ -2193,6 +2193,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 .bw-step {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   width: 108px;
   margin: 0 auto;
   padding: 3px;
@@ -2233,6 +2234,9 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 }
 .bw-step__value--long { font-size: 12px; letter-spacing: -0.03em; }
 .bw-step:focus-within { box-shadow: 0 0 0 1.5px var(--clay); }
+
+.q-question-card .bw-step { margin: 0; }
+@media (max-width: 360px) { .q-question-card .btn-primary { padding-inline: 16px; } }
 
 .bw-pill {
   padding: 8px 14px;
