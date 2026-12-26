@@ -13,6 +13,7 @@ import ClientArea from './pages/ClientArea';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import LegalPending from './pages/LegalPending';
+import NotFound from './pages/NotFound';
 import StyleGuide from './pages/StyleGuide';
 import { useDivisions } from './hooks/useDivisions';
 import FeedbackWidget from './components/FeedbackWidget';
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/termos" element={<LegalPending title="Termos e Condições" />} />
           <Route path="/privacidade" element={<LegalPending title="Política de Privacidade" />} />
           <Route path="/styleguide" element={<StyleGuide />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         {/* ── Admin (standalone, sem Navbar) ────────────────────────────────── */}
