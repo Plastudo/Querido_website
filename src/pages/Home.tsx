@@ -532,14 +532,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* ── EXEMPLO (apenas sem projeto) ── */}
-      {!hasProject && example !== null && (
-        <ExampleBudget
-          budget={example}
-          onStart={exampleDivision && (() => handleCategoryClick(exampleDivision))}
-        />
-      )}
-
       {/* ── MANIFESTO (apenas sem projeto) ── */}
       {!hasProject && (
         <section className="home-manifesto">
@@ -557,6 +549,14 @@ export default function Home() {
             <HouseModel />
           </div>
         </section>
+      )}
+
+      {/* ── EXEMPLO (apenas sem projeto) ── */}
+      {!hasProject && example !== null && (
+        <ExampleBudget
+          budget={example}
+          onStart={exampleDivision && (() => handleCategoryClick(exampleDivision))}
+        />
       )}
 
       {/* ── PORQUÊ O PATO + BRAVO (apenas sem projeto) ── */}
