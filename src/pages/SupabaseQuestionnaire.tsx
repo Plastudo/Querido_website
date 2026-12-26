@@ -40,6 +40,7 @@ export default function SupabaseQuestionnaire({
   const {
     currentQuestion,
     answers,
+    savedAnswer,
     budget,
     progress,
     themes,
@@ -149,7 +150,7 @@ export default function SupabaseQuestionnaire({
             <QuestionRenderer
               key={currentQuestion.id}
               question={currentQuestion}
-              savedAnswer={isComplete ? undefined : answers[currentQuestion.index]}
+              savedAnswer={savedAnswer}
               categoryLabel={categoryLabel}
               minCardHeight={maxCardHeightRef.current}
               onCardMeasured={(h) => { if (h > (maxCardHeightRef.current ?? 0)) maxCardHeightRef.current = h; }}

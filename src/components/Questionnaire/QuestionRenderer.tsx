@@ -5,7 +5,6 @@ import QuantityStepper from '../QuantityStepper';
 interface Props {
   question: QuestionWithOptions;
   savedAnswer: string | number | undefined;
-  savedMultiAnswers?: string[];
   categoryLabel: string;
   minCardHeight: number | null;
   onCardMeasured: (h: number) => void;
@@ -257,8 +256,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
 
 export default function QuestionRenderer({
   question,
-  savedAnswer,
-  savedMultiAnswers = [],
+  savedAnswer: latestAnswer,
   categoryLabel,
   minCardHeight,
   onCardMeasured,
@@ -270,9 +268,11 @@ export default function QuestionRenderer({
   onBack,
   canGoBack,
 }: Props) {
+  // Fixa a resposta com que a pergunta abriu, para o cartão não mudar ao concluir
+  const [savedAnswer] = useState(latestAnswer);
   const [numericValue, setNumericValue] = useState('');
   const [textValue, setTextValue] = useState('');
-  const [multiSelected, setMultiSelected] = useState<Set<string>>(new Set(savedMultiAnswers));
+  const [multiSelected, setMultiSelected] = useState<Set<string>>(new Set());
   const [addonSelected, setAddonSelected] = useState<Set<string>>(new Set());
   const [pendingChoice, setPendingChoice] = useState<OptionWithDetails | null>(null);
   const [counterCounts, setCounterCounts] = useState<Record<string, number>>(() => {
@@ -339,8 +339,16 @@ export default function QuestionRenderer({
     setTextValue(
       question.type === 'text' && savedAnswer !== undefined ? String(savedAnswer) : '',
     );
-    setMultiSelected(new Set(savedMultiAnswers));
-    setAddonSelected(new Set(parsedSavedChoice.addonValues));
+    if (question.type === 'multi_choice') {
+      let values: string[] = [];
+      try { values = JSON.parse(String(savedAnswer ?? '[]')); } catch { /* not JSON */ }
+      const isAddon = (value: string) => question.options.some(o => o.is_addon && o.value === value);
+      setMultiSelected(new Set(values.filter(v => !isAddon(v))));
+      setAddonSelected(new Set(values.filter(isAddon)));
+    } else {
+      setMultiSelected(new Set());
+      setAddonSelected(new Set(parsedSavedChoice.addonValues));
+    }
     setPendingChoice(null);
     if (question.type === 'counter') {
       try { setCounterCounts(JSON.parse(String(savedAnswer ?? '{}'))); } catch { setCounterCounts({}); }
@@ -422,13 +430,15 @@ export default function QuestionRenderer({
     }
   };
 
-  const choiceNeedsSubmit = (question.type === 'boolean' || question.type === 'choice') && hasLinkedAddons && pendingChoice != null;
+  const savedChoice = mainOptions.find(o => o.value === parsedSavedChoice.mainValue) ?? null;
+  const currentChoice = pendingChoice ?? savedChoice;
+  const choiceNeedsSubmit = (question.type === 'boolean' || question.type === 'choice') && currentChoice != null;
   const needsExplicitSubmit = question.type === 'numeric' || question.type === 'text' || question.type === 'multi_choice' || question.type === 'counter' || choiceNeedsSubmit;
 
   const handleContinue = () => {
-    if (choiceNeedsSubmit && pendingChoice) {
+    if (choiceNeedsSubmit) {
       const selectedAddons = question.options.filter(o => o.is_addon && addonSelected.has(o.value));
-      onAnswerWithOption(pendingChoice, selectedAddons.length > 0 ? selectedAddons : undefined);
+      onAnswerWithOption(currentChoice, selectedAddons.length > 0 ? selectedAddons : undefined);
     } else if (question.type === 'counter') {
       onAnswerCounter(counterCounts);
     } else if (question.type === 'numeric') {
@@ -508,7 +518,7 @@ export default function QuestionRenderer({
                 <OptionButton
                   key={opt.id}
                   option={opt}
-                  isSelected={(pendingChoice?.value ?? parsedSavedChoice.mainValue) === opt.value}
+                  isSelected={currentChoice?.value === opt.value}
                   linkedAddons={linkedAddonsMap.get(opt.id) ?? []}
                   addonSelected={addonSelected}
                   onSelect={handleOptionSelect}

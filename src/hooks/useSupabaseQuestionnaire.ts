@@ -244,6 +244,8 @@ export interface UseSupabaseQuestionnaireReturn {
   currentQuestion: QuestionWithOptions | null;
   /** Answers derived from history — keyed by question index */
   answers: Record<string, QuestionnaireAnswer>;
+  /** Última resposta dada à pergunta atual, mesmo depois de voltar atrás */
+  savedAnswer: QuestionnaireAnswer | undefined;
   budget: LiveBudget;
   /** 0–100 */
   progress: number;
@@ -281,6 +283,7 @@ export function useSupabaseQuestionnaire(
   const [isLoading, setIsLoading]     = useState(true);
   const [error, setError]             = useState<string | null>(null);
   const [history, setHistory]         = useState<HistoryEntry[]>([]);
+  const [savedAnswers, setSavedAnswers] = useState<Record<string, QuestionnaireAnswer>>({});
   const [currentIndex, setCurrentIndex] = useState<string | null>(null);
   const [isComplete, setIsComplete]   = useState(false);
 
@@ -293,6 +296,7 @@ export function useSupabaseQuestionnaire(
     setIsLoading(true);
     setError(null);
     setHistory([]);
+    setSavedAnswers({});
     setIsComplete(false);
 
     fetchQuestionnaire(prefix, source)
@@ -323,6 +327,7 @@ export function useSupabaseQuestionnaire(
 
       const entry: HistoryEntry = { questionIndex: currentQuestion.index, answer };
       setHistory(prev => [...prev, entry]);
+      setSavedAnswers(prev => ({ ...prev, [entry.questionIndex]: answer }));
 
       if (option?.is_final_answer) {
         setIsComplete(true);
@@ -383,6 +388,7 @@ export function useSupabaseQuestionnaire(
 
   const restart = useCallback(() => {
     setHistory([]);
+    setSavedAnswers({});
     setCurrentIndex(questions[0]?.index ?? null);
     setIsComplete(false);
   }, [questions]);
@@ -390,6 +396,7 @@ export function useSupabaseQuestionnaire(
   return {
     currentQuestion,
     answers,
+    savedAnswer: currentIndex ? savedAnswers[currentIndex] : undefined,
     budget,
     progress,
     themes,
