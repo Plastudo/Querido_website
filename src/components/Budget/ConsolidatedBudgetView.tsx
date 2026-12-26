@@ -284,6 +284,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, onBack,
     workType: workTypeByDivisionId[cb.division_id] ?? '',
     contractorName: cb.contractor_name,
     total: cb.contractor_budget_items.reduce((sum, it) => sum + it.total_price, 0),
+    itemTotals: Object.fromEntries(cb.contractor_budget_items.map(it => [String(it.option_id), it.total_price])),
     meta: `recebido ${dateFmt.format(new Date(cb.created_at))}`,
   }));
 

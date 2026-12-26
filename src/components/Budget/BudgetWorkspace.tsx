@@ -45,6 +45,8 @@ export interface ContractorProposal {
   workType: string;
   contractorName: string;
   total: number;
+  /** valor recebido por alínea (BudgetItem.id → €); sem entrada = a proposta não inclui */
+  itemTotals: Record<string, number>;
   /** "recebido 12 jul · validade 30 dias" */
   meta?: string;
 }
@@ -645,6 +647,8 @@ function ProposalsTab(p: ProposalsTabProps) {
 
             {offers.map(o => {
               const dv = deviation(simTotal, o.total);
+              const nItems = countItems(d);
+              const nPriced = d.budget.sections.reduce((n, s) => n + s.items.filter(it => o.itemTotals[it.id] != null).length, 0);
               const isBest = cheapest != null && o.total === cheapest && o.total < simTotal;
               return (
                 <div key={o.id} className="bw-offer" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 150px 170px auto', alignItems: 'center', gap: 16, padding: '14px 24px', borderBottom: `1px solid ${HAIRLINE}`, background: isBest ? 'rgba(76,122,85,0.05)' : 'transparent' }}>
@@ -653,6 +657,9 @@ function ProposalsTab(p: ProposalsTabProps) {
                     <div style={{ minWidth: 0 }}>
                       <div style={{ font: `600 15px ${F_BODY}`, color: INK }}>{o.contractorName}</div>
                       {o.meta && <div style={{ marginTop: 2, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{o.meta}</div>}
+                      {nPriced < nItems && (
+                        <div style={{ marginTop: 2, font: `500 12px ${F_BODY}`, color: CLAY_DEEP }}>Só tem preço em {nPriced} de {nItems} alíneas</div>
+                      )}
                     </div>
                     {isBest && (
                       <span style={{ font: `500 11px ${F_MONO}`, letterSpacing: '0.06em', textTransform: 'uppercase', color: GREEN, background: 'rgba(76,122,85,0.12)', borderRadius: 3, padding: '3px 8px', flexShrink: 0 }}>mais baixa</span>
@@ -667,8 +674,8 @@ function ProposalsTab(p: ProposalsTabProps) {
                     <button
                       className="btn btn-secondary btn--sm"
                       onClick={() => {
-                        const other = offers.find(x => x.contractorName !== o.contractorName);
-                        setComparison({ workType: d.workType, a: o.contractorName, b: other?.contractorName ?? SIM_KEY });
+                        const other = offers.find(x => x.id !== o.id);
+                        setComparison({ workType: d.workType, a: o.id, b: other?.id ?? SIM_KEY });
                       }}
                     >
                       Comparar alíneas
@@ -748,50 +755,6 @@ function ProposalsTab(p: ProposalsTabProps) {
 
 const SIM_KEY = '__simulacao';
 
-/**
- * Um empreiteiro entrega um total por divisão, não alínea a alínea. Para a
- * comparação distribuímos esse total pelas alíneas da simulação com um desvio
- * estável por (empreiteiro, capítulo) — cada um é mais forte nuns capítulos e
- * mais caro noutros — e deixamos de fora uma alínea que a proposta não cobre,
- * para a lacuna ficar visível em vez de diluída.
- *
- * Quando o backend passar a guardar valores por alínea (contractor_budget_items),
- * troca esta função por uma leitura direta desses valores.
- */
-function splitProposalOverItems(contractorName: string, division: ProjectDivision, total: number): Record<string, number | null> {
-  const flat: Array<{ item: BudgetItem; section: string }> = [];
-  division.budget.sections.forEach(s => s.items.forEach(item => flat.push({ item, section: s.title })));
-
-  const hash = (str: string) => {
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return ((h >>> 0) % 10000) / 10000;
-  };
-
-  const short = initials(contractorName);
-  const hs = flat.map(x => hash(short + x.item.id));
-  const sections = [...new Set(flat.map(x => x.section))];
-  const contractorIdx = Math.abs(short.charCodeAt(0) + (short.charCodeAt(1) || 0)) % 2;
-
-  const bias: Record<string, number> = {};
-  sections.forEach((sec, si) => {
-    const amp = 0.24 + hash(short + '§' + sec) * 0.14;
-    bias[sec] = 1 + amp * ((si + contractorIdx) % 2 === 0 ? -1 : 1);
-  });
-
-  let omit = -1;
-  if (flat.length >= 6) { let mx = -1; hs.forEach((h, i) => { if (h > mx) { mx = h; omit = i; } }); }
-
-  const weights = flat.map((x, i) =>
-    i === omit ? 0 : x.item.unitPrice * x.item.quantity * bias[x.section] * (0.9 + hs[i] * 0.2));
-  const sum = weights.reduce((a, b) => a + b, 0);
-  const scale = sum > 0 ? total / sum : 0;
-
-  const map: Record<string, number | null> = {};
-  flat.forEach((x, i) => { map[x.item.id] = i === omit ? null : weights[i] * scale; });
-  return map;
-}
-
 interface ComparisonProps {
   division: ProjectDivision;
   offers: ContractorProposal[];
@@ -802,7 +765,7 @@ interface ComparisonProps {
 
 export function LineItemComparison({ division, offers, selection, onSelect, onClose }: ComparisonProps) {
   const options = [
-    ...offers.map(o => ({ key: o.contractorName, label: o.contractorName, initials: initials(o.contractorName) })),
+    ...offers.map(o => ({ key: o.id, label: o.contractorName, initials: initials(o.contractorName) })),
     { key: SIM_KEY, label: 'Simulação Querido', initials: 'Q' },
   ];
   const pick = (k: string) => options.find(o => o.key === k) ?? options[0];
@@ -815,8 +778,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
       division.budget.sections.forEach(s => s.items.forEach(it => { m[it.id] = it.unitPrice * it.quantity; }));
       return m;
     }
-    const offer = offers.find(o => o.contractorName === key);
-    return offer ? splitProposalOverItems(key, division, offer.total) : {};
+    return offers.find(o => o.id === key)?.itemTotals ?? {};
   };
 
   const mA = valuesOf(A.key);
@@ -944,7 +906,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
       {gaps > 0 && (
         <div style={{ marginTop: 11, display: 'flex', alignItems: 'center', gap: 8, font: `400 13px ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)' }}>
           <Icon.Alert />
-          {gaps} {gaps === 1 ? 'alínea não está' : 'alíneas não estão'} nas duas propostas — confirma o âmbito antes de decidir.
+          {gaps} {gaps === 1 ? 'alínea não está' : 'alíneas não estão'} nos dois lados — confirma o âmbito antes de decidir.
         </div>
       )}
     </div>
