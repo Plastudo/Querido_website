@@ -26,7 +26,7 @@ M.cols[1] = M.pageW - 2 * M.side - 2 - M.cols.reduce((a, b) => a + b, 0);
 
 export const COLOR = {
   clay: '#d97742', clayDeep: '#bd5f2f', ink: '#1a1a18', stone: '#665e54', stoneSoft: '#736a5f',
-  warm: '#faf7f2', zebra: '#fbfaf9', line: '#e4e4e3', lineStrong: '#cdcdcc', white: '#ffffff', onDark: '#a3a3a2',
+  warm: '#faf7f2', line: '#e4e4e3', lineStrong: '#cdcdcc', white: '#ffffff', onDark: '#a3a3a2',
 };
 
 export type DocFont = 'body400' | 'body600' | 'body700' | 'display600' | 'display700';

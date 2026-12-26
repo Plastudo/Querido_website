@@ -89,7 +89,6 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
       table.rows.forEach((row, i) => {
         const isLast = i === table.rows.length - 1 && !table.subtotal;
         const middle = y + (row.height - (isLast ? 0 : 1)) / 2;
-        if (row.index % 2 === 0) fill(left, y, right - left, row.height, COLOR.zebra);
         text(String(row.index), edges[0] + 19, middle, { size: 10, color: COLOR.stoneSoft, align: 'center' });
         dot(edges[1] + 12.5, middle, 5, row.dot);
         row.name.forEach((line, n) =>

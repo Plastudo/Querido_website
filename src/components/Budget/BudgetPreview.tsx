@@ -130,7 +130,7 @@ function Table({ table }: { table: DocTable }) {
           </thead>
           <tbody>
             {table.rows.map(row => (
-              <tr key={row.id} className={row.index % 2 === 0 ? 'pv-zebra' : undefined} style={type('body400', 12, COLOR.stone)}>
+              <tr key={row.id} style={type('body400', 12, COLOR.stone)}>
                 <td style={{ ...type('body400', 10, COLOR.stoneSoft), height: row.height }}>{row.index}</td>
                 <td style={{ color: COLOR.ink, lineHeight: `${M.rowLine}px` }}>
                   <div className="pv-name"><i style={{ background: row.dot }} /><span><Lines lines={row.name} /></span></div>
