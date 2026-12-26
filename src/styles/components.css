@@ -1585,6 +1585,32 @@ p { margin: 0; }
 }
 
 /* ============================================================
+   HOME — BARRA DA OBRA EM CURSO
+   ============================================================ */
+.home-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 72px;
+  padding: 0 40px;
+  background: var(--paper);
+  border-top: 1px solid var(--line-2);
+  box-shadow: 0 -4px 24px rgba(26, 26, 24, 0.08);
+}
+
+.home-bar__list { display: flex; flex: 1; align-items: center; gap: 8px; overflow: hidden; }
+.home-bar__total { flex-shrink: 0; text-align: right; }
+
+@media (max-width: 720px) {
+  .home-bar { justify-content: space-between; padding: 0 16px; }
+  .home-bar__wide { display: none; }
+  .home-bar__total { text-align: left; }
+}
+
+/* ============================================================
    HOME — FOOTER
    ============================================================ */
 .home-foot {

@@ -623,22 +623,12 @@ export default function Home() {
 
       {/* ── Friso fixo — obra em curso ── */}
       {hasProject && (
-        <div style={{
-          position: 'fixed', bottom: 0, left: 0, right: 0,
-          background: 'var(--paper)',
-          borderTop: '1px solid var(--line-2)',
-          boxShadow: '0 -4px 24px rgba(26,26,24,0.08)',
-          zIndex: 50,
-          display: 'flex', alignItems: 'center',
-          padding: '0 40px',
-          height: 72,
-          gap: 16,
-        }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 400, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.12em', whiteSpace: 'nowrap', flexShrink: 0 }}>
+        <div className="home-bar">
+          <span className="home-bar__wide" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 400, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.12em', whiteSpace: 'nowrap', flexShrink: 0 }}>
             Obra em curso
           </span>
-          <div style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden', flex: 1 }}>
+          <div className="home-bar__wide" style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
+          <div className="home-bar__list home-bar__wide">
             {project!.divisions.map((d, i) => (
               <div key={i} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -656,8 +646,8 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <div style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
-          <div style={{ flexShrink: 0, textAlign: 'right' }}>
+          <div className="home-bar__wide" style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
+          <div className="home-bar__total">
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>
               Total parcial
             </div>
@@ -670,7 +660,7 @@ export default function Home() {
             className="btn btn-primary"
             style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}
           >
-            Ver orçamento completo
+            <span>Ver orçamento<span className="home-bar__wide"> completo</span></span>
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
