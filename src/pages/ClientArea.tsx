@@ -231,7 +231,7 @@ export default function ClientArea() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
         <div>
-          <h1 style={{ fontSize: 32, fontWeight: 500, letterSpacing: -0.6, color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.1 }}>
+          <h1 style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.1 }}>
             Os meus orçamentos
           </h1>
           <p style={{ marginTop: 6, fontSize: 'var(--text-label-size)', color: 'var(--color-text-secondary)' }}>

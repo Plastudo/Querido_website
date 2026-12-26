@@ -262,7 +262,7 @@ function ProVersionSection() {
             <span className="q-plus" style={{ width: 9, height: 9 }} />
             Precisa de mais?
           </span>
-          <h2 className="home-pro-h2">Duas formas de ir mais além.</h2>
+          <h2 className="home-sec__h2 home-pro-h2">Duas formas de ir mais além.</h2>
         </div>
 
         <div className="home-pro-grid">
@@ -597,7 +597,7 @@ export default function Home() {
               <span className="q-tick" style={{ bottom: -7, right: -7 }} />
               <div>
                 <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>Comece grátis · sem cartão</span>
-                <h2 style={{ fontSize: 'clamp(28px,3.6vw,46px)', letterSpacing: '-0.03em', maxWidth: '18ch' }}>
+                <h2 className="home-sec__h2" style={{ marginTop: 0 }}>
                   Pronto para orçamentar a sua casa?
                 </h2>
                 <p style={{ color: 'var(--stone)', marginTop: 14, fontSize: 17 }}>
