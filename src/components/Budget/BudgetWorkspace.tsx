@@ -24,7 +24,7 @@
  *     onSave={handleSave}
  *     onDiscard={handleDiscard}
  *     onAddDivision={() => onAddDivision(currentProject(), activeBudgetId)}
- *     onPreview={() => onPreview(previewData())}
+ *     onDownloadPdf={downloadPdf}
  *     onBack={onBack}
  *     onAddProposal={openContractorForm}
  *   />
@@ -65,6 +65,8 @@ export interface BudgetWorkspaceProps {
   pendingCount?: number;
   /** false enquanto a obra nunca foi gravada na conta do cliente */
   isSaved: boolean;
+  /** total na última versão gravada */
+  savedTotal: number;
   isSaving?: boolean;
   onQuantityChange: (workType: string, itemId: string, quantity: number) => void;
   onMaterialChange: (workType: string, itemId: string, materialCost: number) => void;
@@ -73,7 +75,7 @@ export interface BudgetWorkspaceProps {
   onSave: () => void;
   onDiscard: () => void;
   onAddDivision: () => void;
-  onPreview: () => void;
+  onDownloadPdf: () => void;
   onBack: () => void;
   onAddProposal: (workType: string) => void;
   onEditProposal: (id: string) => void;
@@ -205,8 +207,8 @@ function allSplit(divisions: ProjectDivision[]): Split {
 export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const {
     projectTitle, onProjectTitleChange, divisions, targetBudget, proposals = [], editedItemIds = [],
-    pendingCount = 0, isSaved, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
-    onPreview, onBack, onAddProposal, onEditProposal, onDeleteProposal,
+    pendingCount = 0, isSaved, savedTotal, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
+    onDownloadPdf, onBack, onAddProposal, onEditProposal, onDeleteProposal,
   } = props;
 
   const [tab, setTab] = useState<'simulacoes' | 'orcamentos'>('simulacoes');
@@ -216,6 +218,12 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const grandTotal = useMemo(() => divisions.reduce((t, d) => t + divisionTotal(d), 0), [divisions]);
   const target = targetBudget ?? 0;
   const needsSave = !isSaved || pendingCount > 0;
+  const unsavedDiff = pendingCount > 0 ? Math.round(grandTotal) - Math.round(savedTotal) : 0;
+
+  const addProposal = (workType: string) => {
+    if (isSaved) setTab('orcamentos');
+    onAddProposal(workType);
+  };
 
   return (
     <div className="bw">
@@ -263,7 +271,6 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               onQuantityChange={props.onQuantityChange}
               onMaterialChange={props.onMaterialChange}
               onRevertItem={props.onRevertItem}
-              onAddDivision={onAddDivision}
               onGoToProposals={() => setTab('orcamentos')}
               proposals={proposals}
             />
@@ -282,25 +289,24 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
 
         <aside className="bw-side">
           <div className="bw-side__total">
-            <span>Total estimado</span>
+            <div>
+              <span>Total estimado</span>
+              {unsavedDiff !== 0 && <span>{unsavedDiff > 0 ? '+' : '−'}{eur(Math.abs(unsavedDiff))} por guardar</span>}
+            </div>
             <strong style={{ fontSize: grandTotal >= 999_999.5 ? 42 : undefined }}>{eur(grandTotal)}</strong>
           </div>
           <TargetBudget target={target} total={grandTotal} onChange={onTargetBudgetChange} />
           <CostSplit divisions={divisions} />
-          <div className="bw-side__actions">
+          <Actions divisions={divisions} onAddDivision={onAddDivision} onAddProposal={addProposal} onDownloadPdf={onDownloadPdf} />
+          <div className={`bw-save${needsSave ? '' : ' bw-save--idle'}`}>
             <strong className="bw-side__mini"><span>Total estimado</span>{eur(grandTotal)}</strong>
-            {needsSave ? (
-              <button className="btn btn-primary" onClick={onSave} disabled={isSaving}>
-                {isSaving ? 'A guardar…' : isSaved ? 'Guardar alterações' : 'Guardar orçamento'}
-              </button>
-            ) : (
-              <button className="btn btn-primary" onClick={onPreview}>Ver e descarregar PDF</button>
-            )}
             {needsSave && (
-              <div className="bw-side__links">
-                {pendingCount > 0 && <button onClick={onDiscard} disabled={isSaving}>Descartar</button>}
-                <button onClick={onPreview}>Ver PDF sem guardar</button>
-              </div>
+              <>
+                <button className="btn btn-primary" onClick={onSave} disabled={isSaving}>
+                  {isSaving ? 'A guardar…' : isSaved ? 'Guardar alterações' : 'Guardar orçamento'}
+                </button>
+                {pendingCount > 0 && <button className="bw-save__discard" onClick={onDiscard} disabled={isSaving}>Descartar</button>}
+              </>
             )}
           </div>
         </aside>
@@ -321,7 +327,6 @@ interface SimulationTabProps {
   onQuantityChange: BudgetWorkspaceProps['onQuantityChange'];
   onMaterialChange: BudgetWorkspaceProps['onMaterialChange'];
   onRevertItem: BudgetWorkspaceProps['onRevertItem'];
-  onAddDivision: () => void;
   onGoToProposals: () => void;
   proposals: ContractorProposal[];
 }
@@ -501,11 +506,6 @@ function SimulationTab(p: SimulationTabProps) {
           </div>
         );
       })}
-
-      <button className="bw-add" onClick={p.onAddDivision}>
-        <Icon.Plus />
-        Adicionar divisão
-      </button>
     </div>
   );
 }
@@ -861,12 +861,13 @@ function TargetBudget({ target, total, onChange }: { target: number; total: numb
     setDraft(null);
   };
 
+  const share = diff < 0 ? (target / total) * 100 : (total / target) * 100;
+
   return (
-    <div className="bw-side__block">
+    <div className="bw-side__block bw-target">
       {isEditing ? (
         <form onSubmit={e => { e.preventDefault(); commit(); }}>
           <label className="bw-side__heading" htmlFor="bw-target">Quanto quer gastar?</label>
-          {target <= 0 && <p className="bw-side__hint">Defina um budget para saber se a obra cabe nele.</p>}
           <div className="bw-target__row">
             <div className="bw-target__field">
               <input
@@ -883,25 +884,25 @@ function TargetBudget({ target, total, onChange }: { target: number; total: numb
               />
               <span>€</span>
             </div>
-            <button type="submit" className="btn btn-secondary btn--sm">Definir</button>
+            <button type="submit" className="bw-pill">Definir</button>
           </div>
         </form>
       ) : (
-        <>
+        <div className={diff < 0 ? 'bw-target--over' : diff > 0 ? 'bw-target--under' : undefined}>
+          <div className="bw-target__bar">
+            <div style={{ width: `${share}%` }} />
+            {diff !== 0 && <div />}
+          </div>
           <div className="bw-target__set">
+            <strong>{diff === 0 ? 'Mesmo no limite' : diff > 0 ? `Sobram ${eur(diff)}` : `${eur(-diff)} acima`}</strong>
             <div>
-              <span>O seu budget</span>
-              <strong>{eur(target)}</strong>
+              <span>Budget</span>
+              <button className="bw-pill" aria-label={`Alterar o budget: ${eur(target)}`} onClick={() => setDraft(grouper.format(target))}>
+                {eur(target)}<Icon.Rename />
+              </button>
             </div>
-            <button className="btn btn-secondary btn--sm" aria-label="Alterar o budget" onClick={() => setDraft(grouper.format(target))}>Alterar</button>
           </div>
-          <div className="bw-bar" style={{ marginTop: 14 }}>
-            <div style={{ width: `${Math.min(100, (total / target) * 100)}%`, background: diff < 0 ? RED : GREEN }} />
-          </div>
-          <div className="bw-target__margin" style={{ color: diff < 0 ? RED : GREEN }}>
-            {diff === 0 ? 'Igual ao budget' : diff > 0 ? `Sobram ${eur(diff)}` : `${eur(-diff)} acima do budget`}
-          </div>
-        </>
+        </div>
       )}
     </div>
   );
@@ -911,20 +912,59 @@ function CostSplit({ divisions }: { divisions: ProjectDivision[] }) {
   const split = allSplit(divisions);
   const sum = split.material + split.labor + split.overhead;
   const rows = [
-    { label: 'Materiais', value: split.material, color: C_MATERIAL },
-    { label: 'Mão de obra', value: split.labor, color: C_LABOR },
-    { label: 'Indiretos', value: split.overhead, color: C_OVERHEAD },
+    { label: 'Materiais', value: split.material, tint: '#d5dce3' },
+    { label: 'Mão de obra', value: split.labor, tint: '#d4dfd6' },
+    { label: 'Indiretos', value: split.overhead, tint: '#e3dfda' },
   ];
 
   return (
     <div className="bw-side__block bw-side__split">
       <div className="bw-side__heading">Como se divide o custo</div>
-      {rows.map(r => (
-        <div key={r.label} className="bw-split__row">
-          <div><span>{r.label}</span><span>{eur(r.value)}</span></div>
-          <div className="bw-bar"><div style={{ width: `${sum > 0 ? (r.value / sum) * 100 : 0}%`, background: r.color }} /></div>
+      {rows.map(r => {
+        const share = sum > 0 ? (r.value / sum) * 100 : 0;
+        return (
+          <div key={r.label} className="bw-split__row">
+            <div style={{ width: `${share}%`, background: r.tint }} />
+            <span>{r.label}</span>
+            <small>{Math.round(share)}%</small>
+            <strong>{eur(r.value)}</strong>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+interface ActionsProps {
+  divisions: ProjectDivision[];
+  onAddDivision: () => void;
+  onAddProposal: (workType: string) => void;
+  onDownloadPdf: () => void;
+}
+
+function Actions({ divisions, onAddDivision, onAddProposal, onDownloadPdf }: ActionsProps) {
+  const [isChoosing, setIsChoosing] = useState(false);
+  const needsChoice = divisions.length > 1;
+
+  return (
+    <div className="bw-side__block bw-actions">
+      <button aria-label="Adicionar divisão" onClick={onAddDivision}><span><Icon.StepPlus /></span>Divisão</button>
+      <button
+        aria-label="Adicionar proposta de orçamento"
+        aria-expanded={needsChoice ? isChoosing : undefined}
+        onClick={() => (needsChoice ? setIsChoosing(open => !open) : onAddProposal(divisions[0].workType))}
+      >
+        <span><Icon.StepPlus /></span>Proposta de orçamento
+      </button>
+      {isChoosing && needsChoice && (
+        <div className="bw-actions__choice" role="group" aria-label="Divisão da proposta">
+          <span>Para que divisão?</span>
+          {divisions.map(d => (
+            <button key={d.workType} className="bw-pill bw-pill--sm" onClick={() => { setIsChoosing(false); onAddProposal(d.workType); }}>{d.label}</button>
+          ))}
         </div>
-      ))}
+      )}
+      <button onClick={onDownloadPdf}><span><Icon.Download /></span>Descarregar PDF</button>
     </div>
   );
 }
@@ -1110,6 +1150,7 @@ const Icon = {
     </svg>
   ),
   Check: () => svg(<path d="M20 6L9 17l-5-5" />, 13, 2.4, GREEN),
+  Download: () => svg(<path d="M12 4v11M7 11l5 5 5-5M5 20h14" />, 13, 2.4),
   Rename: () => svg(<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>, 15, 2),
   Revert: () => svg(<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>, 13, 2),
   Edit: () => svg(<><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, 13, 2),

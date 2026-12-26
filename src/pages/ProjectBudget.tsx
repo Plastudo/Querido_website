@@ -85,7 +85,6 @@ export default function ProjectBudget() {
         savedBudgetId={savedBudgetId}
         onBack={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
         onAddDivision={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
-        onPreview={data => navigate('/orcamento/preview', { state: data })}
         onSaved={(saved, sbid) => navigate('/orcamento/obra', { replace: true, state: { project: saved, savedBudgetId: sbid } })}
       />
     );
@@ -127,7 +126,6 @@ function LoadedBudgetView({ savedBudgetId }: { savedBudgetId: string }) {
       savedBudgetId={savedBudgetId}
       onBack={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
       onAddDivision={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
-      onPreview={data => navigate('/orcamento/preview', { state: data })}
       onSaved={(saved, sbid) => {
         if (sbid !== savedBudgetId) navigate('/orcamento/obra', { replace: true, state: { project: saved, savedBudgetId: sbid } });
       }}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { customProjectName, projectName } from '../../utils/projectName';
 import type { Project, ProjectDivision, BudgetItem, ItemOverride } from '../../types';
 import { UNIT_LABEL } from '../../utils/units';
-import type { PDFData } from '../../utils/exportPDF';
+import { exportPDF } from '../../utils/exportPDF';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import {
   createClientBudget,
@@ -40,7 +40,6 @@ interface Props {
   preview?: boolean;
   onBack?: (editedProject: Project, savedBudgetId?: string) => void;
   onAddDivision?: (editedProject: Project, savedBudgetId?: string) => void;
-  onPreview?: (data: PDFData) => void;
   /** Chamado sempre que o estado gravado da obra muda */
   onSaved?: (project: Project, savedBudgetId: string) => void;
 }
@@ -84,12 +83,13 @@ function findItemLocation(divisions: ProjectDivision[], workType: string, itemId
 }
 
 const PREVIEW_MESSAGE = 'Isto é uma pré-visualização: nada é guardado.';
+const UNSAVED_PROPOSAL_MESSAGE = 'Guarde o orçamento antes de adicionar propostas.';
 
 const dateFmt = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' });
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ConsolidatedBudgetView({ project, savedBudgetId, preview = false, onBack, onAddDivision, onPreview, onSaved }: Props) {
+export default function ConsolidatedBudgetView({ project, savedBudgetId, preview = false, onBack, onAddDivision, onSaved }: Props) {
   const { region } = project;
   const multiplier = REGION_MULTIPLIER[region] ?? 1;
   const { withAuth } = useProtectedAction();
@@ -207,6 +207,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     return ids;
   }, [divisions, originalDivisions]);
 
+  const savedTotal = useMemo(() => originalDivisions
+    .flatMap(d => d.budget.sections.flatMap(s => s.items))
+    .reduce((sum, it) => sum + it.unitPrice * it.quantity, 0) * multiplier, [originalDivisions, multiplier]);
+
   // ── Orçamento alvo do cliente (grava-se sozinho, independente da edição de itens) ──
 
   const persistTargetBudget = async (value: number | undefined) => {
@@ -267,6 +271,11 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   const handleAddProposal = (workType: string) => {
     if (preview) { setSaveError(PREVIEW_MESSAGE); return; }
+    if (!activeBudgetId) {
+      setSaveError(UNSAVED_PROPOSAL_MESSAGE);
+      setTimeout(() => setSaveError(current => (current === UNSAVED_PROPOSAL_MESSAGE ? null : current)), 5000);
+      return;
+    }
     const division = divisions.find(d => d.workType === workType);
     const divisionId = divisionIdMap[workType];
     if (!division || divisionId === undefined) return;
@@ -333,7 +342,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   const editedProject: Project = { name, region, divisions, targetBudget };
 
-  const handlePreview = () => {
+  const handleDownloadPdf = () => {
     const sections = divisions.flatMap(d =>
       d.budget.sections.map(s => ({
         ...s,
@@ -346,7 +355,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     const materialTotal = allItems.reduce((sum, i) => sum + resolveSplit(i).material * i.quantity * multiplier, 0);
     const laborTotal = allItems.reduce((sum, i) => sum + resolveSplit(i).labor * i.quantity * multiplier, 0);
     const overheadTotal = allItems.reduce((sum, i) => sum + resolveSplit(i).overhead * i.quantity * multiplier, 0);
-    onPreview?.({ sections, title, region, multiplier, materialTotal, laborTotal, overheadTotal, grandTotal });
+    exportPDF({ sections, title, region, multiplier, materialTotal, laborTotal, overheadTotal, grandTotal });
   };
 
   const confirmSaved = () => {
@@ -421,6 +430,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
         editedItemIds={editedItemIds}
         pendingCount={editedItemIds.length}
         isSaved={!!activeBudgetId}
+        savedTotal={savedTotal}
         isSaving={isSaving}
         onQuantityChange={handleQuantityChange}
         onMaterialChange={handleMaterialChange}
@@ -429,7 +439,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
         onSave={() => withAuth(handleSaveClick)}
         onDiscard={handleDiscard}
         onAddDivision={() => onAddDivision?.(editedProject, activeBudgetId)}
-        onPreview={handlePreview}
+        onDownloadPdf={() => withAuth(handleDownloadPdf)}
         onBack={() => onBack?.(editedProject, activeBudgetId)}
         onAddProposal={handleAddProposal}
         onEditProposal={handleEditProposal}

@@ -82,7 +82,6 @@ export function PreviewBudget() {
       project={project}
       onBack={addDivision}
       onAddDivision={addDivision}
-      onPreview={data => navigate('/orcamento/preview', { state: data })}
     />
   );
 }
