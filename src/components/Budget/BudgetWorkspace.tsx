@@ -158,6 +158,10 @@ const divisionTotal = (d: ProjectDivision) =>
 const countItems = (d: ProjectDivision) =>
   d.budget.sections.reduce((n, s) => n + s.items.length, 0);
 
+const countPriced = (d: ProjectDivision, o: ContractorProposal) =>
+  d.budget.sections.reduce((n, s) => n + s.items.filter(it => o.itemTotals[it.id] != null).length, 0);
+const isComplete = (d: ProjectDivision, o: ContractorProposal) => countPriced(d, o) === countItems(d);
+
 /**
  * Composição real (materiais/mão de obra/indiretos) de uma divisão: soma das
  * alíneas, tal como no PDF. Orçamentos antigos sem split por alínea usam
@@ -596,9 +600,9 @@ function ProposalsTab(p: ProposalsTabProps) {
   // `overflow: hidden` do cartão da divisão (usado para arredondar os cantos).
   const [menuAnchor, setMenuAnchor] = useState<{ id: string; top: number; right: number } | null>(null);
 
-  /** melhor combinação: proposta mais baixa por divisão, simulação onde não há */
+  /** melhor combinação: proposta completa mais baixa por divisão, simulação onde não há */
   const best = p.divisions.reduce((t, d) => {
-    const offers = p.proposals.filter(x => x.workType === d.workType);
+    const offers = p.proposals.filter(x => x.workType === d.workType && isComplete(d, x));
     const cheapest = offers.length ? Math.min(...offers.map(o => o.total)) : divisionTotal(d);
     return t + Math.min(cheapest, divisionTotal(d));
   }, 0);
@@ -619,14 +623,15 @@ function ProposalsTab(p: ProposalsTabProps) {
           </div>
         </div>
         <p style={{ margin: 0, maxWidth: 300, font: `400 13px/1.5 ${F_BODY}`, color: 'rgba(255,255,255,0.6)', textWrap: 'pretty' as never }}>
-          A proposta mais baixa de cada divisão. Onde ainda não há propostas, entra o valor da simulação Querido.
+          A proposta completa mais baixa de cada divisão. Onde ainda não há, entra o valor da simulação Querido.
         </p>
       </div>
 
       {p.divisions.map((d, di) => {
         const offers = p.proposals.filter(x => x.workType === d.workType);
         const simTotal = divisionTotal(d);
-        const cheapest = offers.length >= 2 ? Math.min(...offers.map(o => o.total)) : null;
+        const complete = offers.filter(o => isComplete(d, o));
+        const cheapest = complete.length >= 2 ? Math.min(...complete.map(o => o.total)) : null;
         const open = comparison?.workType === d.workType ? comparison : null;
 
         return (
@@ -648,8 +653,8 @@ function ProposalsTab(p: ProposalsTabProps) {
             {offers.map(o => {
               const dv = deviation(simTotal, o.total);
               const nItems = countItems(d);
-              const nPriced = d.budget.sections.reduce((n, s) => n + s.items.filter(it => o.itemTotals[it.id] != null).length, 0);
-              const isBest = cheapest != null && o.total === cheapest && o.total < simTotal;
+              const nPriced = countPriced(d, o);
+              const isBest = cheapest != null && nPriced === nItems && o.total === cheapest && o.total < simTotal;
               return (
                 <div key={o.id} className="bw-offer" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 150px 170px auto', alignItems: 'center', gap: 16, padding: '14px 24px', borderBottom: `1px solid ${HAIRLINE}`, background: isBest ? 'rgba(76,122,85,0.05)' : 'transparent' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
