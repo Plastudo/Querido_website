@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import type { QuestionWithOptions, OptionWithDetails } from '../../types/questionnaire';
 import QuantityStepper from '../QuantityStepper';
 
@@ -398,12 +398,15 @@ export default function QuestionRenderer({
   }
   const hasLinkedAddons = linkedAddonsMap.size > 0;
 
-  const handleMultiToggle = (value: string) => {
-    setMultiSelected(prev => {
-      const next = new Set(prev);
-      next.has(value) ? next.delete(value) : next.add(value);
-      return next;
-    });
+  const handleMultiToggle = (option: OptionWithDetails) => {
+    const next = new Set(multiSelected);
+    if (next.delete(option.value)) {
+      const linked = new Set(linkedAddonsMap.get(option.id)?.map(o => o.value));
+      setAddonSelected(prev => new Set([...prev].filter(v => !linked.has(v))));
+    } else {
+      next.add(option.value);
+    }
+    setMultiSelected(next);
   };
 
   const handleAddonToggle = (value: string) => {
@@ -549,12 +552,22 @@ export default function QuestionRenderer({
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {mainOptions.map(opt => (
-                <CheckboxOption
-                  key={opt.id}
-                  option={opt}
-                  checked={multiSelected.has(opt.value)}
-                  onToggle={() => handleMultiToggle(opt.value)}
-                />
+                <Fragment key={opt.id}>
+                  <CheckboxOption
+                    option={opt}
+                    checked={multiSelected.has(opt.value)}
+                    onToggle={() => handleMultiToggle(opt)}
+                  />
+                  {multiSelected.has(opt.value) && linkedAddonsMap.get(opt.id)?.map(addon => (
+                    <AddonCheckbox
+                      key={addon.id}
+                      option={addon}
+                      checked={addonSelected.has(addon.value)}
+                      onToggle={() => handleAddonToggle(addon.value)}
+                      indent
+                    />
+                  ))}
+                </Fragment>
               ))}
             </div>
             {globalAddonOptions.length > 0 && (
