@@ -224,12 +224,7 @@ export default function ClientArea() {
   return (
     <main style={{ fontFamily: 'var(--font-family)', minHeight: 'calc(100vh - 64px)' }}>
 
-      <div className="ca-head" style={{
-        background: 'var(--color-bg-card)',
-        borderBottom: '1px solid var(--color-border-subtle)',
-        padding: '28px 64px',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      }}>
+      <div className="ca-head">
         <div>
           <h1 style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.1 }}>
             Os meus orçamentos
@@ -250,14 +245,7 @@ export default function ClientArea() {
         </button>
       </div>
 
-      <div className="ca-grid" style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2, 1fr)',
-        gap: 'var(--card-gap)',
-        padding: '32px 64px',
-        maxWidth: 1040,
-        margin: '0 auto',
-      }}>
+      <div className="ca-grid">
         {budgets.map(budget => (
           <BudgetCard
             key={budget.id}

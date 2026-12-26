@@ -72,7 +72,7 @@ p { margin: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--layout-padding-x);
+  padding: 0 var(--page-x);
   height: 70px;
   background: rgba(250,247,242,.88);
   backdrop-filter: blur(12px);
@@ -167,6 +167,9 @@ p { margin: 0; }
 
 @media (max-width: 920px) {
   .navbar__links { display: none; }
+}
+
+@media (max-width: 720px) {
   .navbar { padding: 0 22px; }
 }
 
@@ -1596,7 +1599,7 @@ p { margin: 0; }
   align-items: center;
   gap: 16px;
   height: 72px;
-  padding: 0 40px;
+  padding: 0 var(--page-x);
   background: var(--paper);
   border-top: 1px solid var(--line-2);
   box-shadow: 0 -4px 24px rgba(26, 26, 24, 0.08);
@@ -1973,15 +1976,38 @@ p { margin: 0; }
 body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-start !important; }
 
 /* ============================================================
+   OS MEUS ORÇAMENTOS
+   ============================================================ */
+.ca-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px var(--page-x);
+  background: var(--color-bg-card);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.ca-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--card-gap);
+  padding: 32px var(--page-x);
+}
+
+@media (max-width: 1080px) {
+  .ca-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .ca-head { padding: 24px 16px; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .ca-grid { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 96px; }
+}
+
+/* ============================================================
    ORÇAMENTO DA OBRA — ecrãs pequenos
    Parte dos estilos base está inline em BudgetWorkspace.tsx, daí os !important.
    ============================================================ */
 .bw-narrow, .pv-subtotal { display: none; }
 
-@media (max-width: 720px) {
-  .ca-head { padding: 24px 16px !important; flex-direction: column; align-items: flex-start !important; gap: 16px; }
-  .ca-grid { grid-template-columns: minmax(0, 1fr) !important; padding: 20px 16px 96px !important; }
-}
 
 /* ── Pré-visualização do PDF ── */
 .pv { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; overflow-y: auto; outline: none; background: var(--paper-warm2); }
