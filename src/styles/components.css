@@ -175,7 +175,7 @@ p { margin: 0; }
 @media (max-width: 600px) {
   .navbar { padding: 0 16px; }
   .navbar__actions { gap: 4px; }
-  .navbar__actions .btn { padding-inline: 10px; }
+  .navbar__actions .btn { padding-inline: 8px; }
   .navbar__wide, .navbar__user { display: none !important; }
   .navbar__narrow { display: inline; }
   [role='dialog'] input { font-size: 16px !important; }
