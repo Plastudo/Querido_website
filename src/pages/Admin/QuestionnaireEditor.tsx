@@ -5,6 +5,7 @@ import {
   type AdminQuestion, type AdminOption,
 } from '../../services/adminService';
 import { brokenLinks } from '../../utils/contentDiff';
+import { UNIT_OPTIONS } from '../../utils/units';
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 
@@ -36,7 +37,7 @@ const TYPE_COLOR: Record<string, string> = {
   counter: 'rgba(180,100,20,0.12)',
 };
 
-const UNIT_OPTIONS = [
+const ANSWER_UNITS = [
   { value: '', label: 'Sem unidade' },
   { value: 'm2', label: 'm²' },
   { value: 'ml', label: 'ml (metro linear)' },
@@ -68,10 +69,12 @@ function blankOption(): AdminOption {
   return {
     value: '', label: '', next_question_index: '', is_final_answer: false,
     order_index: 0, costs: { material: 0, labor: 0, overhead: 0 },
-    quantity_formula: '', budget_description: '', budget_category: '',
+    quantity_formula: '', budget_description: '', budget_category: '', budget_unit: '',
     is_addon: false, addon_info: '', parent_option_id: null,
   };
 }
+
+const missingUnit = (o: AdminOption) => !!o.budget_description && !o.budget_unit;
 
 function deepClone<T>(x: T): T { return JSON.parse(JSON.stringify(x)); }
 
@@ -223,12 +226,23 @@ function OptionRow({
           {/* Row 4: Formula + Budget item */}
           <div>
             <label style={{ ...labelCss, marginBottom: 8 }}>Orçamento</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
                 <label style={{ ...labelCss, textTransform: 'none', fontSize: 11.5 }}>Fórmula de quantidade</label>
                 <input style={inputCss} value={opt.quantity_formula}
                   onChange={e => onChange({ quantity_formula: e.target.value })}
                   placeholder="Ex: Q2.4.1 ou sqrt(Q1.1)*2" />
+              </div>
+              <div>
+                <label htmlFor={`unidade-${idx}`} style={{ ...labelCss, textTransform: 'none', fontSize: 11.5 }}>Unidade no orçamento</label>
+                <select
+                  id={`unidade-${idx}`}
+                  style={{ ...inputCss, height: 35, cursor: 'pointer', borderColor: missingUnit(opt) ? C.danger : C.borderMid }}
+                  value={opt.budget_unit}
+                  onChange={e => onChange({ budget_unit: e.target.value })}>
+                  <option value="">Escolher…</option>
+                  {UNIT_OPTIONS.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
+                </select>
               </div>
               <div>
                 <label style={{ ...labelCss, textTransform: 'none', fontSize: 11.5 }}>Descrição no orçamento</label>
@@ -348,15 +362,17 @@ function QuestionPanel({
                 placeholder="Ex: 2.4" />
             </div>
             <div>
+              {editQ.type === 'numeric' && <>
               <label style={labelCss}>Unidade</label>
               <select
                 style={{ ...inputCss }}
                 value={editQ.unit}
                 onChange={e => onQuestionChange({ unit: e.target.value })}>
-                {UNIT_OPTIONS.map(u => (
+                {ANSWER_UNITS.map(u => (
                   <option key={u.value} value={u.value}>{u.label}</option>
                 ))}
               </select>
+              </>}
             </div>
             <div style={{ paddingBottom: 1 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer', fontSize: 13, color: C.text }}>
@@ -592,6 +608,12 @@ export default function QuestionnaireEditor() {
 
   const handleSave = async () => {
     if (!editQ) return;
+    const noUnit = editQ.options.find(missingUnit);
+    if (noUnit) {
+      setSaveState('error');
+      setSaveError(`Falta a unidade no orçamento da opção “${noUnit.label}”.`);
+      return;
+    }
     setIsSaving(true);
     setSaveState('idle');
     setSaveError('');

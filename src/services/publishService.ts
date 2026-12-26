@@ -13,7 +13,7 @@ const QUESTION = 'index, text, type, required, help_text, unit, tip, order_index
 const OPTION = 'value, label, next_question_index, is_final_answer, order_index, is_addon, addon_info, parent_option_id';
 const COST = 'cost_type, value, description';
 const RULE = 'rule_type, quantity_formula, description';
-const ITEM = 'description, category, order_index';
+const ITEM = 'description, category, unit, order_index';
 
 /** Site (`live`) ou rascunho, na mesma forma: `key` é o id no site, ou null se ainda não foi publicado. */
 export async function fetchContent(source: 'live' | 'draft'): Promise<ContentTree> {

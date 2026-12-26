@@ -14,7 +14,7 @@ export function liveBudgetToProjectBudget(live: LiveBudget): Budget {
         // possibly-mixed split lives in material/labor/overheadCost below.
         category: item.laborCost > item.materialCost ? 'labor' as const : 'material' as const,
         name: item.description,
-        unit: 'vb' as const,
+        unit: item.unit ?? 'vb',
         quantity: Math.round(item.quantity * 10) / 10,
         unitPrice: perUnit(item.totalCost),
         totalPrice: Math.round(item.totalCost * 100) / 100,

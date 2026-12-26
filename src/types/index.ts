@@ -4,7 +4,7 @@ export type QuestionType = 'single_select' | 'multi_select' | 'number' | 'text';
 
 export type BudgetCategory = 'material' | 'labor';
 
-export type Unit = 'm2' | 'ml' | 'un' | 'hr' | 'vb';
+export type Unit = 'm2' | 'ml' | 'm3' | 'un' | 'hr' | 'vb';
 
 export type Region = 'Norte' | 'Centro' | 'LisboaSul';
 

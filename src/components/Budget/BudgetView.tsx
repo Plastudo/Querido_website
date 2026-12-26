@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { Budget, BudgetItem, BudgetSection, BudgetCategory, Unit, Region } from '../../types';
+import { UNIT_LABEL } from '../../utils/units';
 import type { PDFData } from '../../utils/exportPDF';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -18,7 +19,6 @@ interface Props {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const UNITS: Unit[] = ['m2', 'ml', 'un', 'hr', 'vb'];
-const UNIT_LABEL: Record<Unit, string> = { m2: 'm²', ml: 'ml', un: 'un', hr: 'h', vb: 'vb' };
 const CATEGORIES: BudgetCategory[] = ['material', 'labor'];
 
 const fmt = (n: number) =>

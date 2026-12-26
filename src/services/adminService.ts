@@ -103,6 +103,7 @@ export interface AdminOption {
   quantity_formula: string;
   budget_description: string;
   budget_category: string;
+  budget_unit: string;
   is_addon: boolean;
   addon_info: string;
   parent_option_id: number | null;
@@ -134,7 +135,7 @@ export async function fetchAdminQuestions(prefix: string): Promise<AdminQuestion
         id, deleted, value, label, next_question_index, is_final_answer, order_index, is_addon, addon_info, parent_option_id,
         question_rules:draft_question_rules ( rule_type, quantity_formula ),
         costs:draft_costs ( cost_type, value ),
-        budget_items:draft_budget_items ( description, category, order_index )
+        budget_items:draft_budget_items ( description, category, unit, order_index )
       )
     `)
     .eq('deleted', false)
@@ -168,6 +169,7 @@ export async function fetchAdminQuestions(prefix: string): Promise<AdminQuestion
         quantity_formula:     rule?.quantity_formula ?? '',
         budget_description:   bi?.description ?? '',
         budget_category:      bi?.category ?? '',
+        budget_unit:          bi?.unit ?? '',
         is_addon:             o.is_addon ?? false,
         addon_info:           o.addon_info ?? '',
         parent_option_id:     ids.has(o.parent_option_id) ? o.parent_option_id : null,
@@ -278,7 +280,7 @@ export async function saveQuestion(
     if (opt.budget_description) {
       const { error } = await supabase.from('draft_budget_items').insert({
         option_id: optionId, description: opt.budget_description,
-        category: opt.budget_category || 'Geral', order_index: opt.order_index,
+        category: opt.budget_category || 'Geral', unit: opt.budget_unit || null, order_index: opt.order_index,
       });
       if (error) throw new Error(error.message);
     }

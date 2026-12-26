@@ -1,4 +1,4 @@
-import type { BudgetOverrides, SavedDivision } from './index';
+import type { BudgetOverrides, SavedDivision, Unit } from './index';
 
 // ── DB row types (mirror Supabase schema exactly) ─────────────────────────────
 
@@ -50,6 +50,7 @@ export interface DBBudgetItem {
   option_id: number;
   description: string;
   category: string;
+  unit?: Unit | null;
   order_index: number;
 }
 
@@ -135,6 +136,7 @@ export interface BudgetLineItem {
   optionId: number;
   description: string;
   category: string;
+  unit: Unit | null;
   quantity: number;
   materialCost: number;
   laborCost: number;

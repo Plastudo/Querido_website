@@ -3,7 +3,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { BudgetSection, Region, Unit } from '../types';
 
-const UNIT_LABEL: Record<Unit, string> = { m2: 'm2', ml: 'ml', un: 'un', hr: 'h', vb: 'vb' };
+const UNIT_LABEL: Record<Unit, string> = { m2: 'm2', ml: 'ml', m3: 'm3', un: 'un', hr: 'h', vb: 'vb' };
 
 const fmtPDF = (n: number) =>
   new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' EUR';

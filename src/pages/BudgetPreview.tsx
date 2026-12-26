@@ -2,13 +2,10 @@ import { fileSlug } from '../utils/projectName';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { exportPDF, type PDFData } from '../utils/exportPDF';
 import { useProtectedAction } from '../hooks/useProtectedAction';
+import { UNIT_LABEL } from '../utils/units';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
-
-const UNIT_LABEL: Record<string, string> = {
-  m2: 'm²', ml: 'ml', un: 'un', hr: 'h', vb: 'vb',
-};
 
 function genRef(date: Date): string {
   const y = date.getFullYear();

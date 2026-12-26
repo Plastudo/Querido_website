@@ -59,7 +59,7 @@ export function buildBudget(
         const overhead  = costOf(opt, 'overhead')  * quantity;
         lineItems.push({
           optionId: opt.id, description: opt.budgetItem.description,
-          category: opt.budgetItem.category, quantity,
+          category: opt.budgetItem.category, unit: opt.budgetItem.unit ?? null, quantity,
           materialCost: material, laborCost: labor, overheadCost: overhead,
           totalCost: material + labor + overhead,
         });
@@ -79,7 +79,7 @@ export function buildBudget(
         const overhead  = costOf(opt, 'overhead')  * qty;
         lineItems.push({
           optionId: opt.id, description: opt.budgetItem.description,
-          category: opt.budgetItem.category, quantity: qty,
+          category: opt.budgetItem.category, unit: opt.budgetItem.unit ?? null, quantity: qty,
           materialCost: material, laborCost: labor, overheadCost: overhead,
           totalCost: material + labor + overhead,
         });
@@ -111,6 +111,7 @@ export function buildBudget(
         optionId:     opt.id,
         description:  opt.budgetItem.description,
         category:     opt.budgetItem.category,
+        unit:         opt.budgetItem.unit ?? null,
         quantity,
         materialCost: material,
         laborCost:    labor,

@@ -1,14 +1,11 @@
 import type { Budget, Region } from '../types';
+import { UNIT_LABEL } from '../utils/units';
 
 interface Props {
   budget: Budget | null;
   region: Region;
   multiplier: number;
 }
-
-const UNIT_LABEL: Record<string, string> = {
-  m2: 'm²', ml: 'ml', un: 'un', hr: 'h', vb: 'vb',
-};
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);

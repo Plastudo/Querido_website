@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { customProjectName, projectName } from '../../utils/projectName';
-import type { Project, ProjectDivision, BudgetItem, ItemOverride, Unit } from '../../types';
+import type { Project, ProjectDivision, BudgetItem, ItemOverride } from '../../types';
+import { UNIT_LABEL } from '../../utils/units';
 import type { PDFData } from '../../utils/exportPDF';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import {
@@ -29,7 +30,6 @@ const REGION_MULTIPLIER = {
   LisboaSul: 1.175,
 } as const;
 
-const UNIT_LABEL: Record<Unit, string> = { m2: 'm²', ml: 'ml', un: 'un', hr: 'h', vb: 'vb' };
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 

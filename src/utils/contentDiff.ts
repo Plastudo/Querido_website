@@ -9,7 +9,7 @@ export interface OptionRow extends Row {
   parent_option_id: number | null;
   costs: { cost_type: string; value: number; description: string | null }[];
   rules: { rule_type: string; quantity_formula: string | null; description: string | null }[];
-  items: { description: string; category: string | null; order_index: number | null }[];
+  items: { description: string; category: string | null; unit: string | null; order_index: number | null }[];
 }
 
 export interface QuestionRow extends Row {
@@ -90,6 +90,7 @@ function optionChanges(before: OptionRow, after: OptionRow, parents: [string | n
     ['Quantidade', before.rules[0]?.quantity_formula, after.rules[0]?.quantity_formula],
     ['Descrição no orçamento', before.items[0]?.description, after.items[0]?.description],
     ['Categoria no orçamento', before.items[0]?.category, after.items[0]?.category],
+    ['Unidade no orçamento', before.items[0]?.unit, after.items[0]?.unit],
   ];
   for (const [label, a, b] of extra) if (!same(a, b)) changes.push(`${label}: ${show(a)} → ${show(b)}`);
   return changes;

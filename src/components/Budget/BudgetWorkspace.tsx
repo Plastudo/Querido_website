@@ -37,6 +37,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
+import { UNIT_LABEL } from '../../utils/units';
 
 // ─── Tipos públicos ──────────────────────────────────────────────────────────
 
@@ -121,8 +122,6 @@ const parseNum = (s: string) => {
 
 /** Em euros, "30.000" são trinta mil. */
 const parseMoney = (s: string) => parseNum(s.replace(/\.(?=\d{3}(\D|$))/g, ''));
-
-const UNIT_LABEL: Record<string, string> = { m2: 'm²', m3: 'm³' };
 
 /**
  * Convenção partilhada com o BudgetComparisonView:
@@ -811,7 +810,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
             {section.items.map(r => (
               <div key={r.item.id} className="bw-cmp__row" style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, alignItems: 'center', padding: '8px 18px', borderBottom: `1px solid ${HAIRLINE}` }}>
                 <div style={{ minWidth: 0, font: `400 14px ${F_BODY}`, color: INK_SOFT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.item.name}</div>
-                <div style={{ textAlign: 'right', font: `400 12px ${F_MONO}`, color: STONE_SOFT, fontVariantNumeric: 'tabular-nums' }}>{qtyFmt(r.item.quantity)} {r.item.unit}</div>
+                <div style={{ textAlign: 'right', font: `400 12px ${F_MONO}`, color: STONE_SOFT, fontVariantNumeric: 'tabular-nums' }}>{qtyFmt(r.item.quantity)} {UNIT_LABEL[r.item.unit] ?? r.item.unit}</div>
                 <div style={{ ...cmpCell, background: r.both && (r.va as number) < (r.vb as number) ? 'rgba(76,122,85,0.10)' : 'transparent', color: r.va == null ? STONE_SOFT : INK }}>
                   {r.va == null ? 'não inclui' : eur(r.va)}
                 </div>
