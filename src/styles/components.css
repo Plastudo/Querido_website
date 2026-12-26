@@ -180,19 +180,14 @@ p { margin: 0; }
   .navbar { padding: 0 16px; }
   .navbar__actions { gap: 4px; }
   .navbar__actions .btn { padding-inline: 8px; }
-  .navbar__wide, .navbar__user { display: none !important; }
+  .navbar__wide, .navbar__name { display: none !important; }
   .navbar__narrow { display: inline; }
   .navbar__folder { display: none; }
   [role='dialog'] input { font-size: 16px !important; }
 }
 
-@media (max-width: 380px) {
-  .navbar__actions { gap: 0; }
-  .navbar__actions .btn { padding-inline: 6px; }
-}
-
 @media (max-width: 340px) {
-  .navbar__logo { gap: 6px; font-size: 16px; }
+  .navbar__logo { gap: 5px; font-size: 16px; }
   .navbar__count { display: none !important; }
 }
 
@@ -893,7 +888,42 @@ p { margin: 0; }
   font-size: 14px;
   font-weight: 500;
   color: var(--ink);
+  height: 40px;
+  padding: 0 8px 0 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
 }
+.navbar__user:is(:hover, [aria-expanded='true']) { background: var(--paper-warm2); }
+.navbar__user:focus-visible { outline: 2px solid var(--clay); outline-offset: 1px; }
+.navbar__name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.navbar__chevron { color: var(--stone); }
+.navbar__account { position: relative; }
+.navbar__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  min-width: 180px;
+  max-width: 240px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 16px 36px -10px rgba(26, 26, 24, .35);
+}
+.navbar__menu > * {
+  display: block;
+  width: 100%;
+  padding: 10px 11px;
+  font: 500 14px/1.4 var(--font-body);
+  text-align: left;
+}
+.navbar__menu > span { overflow-wrap: anywhere; color: var(--stone); font-size: 13px; }
+.navbar__menu > button { min-height: 44px; border: none; border-radius: var(--radius-sm); background: none; color: var(--ink); cursor: pointer; }
+.navbar__menu > button:is(:hover, :focus-visible) { background: var(--paper-warm2); }
+.navbar__menu > button:focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; }
 .navbar__avatar {
   width: 28px;
   height: 28px;
@@ -909,6 +939,15 @@ p { margin: 0; }
   flex-shrink: 0;
   text-transform: uppercase;
   border: 1px solid var(--line-2);
+}
+
+@media (max-width: 430px) {
+  .navbar__actions { gap: 0; }
+  .navbar__user { padding: 0 4px; }
+  .navbar__chevron { display: none; }
+}
+@media (max-width: 380px) {
+  .navbar__actions .btn { padding-inline: 5px; }
 }
 
 /* ============================================================

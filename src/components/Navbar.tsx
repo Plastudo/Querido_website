@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import i18n, { isEnglish, t } from '../i18n';
 import { useAuth } from '../context/AuthContext';
@@ -78,24 +78,7 @@ export default function Navbar() {
         ) : null}
 
         {isAuthenticated ? (
-          <>
-            <div className="navbar__user">
-              <div className="navbar__avatar" aria-hidden="true">{initials}</div>
-              <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {user!.name.split(' ')[0]}
-              </span>
-            </div>
-            <button
-              className="btn btn-ghost btn--sm"
-              onClick={logout}
-              aria-label={t('Terminar sessão')}
-            >
-              <span className="navbar__wide">{t('Sair')}</span>
-              <svg className="navbar__narrow" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-              </svg>
-            </button>
-          </>
+          <UserMenu name={user!.name} initials={initials} onLogout={logout} />
         ) : (
           <button
             className="btn btn-secondary btn--sm"
@@ -110,5 +93,54 @@ export default function Navbar() {
         </button>
       </div>
     </nav>
+  );
+}
+
+function UserMenu({ name, initials, onLogout }: { name: string; initials: string; onLogout: () => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOutside = (e: Event) => { if (!rootRef.current?.contains(e.target as Node)) setIsOpen(false); };
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setIsOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={rootRef} className="navbar__account">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="navbar__user"
+        aria-expanded={isOpen}
+        aria-label={t('Conta de {{name}}', { name })}
+        onClick={() => setIsOpen(open => !open)}
+      >
+        <span className="navbar__avatar" aria-hidden="true">{initials}</span>
+        <span className="navbar__name">{name.split(' ')[0]}</span>
+        <svg className="navbar__chevron" width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      {isOpen && (
+        <div className="navbar__menu">
+          <span>{name}</span>
+          <button type="button" onClick={onLogout}>{t('Sair')}</button>
+        </div>
+      )}
+    </div>
   );
 }
