@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import type { Project, Region } from '../types';
 import ConsolidatedBudgetView from '../components/Budget/ConsolidatedBudgetView';
 import { fetchBudgetWithDivisions, freezeDivision } from '../services/clientBudgetService';
@@ -95,8 +96,13 @@ export default function ProjectBudget() {
     return <LoadedBudgetView savedBudgetId={savedBudgetId} />;
   }
 
-  navigate('/', { replace: true });
-  return null;
+  return <NoProject />;
+}
+
+function NoProject() {
+  const { isAuthenticated, isInitializing } = useAuth();
+  if (isInitializing) return null;
+  return <Navigate to={isAuthenticated ? '/area-cliente' : '/'} replace />;
 }
 
 function LoadedBudgetView({ savedBudgetId }: { savedBudgetId: string }) {
