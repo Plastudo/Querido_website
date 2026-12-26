@@ -117,7 +117,7 @@ export interface ContractorBudget {
 export interface ContractorBudgetItem {
   id: string;
   contractor_budget_id: string;
-  option_id: number;
+  option_id: number | null;
   quantity: number | null;
   unit_price: number | null;
   total_price: number;

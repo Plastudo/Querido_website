@@ -4,6 +4,7 @@ import {
   fetchAdminQuestions, saveQuestion, deleteQuestion,
   type AdminQuestion, type AdminOption,
 } from '../../services/adminService';
+import { brokenLinks } from '../../utils/contentDiff';
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 
@@ -55,18 +56,6 @@ const labelCss: React.CSSProperties = {
   textTransform: 'uppercase', letterSpacing: '0.07em',
   display: 'block', marginBottom: 4,
 };
-
-interface BrokenLink { from: string; to: string }
-
-/** Ligações "pergunta seguinte" para perguntas que não existem. */
-function brokenLinks(questions: AdminQuestion[]): BrokenLink[] {
-  const existing = new Set(questions.map(q => q.index));
-  return questions.flatMap(q =>
-    [...new Set([q.next_question_index, ...q.options.map(o => o.next_question_index)])]
-      .filter(to => to && !existing.has(to))
-      .map(to => ({ from: q.index, to })),
-  );
-}
 
 function blank(): AdminQuestion {
   return {

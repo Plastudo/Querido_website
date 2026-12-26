@@ -5,6 +5,8 @@ import {
   fetchAllDivisions, countQuestions, createDivision, updateDivision, deleteDivision,
   type Division, type DivisionInput,
 } from '../../services/adminService';
+import { fetchContent } from '../../services/publishService';
+import { diffContent } from '../../utils/contentDiff';
 import { ICON_PATHS, ICON_TYPES, ICON_LABELS } from '../../config/divisionIcons';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -365,6 +367,7 @@ export default function AdminDashboard() {
   const [questionCounts, setQuestionCounts] = useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [changeCount, setChangeCount] = useState(0);
   const [modal, setModal] = useState<(DivisionInput & { id?: number }) | null>(null);
 
   const load = useCallback(async () => {
@@ -379,6 +382,8 @@ export default function AdminDashboard() {
         counts[prefix] = await countQuestions(prefix);
       }));
       setQuestionCounts(counts);
+      const [live, draft] = await Promise.all([fetchContent('live'), fetchContent('draft')]);
+      setChangeCount(diffContent(live, draft).length);
       setLoadError('');
     } catch (e) {
       setLoadError(`Não foi possível carregar os rascunhos. ${e instanceof Error ? e.message : ''}`);
@@ -447,6 +452,14 @@ export default function AdminDashboard() {
               border: 'none', borderRadius: 9, padding: '9px 18px', cursor: 'pointer',
             }}>
             Pré-visualizar
+          </button>
+          <button
+            onClick={() => navigate('/admin/publicar')}
+            style={{
+              fontSize: 13.5, fontWeight: 600, color: C.primary, background: C.primaryBg,
+              border: 'none', borderRadius: 9, padding: '9px 18px', cursor: 'pointer',
+            }}>
+            Publicar{changeCount ? ` (${changeCount})` : ''}
           </button>
           <button
             onClick={() => setModal({ ...BLANK_DIVISION, order_index: divisions.length + 1 })}

@@ -16,6 +16,7 @@ import LegalPending from './pages/LegalPending';
 import StyleGuide from './pages/StyleGuide';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import QuestionnaireEditor from './pages/Admin/QuestionnaireEditor';
+import Publish from './pages/Admin/Publish';
 import { PreviewLayout, PreviewHome, PreviewQuestionnaire, PreviewBudget } from './pages/Admin/Preview';
 import FeedbackWidget from './components/FeedbackWidget';
 
@@ -57,6 +58,7 @@ export default function App() {
         {/* ── Admin (standalone, sem Navbar) ────────────────────────────────── */}
         <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
         <Route path="/admin/editor/:prefix" element={<AdminRoute><QuestionnaireEditor /></AdminRoute>} />
+        <Route path="/admin/publicar" element={<AdminRoute><Publish /></AdminRoute>} />
         <Route path="/admin/preview" element={<AdminRoute><PreviewLayout /></AdminRoute>}>
           <Route index element={<PreviewHome />} />
           <Route path="orcamento" element={<PreviewBudget />} />

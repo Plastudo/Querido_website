@@ -212,7 +212,7 @@ export async function saveQuestion(
 
   let questionId: number;
   if (q.id) {
-    const { error } = await supabase.from('draft_questions').update(qPayload).eq('id', q.id);
+    const { error } = await supabase.from('draft_questions').update(qPayload).eq('id', q.id).select('id').single();
     if (error) throw new Error(error.message);
     questionId = q.id;
   } else {
@@ -238,7 +238,7 @@ export async function saveQuestion(
 
     let optionId: number;
     if (opt.id) {
-      const { error } = await supabase.from('draft_options').update(optPayload).eq('id', opt.id);
+      const { error } = await supabase.from('draft_options').update(optPayload).eq('id', opt.id).select('id').single();
       if (error) throw new Error(error.message);
       optionId = opt.id;
     } else {
