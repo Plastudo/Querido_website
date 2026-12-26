@@ -232,8 +232,8 @@ export default function ContractorBudgetForm({ divisionLabel, items, existing, o
           </div>
 
           {/* Rodapé */}
-          <div style={{ borderTop: '1px solid rgba(26,26,24,0.07)', padding: '14px 28px', display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div style={{ flex: 1 }}>
+          <div style={{ borderTop: '1px solid rgba(26,26,24,0.07)', padding: '14px 28px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 16px' }}>
+            <div className="cf-total" style={{ flex: 1, whiteSpace: 'nowrap' }}>
               <span style={{ fontSize: 11, color: 'var(--stone-soft)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Total </span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>{fmt(grandTotal)}</span>
             </div>

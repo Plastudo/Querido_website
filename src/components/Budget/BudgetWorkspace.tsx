@@ -138,9 +138,11 @@ interface Split { material: number; labor: number; overhead: number }
 
 /** BudgetItem pode ou não trazer o split; quando não traz, cai no `category`
  *  (e por isso nunca tem indiretos — só serve de recurso quando não há `budget.breakdown`). */
+const hasSplit = (it: BudgetItem) =>
+  it.materialCost != null || it.laborCost != null || it.overheadCost != null;
+
 function itemSplit(it: BudgetItem): Split {
-  const hasSplit = it.materialCost != null || it.laborCost != null || it.overheadCost != null;
-  if (hasSplit) {
+  if (hasSplit(it)) {
     return { material: it.materialCost ?? 0, labor: it.laborCost ?? 0, overhead: it.overheadCost ?? 0 };
   }
   return it.category === 'material'
@@ -155,14 +157,13 @@ const countItems = (d: ProjectDivision) =>
   d.budget.sections.reduce((n, s) => n + s.items.length, 0);
 
 /**
- * Composição real (materiais/mão de obra/indiretos) de uma divisão. Usa sempre
- * `budget.breakdown` — o split calculado pelo motor de preços — escalado à
- * proporção do total atual (para acompanhar edições de quantidade/preço); só
- * reconstrói a partir das alíneas (perdendo os indiretos, que não têm `category`
- * própria) quando a divisão não traz breakdown nenhum.
+ * Composição real (materiais/mão de obra/indiretos) de uma divisão: soma das
+ * alíneas, tal como no PDF. Orçamentos antigos sem split por alínea usam
+ * `budget.breakdown` escalado à proporção do total atual.
  */
 function divisionSplit(division: ProjectDivision): Split {
-  const bd = division.budget.breakdown;
+  const itemsHaveSplit = division.budget.sections.every(s => s.items.every(hasSplit));
+  const bd = itemsHaveSplit ? undefined : division.budget.breakdown;
   const originalTotal = bd ? bd.material + bd.labor + bd.overhead : 0;
   if (bd && originalTotal > 0) {
     const scale = divisionTotal(division) / originalTotal;
@@ -215,8 +216,8 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
     <div style={{ flex: 1, minHeight: '100%', background: 'var(--paper-warm2, #f5f0ea)', fontFamily: F_BODY, display: 'flex', flexDirection: 'column' }}>
 
       {/* ── Cabeçalho: obra + previsto/budget/margem (visível nos dois separadores) ── */}
-      <div style={{ flexShrink: 0, background: 'var(--paper, #fff)', borderBottom: `1px solid ${LINE}`, padding: '16px 40px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 40 }}>
+      <div className="bw-head" style={{ flexShrink: 0, background: 'var(--paper, #fff)', borderBottom: `1px solid ${LINE}`, padding: '16px 40px 0' }}>
+        <div className="bw-head__row" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 40 }}>
 
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, paddingBottom: 14 }}>
             <button
@@ -237,7 +238,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'stretch', gap: 32, paddingBottom: 14 }}>
+          <div className="bw-head__side" style={{ display: 'flex', alignItems: 'stretch', gap: 32, paddingBottom: 14 }}>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 300 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -292,9 +293,9 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               </div>
             </div>
 
-            <div style={{ width: 1, background: LINE }} />
+            <div className="bw-head__rule" style={{ width: 1, background: LINE }} />
 
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 9 }}>
+            <div className="bw-head__actions" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 9 }}>
               {needsSave ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 7, font: `500 13px ${F_BODY}`, color: CLAY_DEEP }}>
@@ -345,7 +346,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
       </div>
 
       {/* ── Corpo ── */}
-      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 24, padding: '20px 40px 32px', alignItems: 'start' }}>
+      <div className="bw-body" style={{ flex: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 24, padding: '20px 40px 32px', alignItems: 'start' }}>
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
           {tab === 'simulacoes' ? (
             <SimulationTab
@@ -419,6 +420,7 @@ function SimulationTab(p: SimulationTabProps) {
           <div key={d.workType} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
             <button
               onClick={() => p.onToggleDivision(d.workType)}
+              className="bw-div"
               style={{ width: '100%', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', alignItems: 'center', gap: 16, padding: '15px 24px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
             >
               <div style={{ width: 30, height: 30, borderRadius: 8, background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
@@ -438,7 +440,7 @@ function SimulationTab(p: SimulationTabProps) {
             {isOpen && (
               <div style={{ borderTop: `1px solid ${LINE}` }}>
                 {/* cabeçalho da tabela */}
-                <div style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', padding: '8px 24px', background: PAPER_WARM, borderBottom: `1px solid rgba(26,26,24,0.08)`, font: `400 10px/1.3 ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: STONE }}>
+                <div className="bw-thead" style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', padding: '8px 24px', background: PAPER_WARM, borderBottom: `1px solid rgba(26,26,24,0.08)`, font: `400 10px/1.3 ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: STONE }}>
                   <div>Descrição</div>
                   <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}><Icon.Pencil /> Quant.</div>
                   <div style={{ textAlign: 'center' }}>Un.</div>
@@ -454,7 +456,8 @@ function SimulationTab(p: SimulationTabProps) {
                     title={p.showComposition ? 'Fechar a decomposição do preço' : 'Ver como o preço /un é composto'}
                     style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 7, font: `400 10px ${F_MONO}`, letterSpacing: '0.1em', textTransform: 'uppercase', color: CLAY_DEEP }}
                   >
-                    Preço /un
+                    <span className="bw-wide">Preço /un</span>
+                    <span className="bw-narrow">{p.showComposition ? 'Esconder composição do preço' : 'Ver composição do preço'}</span>
                     <span style={{ width: 17, height: 17, borderRadius: 5, flexShrink: 0, background: CLAY, boxShadow: '0 1px 2px rgba(189,95,47,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {p.showComposition ? <Icon.Minus /> : <Icon.PlusSmall />}
                     </span>
@@ -466,8 +469,8 @@ function SimulationTab(p: SimulationTabProps) {
                 {d.budget.sections.map(section => (
                   <div key={section.title}>
                     {/* título de secção — a faixa laranja não parte aqui */}
-                    <div style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', padding: '15px 24px 7px' }}>
-                      <div style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.13em', textTransform: 'uppercase', color: STONE_SOFT, paddingLeft: 10, borderLeft: `2px solid ${LINE}` }}>{section.title}</div>
+                    <div className="bw-sec" style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', padding: '15px 24px 7px' }}>
+                      <div className="bw-sec__keep" style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.13em', textTransform: 'uppercase', color: STONE_SOFT, paddingLeft: 10, borderLeft: `2px solid ${LINE}` }}>{section.title}</div>
                       <div /><div />
                       {p.showComposition && (
                         <>
@@ -475,7 +478,7 @@ function SimulationTab(p: SimulationTabProps) {
                         </>
                       )}
                       <div />
-                      <div style={{ textAlign: 'right', font: `400 11px ${F_MONO}`, color: STONE_SOFT, fontVariantNumeric: 'tabular-nums' }}>{eur(sectionTotal(section))}</div>
+                      <div className="bw-sec__keep" style={{ textAlign: 'right', font: `400 11px ${F_MONO}`, color: STONE_SOFT, fontVariantNumeric: 'tabular-nums' }}>{eur(sectionTotal(section))}</div>
                       <div />
                     </div>
 
@@ -485,11 +488,12 @@ function SimulationTab(p: SimulationTabProps) {
                       return (
                         <div
                           key={item.id}
+                          className="bw-item"
                           style={{ display: 'grid', gridTemplateColumns: gridCols, alignItems: 'center', minHeight: 42, padding: '0 24px', borderBottom: `1px solid ${HAIRLINE}`, background: edited ? 'rgba(217,119,66,0.04)' : 'transparent' }}
                         >
-                          <div style={{ font: `400 14px/1.35 ${F_BODY}`, color: INK_SOFT, padding: '9px 14px 9px 0', textWrap: 'pretty' as never }}>{item.name}</div>
+                          <div className="bw-item__name" style={{ font: `400 14px/1.35 ${F_BODY}`, color: INK_SOFT, padding: '9px 14px 9px 0', textWrap: 'pretty' as never }}>{item.name}</div>
 
-                          <div style={{ padding: '3px 0' }}>
+                          <div className="bw-item__qty" style={{ padding: '3px 0' }}>
                             <CellInput
                               value={qtyFmt(item.quantity)}
                               edited={edited}
@@ -497,26 +501,26 @@ function SimulationTab(p: SimulationTabProps) {
                             />
                           </div>
 
-                          <div style={{ textAlign: 'center', font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{item.unit}</div>
+                          <div className="bw-item__un" style={{ textAlign: 'center', font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{item.unit}</div>
 
                           {p.showComposition && (
                             <>
-                              <div style={{ ...bandCell, paddingLeft: 8 }}>
+                              <div className="bw-item__part" data-label="Material /un" style={{ ...bandCell, paddingLeft: 8 }}>
                                 <CellInput
                                   value={dec2(sp.material)}
                                   edited={edited}
                                   onCommit={v => p.onMaterialChange(d.workType, item.id, parseNum(v))}
                                 />
                               </div>
-                              <div style={{ ...bandCell, justifyContent: 'flex-end', font: `400 12px ${F_MONO}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.labor)}</div>
-                              <div style={{ ...bandCell, paddingRight: 8, justifyContent: 'flex-end', font: `400 12px ${F_MONO}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.overhead)}</div>
+                              <div className="bw-item__part" data-label="M. de obra /un" style={{ ...bandCell, justifyContent: 'flex-end', font: `400 12px ${F_MONO}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.labor)}</div>
+                              <div className="bw-item__part" data-label="Indiretos /un" style={{ ...bandCell, paddingRight: 8, justifyContent: 'flex-end', font: `400 12px ${F_MONO}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.overhead)}</div>
                             </>
                           )}
 
-                          <div style={{ textAlign: 'right', font: `600 13px ${F_MONO}`, color: 'var(--fg-soft, #6f6a61)', fontVariantNumeric: 'tabular-nums' }}>{dec2(item.unitPrice)}</div>
-                          <div style={{ textAlign: 'right', font: `700 13px ${F_MONO}`, color: INK, fontVariantNumeric: 'tabular-nums' }}>{eur(item.unitPrice * item.quantity)}</div>
+                          <div className="bw-item__unit" style={{ textAlign: 'right', font: `600 13px ${F_MONO}`, color: 'var(--fg-soft, #6f6a61)', fontVariantNumeric: 'tabular-nums' }}>{dec2(item.unitPrice)}</div>
+                          <div className="bw-item__total" style={{ textAlign: 'right', font: `700 13px ${F_MONO}`, color: INK, fontVariantNumeric: 'tabular-nums' }}>{eur(item.unitPrice * item.quantity)}</div>
 
-                          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                          <div className="bw-item__undo" style={{ display: 'flex', justifyContent: 'flex-end' }}>
                             {edited && (
                               <button
                                 onClick={() => p.onRevertItem(d.workType, item.id)}
@@ -534,8 +538,8 @@ function SimulationTab(p: SimulationTabProps) {
                 ))}
 
                 {/* composição — uma vez por divisão, nas cores do gráfico */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: '14px 24px', background: PAPER_WARM, borderTop: '1px solid rgba(26,26,24,0.08)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+                <div className="bw-stack" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: '14px 24px', background: PAPER_WARM, borderTop: '1px solid rgba(26,26,24,0.08)' }}>
+                  <div className="bw-swatches" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
                     <span style={{ ...labelStyle, color: STONE_SOFT }}>Composição</span>
                     <Swatch color={C_MATERIAL} label="Materiais" value={eur(split.material)} />
                     <Swatch color={C_LABOR} label="Mão de obra" value={eur(split.labor)} />
@@ -557,7 +561,7 @@ function SimulationTab(p: SimulationTabProps) {
         );
       })}
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, padding: '18px 26px', border: `1px dashed ${LINE_2}`, borderRadius: CARD_RADIUS, background: 'rgba(255,255,255,0.5)' }}>
+      <div className="bw-stack" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, padding: '18px 26px', border: `1px dashed ${LINE_2}`, borderRadius: CARD_RADIUS, background: 'rgba(255,255,255,0.5)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Icon.Plus color={STONE} />
           <span style={{ font: `400 14px ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)' }}>Falta alguma divisão nesta obra?</span>
@@ -603,10 +607,10 @@ function ProposalsTab(p: ProposalsTabProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ background: INK, borderRadius: CARD_RADIUS, padding: '22px 26px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 32 }}>
+      <div className="bw-stack" style={{ background: INK, borderRadius: CARD_RADIUS, padding: '22px 26px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 32 }}>
         <div>
           <div style={{ font: `400 10px ${F_MONO}`, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)' }}>Melhor combinação de propostas</div>
-          <div style={{ marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 14 }}>
+          <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 14px' }}>
             <span style={{ font: `700 30px ${F_DISPLAY}`, letterSpacing: '-0.035em', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{eur(best)}</span>
             <span style={{ font: `500 14px ${F_BODY}`, color: vsSim.color === STONE ? 'rgba(255,255,255,0.6)' : vsSim.color }}>{vsSim.label} vs. simulação</span>
             <span style={{ font: `400 14px ${F_BODY}`, color: 'rgba(255,255,255,0.6)' }}>· {vsBudget}</span>
@@ -625,7 +629,7 @@ function ProposalsTab(p: ProposalsTabProps) {
 
         return (
           <div key={d.workType} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 16, padding: '15px 24px', borderBottom: `1px solid ${LINE}` }}>
+            <div className="bw-div" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 16, padding: '15px 24px', borderBottom: `1px solid ${LINE}` }}>
               <div style={{ width: 30, height: 30, borderRadius: 8, background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
               <div>
                 <div style={{ font: `600 18px/1.1 ${F_DISPLAY}`, letterSpacing: '-0.025em', color: INK }}>{d.label}</div>
@@ -643,7 +647,7 @@ function ProposalsTab(p: ProposalsTabProps) {
               const dv = deviation(simTotal, o.total);
               const isBest = cheapest != null && o.total === cheapest && o.total < simTotal;
               return (
-                <div key={o.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 150px 170px auto', alignItems: 'center', gap: 16, padding: '14px 24px', borderBottom: `1px solid ${HAIRLINE}`, background: isBest ? 'rgba(76,122,85,0.05)' : 'transparent' }}>
+                <div key={o.id} className="bw-offer" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 150px 170px auto', alignItems: 'center', gap: 16, padding: '14px 24px', borderBottom: `1px solid ${HAIRLINE}`, background: isBest ? 'rgba(76,122,85,0.05)' : 'transparent' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
                     <span style={{ width: 28, height: 28, borderRadius: 3, background: STONE, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 11px ${F_MONO}`, flexShrink: 0 }}>{initials(o.contractorName)}</span>
                     <div style={{ minWidth: 0 }}>
@@ -685,7 +689,7 @@ function ProposalsTab(p: ProposalsTabProps) {
             })}
 
             {offers.length === 0 && (
-              <div style={{ margin: '16px 24px', padding: 20, border: `1px dashed ${LINE_2}`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, background: PAPER_WARM }}>
+              <div className="bw-stack" style={{ margin: '16px 24px', padding: 20, border: `1px dashed ${LINE_2}`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, background: PAPER_WARM }}>
                 <p style={{ margin: 0, maxWidth: 420, font: `400 14px/1.5 ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)', textWrap: 'pretty' as never }}>
                   Ainda sem propostas. Adiciona o orçamento de um empreiteiro para o comparar, alínea a alínea, com os <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> da simulação.
                 </p>
@@ -851,7 +855,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
     : `${eur(Math.abs(totalA - totalB))} de diferença`;
 
   return (
-    <div style={{ background: PAPER_WARM, borderTop: `1px solid ${LINE}`, padding: '20px 24px 22px' }}>
+    <div className="bw-cmp" style={{ background: PAPER_WARM, borderTop: `1px solid ${LINE}`, padding: '20px 24px 22px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24 }}>
         <div>
           <div style={{ ...labelStyle, color: STONE_SOFT, letterSpacing: '0.14em' }}>Comparação alínea a alínea</div>
@@ -871,7 +875,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
         {(['a', 'b'] as const).map(side => {
           const current = side === 'a' ? A : B;
           return (
-            <div key={side} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div key={side} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
               <span style={{ ...labelStyle, color: STONE_SOFT }}>Coluna {side.toUpperCase()}</span>
               {options.map(o => {
                 const on = o.key === current.key;
@@ -896,7 +900,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
       </div>
 
       <div style={{ marginTop: 16, background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, padding: '11px 18px', borderBottom: `1px solid ${LINE}`, font: `400 10px ${F_MONO}`, letterSpacing: '0.12em', textTransform: 'uppercase', color: STONE_SOFT }}>
+        <div className="bw-cmp__row bw-cmp__row--head" style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, padding: '11px 18px', borderBottom: `1px solid ${LINE}`, font: `400 10px ${F_MONO}`, letterSpacing: '0.12em', textTransform: 'uppercase', color: STONE_SOFT }}>
           <div>Alínea</div>
           <div style={{ textAlign: 'right' }}>Quant</div>
           <div style={{ textAlign: 'right', color: 'var(--fg-soft, #6f6a61)' }}>{A.initials}</div>
@@ -908,7 +912,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
           <div key={section.title}>
             <div style={{ padding: '13px 18px 6px', font: `400 10px ${F_MONO}`, letterSpacing: '0.13em', textTransform: 'uppercase', color: STONE_SOFT }}>{section.title}</div>
             {section.items.map(r => (
-              <div key={r.item.id} style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, alignItems: 'center', padding: '8px 18px', borderBottom: `1px solid ${HAIRLINE}` }}>
+              <div key={r.item.id} className="bw-cmp__row" style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, alignItems: 'center', padding: '8px 18px', borderBottom: `1px solid ${HAIRLINE}` }}>
                 <div style={{ minWidth: 0, font: `400 14px ${F_BODY}`, color: INK_SOFT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.item.name}</div>
                 <div style={{ textAlign: 'right', font: `400 12px ${F_MONO}`, color: STONE_SOFT, fontVariantNumeric: 'tabular-nums' }}>{qtyFmt(r.item.quantity)} {r.item.unit}</div>
                 <div style={{ ...cmpCell, background: r.both && (r.va as number) < (r.vb as number) ? 'rgba(76,122,85,0.10)' : 'transparent', color: r.va == null ? STONE_SOFT : INK }}>
@@ -928,7 +932,7 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
           </div>
         ))}
 
-        <div style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, alignItems: 'center', padding: '14px 18px', background: INK }}>
+        <div className="bw-cmp__row" style={{ display: 'grid', gridTemplateColumns: cmpGrid, gap: 14, alignItems: 'center', padding: '14px 18px', background: INK }}>
           <div style={{ font: `600 13px ${F_DISPLAY}`, letterSpacing: '-0.01em', color: '#fff' }}>Total da divisão</div>
           <div />
           <div style={{ textAlign: 'right', font: `700 15px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{eur(totalA)}</div>
@@ -1018,7 +1022,7 @@ function DistributionCard({ divisions, grandTotal }: { divisions: ProjectDivisio
   const petals = [...legend].sort((a, b) => a.value - b.value).map((l, i) => ({ ...l, angle: ANGLE_BY_RANK[i] }));
 
   return (
-    <div style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: PANEL_RADIUS, padding: '22px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, alignSelf: 'start', position: 'sticky', top: 20 }}>
+    <div className="bw-dist" style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: PANEL_RADIUS, padding: '22px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, alignSelf: 'start', position: 'sticky', top: 20 }}>
       <div style={{ width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
         <span style={{ font: `600 15px ${F_DISPLAY}`, letterSpacing: '-0.02em', color: INK }}>Distribuição do previsto</span>
       </div>
@@ -1137,6 +1141,7 @@ function CellInput({ value, edited, onCommit }: { value: string; edited: boolean
   const [focused, setFocused] = useState(false);
   return (
     <input
+      className="bw-input"
       type="text"
       inputMode="decimal"
       value={draft ?? value}

@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSupabaseQuestionnaire } from '../hooks/useSupabaseQuestionnaire';
 import QuestionRenderer from '../components/Questionnaire/QuestionRenderer';
 import LiveBudgetPanel from '../components/Questionnaire/LiveBudgetPanel';
+import LiveBudgetBar from '../components/Questionnaire/LiveBudgetBar';
 import ProgressBar from '../components/ProgressBar';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { toDivisionsToSave, updateClientBudget } from '../services/clientBudgetService';
@@ -166,6 +167,8 @@ export default function SupabaseQuestionnaire({
       <div className="q-panel-right">
         <LiveBudgetPanel budget={budget} />
       </div>
+
+      <LiveBudgetBar budget={budget} />
 
     </div>
   );

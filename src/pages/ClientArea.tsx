@@ -224,7 +224,7 @@ export default function ClientArea() {
   return (
     <main style={{ fontFamily: 'var(--font-family)', minHeight: 'calc(100vh - 64px)' }}>
 
-      <div style={{
+      <div className="ca-head" style={{
         background: 'var(--color-bg-card)',
         borderBottom: '1px solid var(--color-border-subtle)',
         padding: '28px 64px',
@@ -250,7 +250,7 @@ export default function ClientArea() {
         </button>
       </div>
 
-      <div style={{
+      <div className="ca-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(2, 1fr)',
         gap: 'var(--card-gap)',

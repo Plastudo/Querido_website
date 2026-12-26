@@ -84,7 +84,7 @@ export default function BudgetPreview() {
           Pré-visualizar PDF
         </button>
 
-        <span style={{ flex: 1, textAlign: 'center', fontSize: 12.5, color: C.textTert, letterSpacing: 0.1 }}>
+        <span className="pv-file" style={{ flex: 1, textAlign: 'center', fontSize: 12.5, color: C.textTert, letterSpacing: 0.1 }}>
           {filename} · 1 de 1
         </span>
 
@@ -103,7 +103,7 @@ export default function BudgetPreview() {
       </div>
 
       {/* ── Document ────────────────────────────────────────────────────────── */}
-      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '40px 24px 72px' }}>
+      <div className="pv-page" style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '40px 24px 72px' }}>
         <div style={{
           width: '100%', maxWidth: 794,
           background: '#fff',
@@ -113,7 +113,7 @@ export default function BudgetPreview() {
         }}>
 
           {/* ── Document header ─────────────────────────────────────────────── */}
-          <div style={{
+          <div className="pv-pad" style={{
             padding: '28px 48px 26px',
             borderBottom: `1px solid ${C.border}`,
             display: 'flex',
@@ -146,7 +146,7 @@ export default function BudgetPreview() {
           </div>
 
           {/* ── Info bar ────────────────────────────────────────────────────── */}
-          <div style={{
+          <div className="pv-pad" style={{
             padding: '14px 48px',
             borderBottom: `1px solid ${C.border}`,
             background: C.surface,
@@ -160,7 +160,7 @@ export default function BudgetPreview() {
           </div>
 
           {/* ── Sections ────────────────────────────────────────────────────── */}
-          <div style={{ padding: '28px 48px', display: 'flex', flexDirection: 'column', gap: 32 }}>
+          <div className="pv-pad" style={{ padding: '28px 48px', display: 'flex', flexDirection: 'column', gap: 32 }}>
             {filledSections.map(section => {
               const filledItems = section.items.filter(i => i.name.trim() || i.quantity > 0);
               const sectionTotal = filledItems.reduce((sum, i) => sum + i.totalPrice * multiplier, 0);
@@ -181,7 +181,7 @@ export default function BudgetPreview() {
 
                   {/* Table */}
                   <div style={{ border: `1px solid ${C.border}`, borderRadius: 5, overflow: 'hidden' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                    <table className="pv-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                       <thead>
                         <tr style={{
                           background: C.surface,
@@ -240,7 +240,12 @@ export default function BudgetPreview() {
                         ))}
                         {/* Subtotal */}
                         <tr style={{ background: C.surface }}>
-                          <td colSpan={4} />
+                          <td />
+                          <td style={{ padding: '9px 10px', fontWeight: 600, color: C.textTert }}>
+                            <span className="pv-subtotal">Subtotal</span>
+                          </td>
+                          <td />
+                          <td />
                           <td style={{
                             padding: '9px 10px',
                             textAlign: 'right',
@@ -265,7 +270,7 @@ export default function BudgetPreview() {
           </div>
 
           {/* ── Summary ─────────────────────────────────────────────────────── */}
-          <div style={{
+          <div className="pv-summary" style={{
             margin: '0 48px 40px',
             border: `1px solid ${C.borderMid}`,
             borderRadius: 8,
@@ -322,7 +327,7 @@ export default function BudgetPreview() {
           </div>
 
           {/* ── Disclaimer ──────────────────────────────────────────────────── */}
-          <div style={{
+          <div className="pv-pad" style={{
             padding: '0 48px 20px',
             fontSize: 10,
             color: C.textTert,
@@ -333,7 +338,7 @@ export default function BudgetPreview() {
           </div>
 
           {/* ── Footer ──────────────────────────────────────────────────────── */}
-          <div style={{
+          <div className="pv-pad" style={{
             borderTop: `1px solid ${C.border}`,
             padding: '11px 48px',
             display: 'flex',

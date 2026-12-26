@@ -11,7 +11,7 @@ const fmt = (n: number) =>
 // Animates from the previous value to the new one, stock-ticker style.
 // Each instance is independent. A hidden ghost span reserves the final value's width
 // upfront so the surrounding layout never shifts during the count animation.
-function AnimatedNumber({
+export function AnimatedNumber({
   value,
   style,
   align = 'end',

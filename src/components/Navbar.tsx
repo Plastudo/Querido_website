@@ -41,13 +41,14 @@ export default function Navbar() {
         {isAdmin && (
           <Link
             to="/admin"
+            aria-label="Admin"
             className="btn btn-ghost btn--sm"
             style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, opacity: 0.7 }}
           >
             <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
             </svg>
-            Admin
+            <span className="navbar__wide">Admin</span>
           </Link>
         )}
 
@@ -60,7 +61,8 @@ export default function Navbar() {
             <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
-            Os meus orçamentos
+            <span className="navbar__wide">Os meus orçamentos</span>
+            <span className="navbar__narrow">Orçamentos</span>
             {count > 0 && (
               <span style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -101,7 +103,7 @@ export default function Navbar() {
           </button>
         )}
 
-        <button className="btn btn-ghost btn--sm" onClick={toggleLang}>
+        <button className={`btn btn-ghost btn--sm${isAuthenticated ? ' navbar__wide' : ''}`} onClick={toggleLang}>
           {i18n.language === 'pt' ? 'EN' : 'PT'}
         </button>
       </div>

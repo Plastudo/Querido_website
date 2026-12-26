@@ -64,12 +64,12 @@ export default function FeedbackWidget() {
   }
 
   return (
-    <div ref={panelRef} style={{ position: 'fixed', bottom: '24px', right: '24px', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '12px' }}>
+    <div ref={panelRef} className="feedback-widget" style={{ position: 'fixed', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '12px' }}>
 
       {/* Painel */}
       {step !== 'closed' && (
         <div style={{
-          width: '340px',
+          width: 'min(340px, calc(100vw - 32px))',
           background: 'var(--color-bg-card)',
           border: '1px solid var(--color-border-card)',
           borderRadius: '16px',
