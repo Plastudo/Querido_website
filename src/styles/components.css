@@ -1307,7 +1307,7 @@ p { margin: 0; }
 .ex__side > .q-btn { justify-content: center; margin-top: auto; padding: 15px 18px; font-size: 14.5px; white-space: nowrap; }
 
 @media (max-width: 1080px) {
-  .ex { grid-template-columns: 1fr; }
+  .ex { grid-template-columns: minmax(0, 1fr); }
   .ex__side { border-left: none; border-top: 1px solid var(--line); }
   .ex__side > .q-btn { margin-top: 26px; }
 }
@@ -1321,7 +1321,7 @@ p { margin: 0; }
 }
 
 @media (max-width: 380px) {
-  .ex__side > .q-btn { padding: 15px 10px; font-size: 13.5px; gap: 6px; }
+  .ex__side > .q-btn { padding: 15px 10px; font-size: 13.5px; gap: 6px; white-space: normal; }
 }
 
 /* ============================================================

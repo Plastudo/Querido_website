@@ -299,7 +299,6 @@ export default function Home() {
   const activeRegion: Region = hasProject ? project!.region : region;
   const example = useExampleBudget(!hasProject);
   const exampleDivision = divisions.find(d => d.prefix === EXAMPLE_PREFIX);
-  const firstNumber = example === null ? 2 : 3;
   const projectTotal = project?.divisions.reduce((sum, d) => sum + d.budget.totalPrice, 0) ?? 0;
 
   useEffect(() => {
@@ -393,83 +392,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── MANIFESTO (apenas sem projeto) ── */}
-      {!hasProject && (
-        <section className="home-manifesto">
-          <div className="wrap">
-            <span className="home-manifesto__quote" aria-hidden="true">“</span>
-            <span className="q-label home-manifesto__label">
-              <span className="q-plus" style={{ width: 9, height: 9 }} />
-              O nosso compromisso
-            </span>
-            <p className="home-manifesto__text">
-              Trazemos o <em>know-how</em> de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.
-            </p>
-          </div>
-        </section>
-      )}
-
-      {/* ── COMO FUNCIONA (apenas sem projeto) ── */}
-      {!hasProject && (
-        <section className="home-sec" id="como">
-          <div className="wrap">
-            <div className="home-sec__head">
-              <div>
-                <span className="home-sec__num">
-                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11 1.5 l3.5 3.5 -8.5 8.5 -4.5 1 1 -4.5 z"/><path d="M9.8 2.7 l3.5 3.5"/>
-                  </svg>
-                  01 / O PROCESSO
-                </span>
-                <h2 className="home-sec__h2">Três passos entre a ideia e o orçamento.</h2>
-              </div>
-              <span className="q-annot">tempo médio · 4 min</span>
-            </div>
-
-            <div className="home-steps">
-              <div className="home-step">
-                <span className="home-step__bar" />
-                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7 5 V27 H29 Z"/><path d="M11 27 v-3 M15 27 v-3 M19 27 v-3 M23 27 v-3"/>
-                </svg>
-                <span className="home-step__n">PASSO 01</span>
-                <h3>Escolha as divisões</h3>
-                <p>Cozinha, casa de banho, sala, quarto… Selecione tudo o que quer remodelar. Pode somar quantas divisões precisar.</p>
-              </div>
-              <div className="home-step">
-                <span className="home-step__bar" />
-                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 4 l7 7 -15 15 -8 2 2 -8 z"/><path d="M19 6 l7 7"/>
-                </svg>
-                <span className="home-step__n">PASSO 02</span>
-                <h3>Responda ao questionário</h3>
-                <p>Materiais, acabamentos e dimensões. Perguntas claras e visuais, divisão a divisão — sem jargão técnico.</p>
-              </div>
-              <div className="home-step">
-                <span className="home-step__bar" />
-                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="13" width="28" height="6" rx="1.5"/><rect x="13" y="14.3" width="6" height="3.4" rx="1.7"/>
-                  <path d="M14.6 14.3 v3.4 M17.4 14.3 v3.4"/>
-                </svg>
-                <span className="home-step__n">PASSO 03</span>
-                <h3>Veja o orçamento ao vivo</h3>
-                <p>Cada resposta atualiza o valor na hora. Guarde, reveja e compare os cenários na sua área de cliente.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── EXEMPLO (apenas sem projeto) ── */}
-      {!hasProject && example !== null && (
-        <ExampleBudget
-          budget={example}
-          onStart={exampleDivision && (() => handleCategoryClick(exampleDivision))}
-        />
-      )}
-
       {/* ── DIVISÕES ── */}
-      <section className="home-sec" id="divisoes" style={{ paddingTop: 48 }}>
+      <section className="home-sec" id="divisoes" style={hasProject ? { paddingTop: 48 } : undefined}>
         <div className="wrap">
           {!hasProject && (
             <div className="home-sec__head">
@@ -478,7 +402,7 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2.5 2 V14 H14.5 Z"/><path d="M5.5 14 v-2 M8.5 14 v-2 M11.5 14 v-2"/>
                   </svg>
-                  0{firstNumber} / DIVISÕES
+                  01 / DIVISÕES
                 </span>
                 <h2 className="home-sec__h2">O que está a planear renovar?</h2>
                 <p className="home-sec__sub">Comece por uma divisão — depois pode juntar cozinha, casa de banho e mais divisões na mesma obra.</p>
@@ -556,6 +480,81 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── COMO FUNCIONA (apenas sem projeto) ── */}
+      {!hasProject && (
+        <section className="home-sec" id="como">
+          <div className="wrap">
+            <div className="home-sec__head">
+              <div>
+                <span className="home-sec__num">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11 1.5 l3.5 3.5 -8.5 8.5 -4.5 1 1 -4.5 z"/><path d="M9.8 2.7 l3.5 3.5"/>
+                  </svg>
+                  02 / O PROCESSO
+                </span>
+                <h2 className="home-sec__h2">Três passos entre a ideia e o orçamento.</h2>
+              </div>
+              <span className="q-annot">tempo médio · 4 min</span>
+            </div>
+
+            <div className="home-steps">
+              <div className="home-step">
+                <span className="home-step__bar" />
+                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M7 5 V27 H29 Z"/><path d="M11 27 v-3 M15 27 v-3 M19 27 v-3 M23 27 v-3"/>
+                </svg>
+                <span className="home-step__n">PASSO 01</span>
+                <h3>Escolha as divisões</h3>
+                <p>Cozinha, casa de banho, sala, quarto… Selecione tudo o que quer remodelar. Pode somar quantas divisões precisar.</p>
+              </div>
+              <div className="home-step">
+                <span className="home-step__bar" />
+                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 4 l7 7 -15 15 -8 2 2 -8 z"/><path d="M19 6 l7 7"/>
+                </svg>
+                <span className="home-step__n">PASSO 02</span>
+                <h3>Responda ao questionário</h3>
+                <p>Materiais, acabamentos e dimensões. Perguntas claras e visuais, divisão a divisão — sem jargão técnico.</p>
+              </div>
+              <div className="home-step">
+                <span className="home-step__bar" />
+                <svg className="home-step__tool" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="13" width="28" height="6" rx="1.5"/><rect x="13" y="14.3" width="6" height="3.4" rx="1.7"/>
+                  <path d="M14.6 14.3 v3.4 M17.4 14.3 v3.4"/>
+                </svg>
+                <span className="home-step__n">PASSO 03</span>
+                <h3>Veja o orçamento ao vivo</h3>
+                <p>Cada resposta atualiza o valor na hora. Guarde, reveja e compare os cenários na sua área de cliente.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── EXEMPLO (apenas sem projeto) ── */}
+      {!hasProject && example !== null && (
+        <ExampleBudget
+          budget={example}
+          onStart={exampleDivision && (() => handleCategoryClick(exampleDivision))}
+        />
+      )}
+
+      {/* ── MANIFESTO (apenas sem projeto) ── */}
+      {!hasProject && (
+        <section className="home-manifesto">
+          <div className="wrap">
+            <span className="home-manifesto__quote" aria-hidden="true">“</span>
+            <span className="q-label home-manifesto__label">
+              <span className="q-plus" style={{ width: 9, height: 9 }} />
+              O nosso compromisso
+            </span>
+            <p className="home-manifesto__text">
+              Trazemos o <em>know-how</em> de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.
+            </p>
+          </div>
+        </section>
+      )}
+
       {/* ── PORQUÊ O PATO + BRAVO (apenas sem projeto) ── */}
       {!hasProject && (
         <section className="home-why" id="porque">
@@ -566,7 +565,7 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="1" y="6" width="14" height="4" rx="1"/><rect x="6" y="6.8" width="4" height="2.4" rx="1.2"/>
                   </svg>
-                  0{firstNumber + 1} / PORQUÊ O PATO + BRAVO
+                  0{example === null ? 3 : 4} / PORQUÊ O PATO + BRAVO
                 </span>
                 <h2 className="home-sec__h2" style={{ color: '#fff' }}>Números honestos, antes da primeira parede.</h2>
               </div>

@@ -29,7 +29,7 @@ export default function ExampleBudget({ budget, onStart }: Props) {
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3.5 1.5 h9 v13 h-9 z"/><path d="M6 5 h4 M6 8 h4 M6 11 h2"/>
               </svg>
-              02 / SIMULAÇÃO DE EXEMPLO
+              03 / SIMULAÇÃO DE EXEMPLO
             </span>
             <h2 className="home-sec__h2 ex__h2">A régua para medir qualquer orçamento.</h2>
             <p className="home-sec__sub">Simule a obra com base nos preços de mercado e compare com os orçamentos reais que receber.</p>
