@@ -112,7 +112,7 @@ function OptionRow({
         <span style={{ fontSize: 14, color: expanded ? C.primary : C.textTert, flexShrink: 0 }}>
           {expanded ? '▲' : '▼'}
         </span>
-        <button onClick={e => { e.stopPropagation(); onRemove(); }} style={{
+        <button onClick={e => { e.stopPropagation(); onRemove(); }} aria-label="Remover opção" className="tap-area" style={{
           background: 'none', border: 'none', cursor: 'pointer',
           color: C.danger, fontSize: 16, padding: '0 2px', flexShrink: 0,
         }}>×</button>
@@ -123,7 +123,7 @@ function OptionRow({
         <div style={{ padding: '14px 14px 16px', borderTop: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', gap: 14 }}>
 
           {/* Row 1: Label + Value */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelCss}>Label *</label>
               <input style={inputCss} value={opt.label}
@@ -139,7 +139,7 @@ function OptionRow({
           </div>
 
           {/* Row 2: Next question + flags */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 12, alignItems: 'end' }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 12, alignItems: 'end' }}>
             <div>
               <label style={labelCss}>Próxima pergunta (skip logic)</label>
               <input style={inputCss} value={opt.next_question_index}
@@ -212,7 +212,7 @@ function OptionRow({
           {/* Row 4: Formula + Budget item */}
           <div>
             <label style={{ ...labelCss, marginBottom: 8 }}>Orçamento</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
                 <label style={{ ...labelCss, textTransform: 'none', fontSize: 11.5 }}>Fórmula de quantidade</label>
                 <input style={inputCss} value={opt.quantity_formula}
@@ -253,7 +253,7 @@ function OptionRow({
 // ── Question Detail Panel ──────────────────────────────────────────────────────
 
 function QuestionPanel({
-  editQ, deletedOptionIds, isSaving, saveState, onSave, onDelete,
+  editQ, deletedOptionIds, isSaving, saveState, onSave, onDelete, onClose,
   onQuestionChange, onAddOption, onRemoveOption, onOptionChange, saveError,
 }: {
   editQ: AdminQuestion;
@@ -263,6 +263,7 @@ function QuestionPanel({
   saveError: string;
   onSave: () => void;
   onDelete: () => void;
+  onClose: () => void;
   onQuestionChange: (changes: Partial<AdminQuestion>) => void;
   onAddOption: () => void;
   onRemoveOption: (idx: number) => void;
@@ -293,6 +294,7 @@ function QuestionPanel({
         flexShrink: 0,
         display: 'flex', alignItems: 'center', gap: 10,
       }}>
+        <button className="adm-editor__close" onClick={onClose} style={{ color: C.primary }}>← Perguntas</button>
         <span style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: 'var(--font-mono)' }}>{editQ.index || '—'}</span>
         <span style={{
           fontSize: 11, fontWeight: 600, color: C.textTert,
@@ -327,7 +329,7 @@ function QuestionPanel({
           </div>
 
           {/* Type + Index + Required */}
-          <div style={{ display: 'grid', gridTemplateColumns: '160px 80px 120px 1fr', gap: 12, marginBottom: 12, alignItems: 'end' }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '160px 80px 120px 1fr', gap: 12, marginBottom: 12, alignItems: 'end' }}>
             <div>
               <label style={labelCss}>Tipo *</label>
               <select
@@ -370,7 +372,7 @@ function QuestionPanel({
           </div>
 
           {/* Parent + Next (for numeric/text) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
             <div>
               <label style={labelCss}>Índice pai</label>
               <input style={inputCss} value={editQ.parent_index}
@@ -473,7 +475,7 @@ function QuestionPanel({
       <div style={{
         flexShrink: 0, padding: '14px 24px',
         borderTop: `1px solid ${C.border}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between',
         background: '#fff',
       }}>
         <button onClick={onDelete} disabled={!editQ.id || isSaving} style={{
@@ -669,10 +671,18 @@ export default function QuestionnaireEditor() {
     setEditQ({ ...editQ, options: editQ.options.map((o, i) => i === idx ? { ...o, ...changes } : o) });
   };
 
+  const handleClose = () => {
+    const original = questions.find(q => q.id === editQ?.id);
+    const isDirty = !original || JSON.stringify(original) !== JSON.stringify(editQ);
+    if (isDirty && !confirm('Voltar à lista sem guardar esta pergunta?')) return;
+    setEditQ(null);
+    setSelectedIndex(null);
+  };
+
   const broken = brokenLinks(questions);
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-family)', accentColor: C.primary }}>
+    <div className={`adm-editor${editQ ? ' is-editing' : ''}`} style={{ height: '100dvh', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-family)', accentColor: C.primary }}>
       <AdminBar
         backTo="/admin"
         backLabel="Voltar ao admin"
@@ -705,7 +715,7 @@ export default function QuestionnaireEditor() {
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
         {/* Left: Question List */}
-        <div style={{
+        <div className="adm-editor__list" style={{
           width: 300, flexShrink: 0,
           background: C.bgCard,
           borderRight: `1px solid ${C.border}`,
@@ -747,7 +757,7 @@ export default function QuestionnaireEditor() {
         </div>
 
         {/* Right: Detail Panel */}
-        <div style={{ flex: 1, overflow: 'hidden', background: C.bg }}>
+        <div className="adm-editor__panel" style={{ flex: 1, minWidth: 0, overflow: 'hidden', background: C.bg }}>
           {editQ ? (
             <QuestionPanel
               editQ={editQ}
@@ -757,6 +767,7 @@ export default function QuestionnaireEditor() {
               saveError={saveError}
               onSave={handleSave}
               onDelete={handleDelete}
+              onClose={handleClose}
               onQuestionChange={changes => setEditQ(q => q ? { ...q, ...changes } : q)}
               onAddOption={handleAddOption}
               onRemoveOption={handleRemoveOption}
