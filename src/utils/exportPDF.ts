@@ -42,10 +42,6 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
     doc.rect(x * k, y * k, w * k, h * k, 'F');
   };
   const rule = (x1: number, x2: number, y: number) => fill(x1, y - 1, x2 - x1, 1, COLOR.line);
-  const dot = (x: number, y: number, size: number, color: string) => {
-    doc.setFillColor(color);
-    doc.circle(x * k, y * k, (size / 2) * k, 'F');
-  };
   const box = (y: number, height: number, radius: number, border: string, draw: () => void) => {
     const path = (inset: number, style: 'S' | null) => doc.roundedRect(
       (left + inset) * k, (y + inset) * k, (right - left - 2 * inset) * k, (height - 2 * inset) * k,
@@ -90,9 +86,8 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
         const isLast = i === table.rows.length - 1 && !table.subtotal;
         const middle = y + (row.height - (isLast ? 0 : 1)) / 2;
         text(String(row.index), edges[0] + 19, middle, { size: 10, color: COLOR.stoneSoft, align: 'center' });
-        dot(edges[1] + 12.5, middle, 5, row.dot);
         row.name.forEach((line, n) =>
-          text(line, edges[1] + 22, middle + (n - (row.name.length - 1) / 2) * M.rowLine, { size: 12, color: COLOR.ink }));
+          text(line, edges[1] + 10, middle + (n - (row.name.length - 1) / 2) * M.rowLine, { size: 12, color: COLOR.ink }));
         text(row.unit, (edges[2] + edges[3]) / 2, middle, { size: 12, color: COLOR.stone, align: 'center' });
         text(row.quantity, edges[4] - 10, middle, { size: 12, color: COLOR.stone, align: 'right' });
         text(row.price, edges[5] - 10, middle, { size: 12, color: COLOR.stone, align: 'right' });
@@ -115,9 +110,8 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
       let y = top + 1;
       for (const row of content.summary) {
         const middle = y + (M.sumRow - 1) / 2;
-        dot(left + 23, middle, 8, row.dot);
-        text(row.label, left + 36, middle, { size: 13, color: COLOR.stone });
-        text(row.value, right - 19, middle, { font: 'display600', size: 14, color: row.color, align: 'right' });
+        text(row.label, left + 19, middle, { size: 13, color: COLOR.stone });
+        text(row.value, right - 19, middle, { font: 'display600', size: 14, color: COLOR.ink, align: 'right' });
         y += M.sumRow;
         rule(left, right, y);
       }

@@ -88,7 +88,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
 
   const breakdown = [
     { kind: 'material', label: 'Materiais',        value: budget.totals.material,  Icon: IconMaterial },
-    { kind: 'labor',    label: 'Mão de Obra',      value: budget.totals.labor,     Icon: IconLabor    },
+    { kind: 'labor',    label: 'Mão de obra',      value: budget.totals.labor,     Icon: IconLabor    },
     { kind: 'overhead', label: 'Custos Indiretos', value: budget.totals.overhead,  Icon: IconOverhead },
   ];
 

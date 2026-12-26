@@ -35,7 +35,6 @@ export interface DocRow {
   id: string;
   index: number;
   name: string[];
-  dot: string;
   unit: string;
   quantity: string;
   price: string;
@@ -63,7 +62,7 @@ export interface BudgetDocument {
   reference: string;
   date: string;
   time: string;
-  summary: { label: string; value: string; color: string; dot: string }[];
+  summary: { label: string; value: string }[];
   grandTotal: string;
   note: string[];
   pages: DocPage[];
@@ -111,15 +110,15 @@ const tableHeight = (t: Pick<DocTable, 'title' | 'rows' | 'subtotal'>) =>
 export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure): BudgetDocument {
   const { multiplier, materialTotal, laborTotal, overheadTotal = 0, grandTotal } = data;
   const width = M.pageW - 2 * M.side;
-  const nameWidth = M.cols[1] - 34;
+  const nameWidth = M.cols[1] - 22;
 
   const title = wrap(clean(data.title), width - 160, s => measure(s, 'display600', 21, -0.4));
   const note = wrap(NOTE, width, s => measure(s, 'body400', 10));
   const summary = [
-    { label: 'Materiais', value: money(materialTotal), color: COLOR.ink, dot: COLOR.clay },
-    { label: 'Mão-de-obra', value: money(laborTotal), color: COLOR.ink, dot: COLOR.clay },
+    { label: 'Materiais', value: money(materialTotal) },
+    { label: 'Mão de obra', value: money(laborTotal) },
     ...(overheadTotal > 0
-      ? [{ label: 'Custos indiretos', value: money(overheadTotal), color: COLOR.ink, dot: COLOR.clay }]
+      ? [{ label: 'Custos indiretos', value: money(overheadTotal) }]
       : []),
   ];
 
@@ -153,7 +152,6 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
         id: item.id,
         index: i + 1,
         name,
-        dot: COLOR.clay,
         unit: UNIT_LABEL[item.unit] ?? item.unit,
         quantity: (item.quantity % 1 === 0 ? String(item.quantity) : item.quantity.toFixed(2)).replace('.', ','),
         price: money(item.unitPrice * multiplier),

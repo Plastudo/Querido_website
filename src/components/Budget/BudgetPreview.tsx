@@ -133,7 +133,7 @@ function Table({ table }: { table: DocTable }) {
               <tr key={row.id} style={type('body400', 12, COLOR.stone)}>
                 <td style={{ ...type('body400', 10, COLOR.stoneSoft), height: row.height }}>{row.index}</td>
                 <td style={{ color: COLOR.ink, lineHeight: `${M.rowLine}px` }}>
-                  <div className="pv-name"><i style={{ background: row.dot }} /><span><Lines lines={row.name} /></span></div>
+                  <Lines lines={row.name} />
                 </td>
                 <td>{row.unit}</td>
                 <td>{row.quantity}</td>
@@ -164,9 +164,8 @@ function Summary({ content, gap }: { content: BudgetDocument; gap: number }) {
       <div className="pv-box pv-summary" style={{ borderColor: COLOR.lineStrong, borderRadius: 8 }}>
         {content.summary.map(row => (
           <div key={row.label} className="pv-sum" style={{ height: M.sumRow }}>
-            <i style={{ background: row.dot }} />
             <span style={{ flex: 1, ...type('body400', 13, COLOR.stone) }}>{row.label}</span>
-            <span style={type('display600', 14, row.color)}>{row.value}</span>
+            <span style={type('display600', 14, COLOR.ink)}>{row.value}</span>
           </div>
         ))}
         <div className="pv-grand" style={{ height: M.sumTotal }}>

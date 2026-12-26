@@ -199,7 +199,7 @@ function OptionRow({
               {(['material', 'labor', 'overhead'] as const).map(type => (
                 <div key={type}>
                   <label style={{ ...labelCss, textTransform: 'none', fontSize: 11.5 }}>
-                    {type === 'material' ? 'Material' : type === 'labor' ? 'Mão-de-obra' : 'Overhead'}
+                    {type === 'material' ? 'Material' : type === 'labor' ? 'Mão de obra' : 'Overhead'}
                   </label>
                   <input type="number" step="0.01" style={inputCss} value={opt.costs[type] || ''}
                     onChange={e => onChange({ costs: { ...opt.costs, [type]: parseFloat(e.target.value) || 0 } })}

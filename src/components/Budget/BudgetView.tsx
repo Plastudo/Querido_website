@@ -310,7 +310,7 @@ export default function BudgetView({
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-              Mão-de-obra
+              Mão de obra
             </div>
             <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: -0.4, color: 'var(--color-text-primary)', lineHeight: 1 }}>
               {fmt(laborTotal)}
