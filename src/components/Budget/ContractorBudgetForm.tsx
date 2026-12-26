@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ContractorItemInput } from '../../services/contractorBudgetService';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
-import type { DivisionAlinea } from './contractorBudgetTypes';
+import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -70,18 +70,26 @@ function rowTotal(row: RowState): number | null {
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface Props {
-  divisionLabel: string;
-  items: DivisionAlinea[];
+  /** com mais do que uma, o formulário pergunta para qual é a proposta */
+  divisions: ProposalDivision[];
   existing?: ContractorBudgetWithItems;
-  onSave: (contractorName: string, items: ContractorItemInput[]) => Promise<void>;
+  onSave: (divisionId: number, contractorName: string, items: ContractorItemInput[]) => Promise<void>;
   onClose: () => void;
 }
 
-export default function ContractorBudgetForm({ divisionLabel, items, existing, onSave, onClose }: Props) {
+export default function ContractorBudgetForm({ divisions, existing, onSave, onClose }: Props) {
   const [contractorName, setContractorName] = useState(existing?.contractor_name ?? '');
-  const [rows, setRows] = useState<RowState[]>(() => buildInitialRows(items, existing));
+  const [division, setDivision] = useState<ProposalDivision | null>(divisions.length === 1 ? divisions[0] : null);
+  const [rowsByDivision, setRowsByDivision] = useState<Record<number, RowState[]>>(
+    () => Object.fromEntries(divisions.map(d => [d.id, buildInitialRows(d.items, existing)])),
+  );
+  const rows = division ? rowsByDivision[division.id] : [];
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const setRows = (update: (rows: RowState[]) => RowState[]) => {
+    if (division) setRowsByDivision(prev => ({ ...prev, [division.id]: update(prev[division.id]) }));
+  };
 
   const updateRow = (optionId: number, patch: Partial<RowState>) =>
     setRows(prev => prev.map(r => (r.optionId === optionId ? { ...r, ...patch } : r)));
@@ -105,15 +113,16 @@ export default function ContractorBudgetForm({ divisionLabel, items, existing, o
     e.preventDefault();
     setError(null);
     if (!contractorName.trim()) { setError('Indique o nome do empreiteiro.'); return; }
+    if (!division) { setError('Escolha a divisão.'); return; }
 
     const itemInputs = rows.map(rowToInput).filter((it): it is ContractorItemInput => it !== null);
     if (itemInputs.length === 0) { setError('Introduza pelo menos um valor.'); return; }
 
     try {
       setIsSaving(true);
-      await onSave(contractorName.trim(), itemInputs);
+      await onSave(division.id, contractorName.trim(), itemInputs);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao guardar orçamento.');
+      setError(e instanceof Error ? e.message : 'Erro ao guardar a proposta.');
     } finally {
       setIsSaving(false);
     }
@@ -148,10 +157,12 @@ export default function ContractorBudgetForm({ divisionLabel, items, existing, o
         {/* Cabeçalho */}
         <div style={{ padding: '22px 28px 16px', borderBottom: '1px solid rgba(26,26,24,0.07)' }}>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 600, color: 'var(--ink)', margin: 0, letterSpacing: '-0.02em' }}>
-            {existing ? 'Editar orçamento de empreiteiro' : 'Novo orçamento de empreiteiro'}
+            {existing ? 'Editar proposta de empreiteiro' : 'Nova proposta de empreiteiro'}
           </h2>
           <p style={{ fontSize: 13, color: 'var(--stone-soft)', marginTop: 6 }}>
-            Divisão: <strong style={{ color: 'var(--ink)' }}>{divisionLabel}</strong> · introduza o valor recebido para cada alínea já prevista no orçamento do sistema.
+            {divisions.length === 1
+              ? <>Divisão: <strong style={{ color: 'var(--ink)' }}>{divisions[0].label}</strong> · introduza o valor recebido para cada alínea já prevista no orçamento do sistema.</>
+              : 'Escolha a divisão e introduza o valor recebido para cada alínea.'}
           </p>
         </div>
 
@@ -173,6 +184,21 @@ export default function ContractorBudgetForm({ divisionLabel, items, existing, o
                 padding: '9px 12px', outline: 'none', marginBottom: 22,
               }}
             />
+
+            {divisions.length > 1 && (
+              <div role="group" aria-labelledby="cf-division" style={{ marginBottom: 24 }}>
+                <div id="cf-division" style={{ fontSize: 11, fontWeight: 600, color: 'var(--stone)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
+                  Divisão
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                  {divisions.map(d => (
+                    <button key={d.id} type="button" className="bw-pill" aria-pressed={division?.id === d.id} onClick={() => { setError(null); setDivision(d); }}>
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {sections.map(section => (
               <div key={section.title} style={{ marginBottom: 18 }}>

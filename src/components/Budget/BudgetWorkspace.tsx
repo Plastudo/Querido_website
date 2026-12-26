@@ -33,7 +33,7 @@
  * Fora isso, só React.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
@@ -77,7 +77,8 @@ export interface BudgetWorkspaceProps {
   onAddDivision: () => void;
   onDownloadPdf: () => void;
   onBack: () => void;
-  onAddProposal: (workType: string) => void;
+  /** sem divisão, é o formulário que pergunta para qual é */
+  onAddProposal: (workType?: string) => void;
   onEditProposal: (id: string) => void;
   onDeleteProposal: (id: string) => void;
 }
@@ -220,17 +221,9 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const needsSave = !isSaved || pendingCount > 0;
   const unsavedDiff = pendingCount > 0 ? Math.round(grandTotal) - Math.round(savedTotal) : 0;
 
-  const [proposalStart, setProposalStart] = useState(0);
-
-  const goToTab = (next: typeof tab) => {
-    setProposalStart(0);
-    setTab(next);
-  };
-
   const startProposal = () => {
     setTab('orcamentos');
-    if (divisions.length === 1) onAddProposal(divisions[0].workType);
-    else setProposalStart(n => n + 1);
+    onAddProposal();
   };
 
   return (
@@ -254,10 +247,10 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
 
         {/* separadores — debaixo do contexto partilhado */}
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4 }}>
-          <TabButton active={tab === 'simulacoes'} onClick={() => goToTab('simulacoes')} label="A sua estimativa" />
+          <TabButton active={tab === 'simulacoes'} onClick={() => setTab('simulacoes')} label="A sua estimativa" />
           <TabButton
             active={tab === 'orcamentos'}
-            onClick={() => goToTab('orcamentos')}
+            onClick={() => setTab('orcamentos')}
             label="Propostas de empreiteiros"
             badge={proposals.length}
             style={{ marginLeft: 12 }}
@@ -279,29 +272,19 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               onQuantityChange={props.onQuantityChange}
               onMaterialChange={props.onMaterialChange}
               onRevertItem={props.onRevertItem}
-              onGoToProposals={() => goToTab('orcamentos')}
+              onGoToProposals={() => setTab('orcamentos')}
               proposals={proposals}
             />
           ) : (
-            <>
-              {proposalStart > 0 && (
-                <ProposalStart
-                  key={proposalStart}
-                  divisions={divisions}
-                  onPick={workType => { setProposalStart(0); onAddProposal(workType); }}
-                  onClose={() => setProposalStart(0)}
-                />
-              )}
-              <ProposalsTab
-                divisions={divisions}
-                proposals={proposals}
-                targetBudget={target}
-                simulationTotal={grandTotal}
-                onAddProposal={onAddProposal}
-                onEditProposal={onEditProposal}
-                onDeleteProposal={onDeleteProposal}
-              />
-            </>
+            <ProposalsTab
+              divisions={divisions}
+              proposals={proposals}
+              targetBudget={target}
+              simulationTotal={grandTotal}
+              onAddProposal={onAddProposal}
+              onEditProposal={onEditProposal}
+              onDeleteProposal={onDeleteProposal}
+            />
           )}
         </div>
 
@@ -532,36 +515,6 @@ function SimulationTab(p: SimulationTabProps) {
   );
 }
 
-interface ProposalStartProps {
-  divisions: ProjectDivision[];
-  onPick: (workType: string) => void;
-  onClose: () => void;
-}
-
-function ProposalStart({ divisions, onPick, onClose }: ProposalStartProps) {
-  const ref = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'nearest' });
-    ref.current?.focus({ preventScroll: true });
-  }, []);
-
-  return (
-    <section ref={ref} className="bw-start" tabIndex={-1} aria-labelledby="bw-start-title">
-      <div>
-        <h2 id="bw-start-title">Nova proposta de empreiteiro</h2>
-        <p>Para que divisão é a proposta?</p>
-      </div>
-      <button className="bw-start__close" aria-label="Fechar" onClick={onClose}><Icon.Close /></button>
-      <div className="bw-start__options">
-        {divisions.map(d => (
-          <button key={d.workType} className="bw-pill" onClick={() => onPick(d.workType)}>{d.label}</button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 // ─── Separador: Orçamentos ───────────────────────────────────────────────────
 
 interface ProposalsTabProps {
@@ -684,7 +637,7 @@ function ProposalsTab(p: ProposalsTabProps) {
             {offers.length === 0 && (
               <div className="bw-stack" style={{ margin: '16px 24px', padding: 20, border: `1px dashed ${LINE_2}`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, background: PAPER_WARM }}>
                 <p style={{ margin: 0, maxWidth: 420, font: `400 14px/1.5 ${F_BODY}`, color: 'var(--fg-soft, #6f6a61)', textWrap: 'pretty' as never }}>
-                  Ainda sem propostas. Adicione o orçamento de um empreiteiro para o comparar, alínea a alínea, com os <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> da simulação.
+                  Ainda sem propostas. Adicione a proposta de um empreiteiro para a comparar, alínea a alínea, com os <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> da simulação.
                 </p>
                 <button className="btn btn-primary btn--sm" onClick={() => p.onAddProposal(d.workType)} style={{ flexShrink: 0 }}>Adicionar proposta</button>
               </div>
@@ -721,13 +674,13 @@ function ProposalsTab(p: ProposalsTabProps) {
               onClick={() => { const id = menuAnchor.id; setMenuAnchor(null); p.onEditProposal(id); }}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', font: `500 13px ${F_BODY}`, color: INK_SOFT }}
             >
-              <Icon.Edit /> Editar orçamento
+              <Icon.Edit /> Editar proposta
             </button>
             <button
               onClick={() => { const id = menuAnchor.id; setMenuAnchor(null); p.onDeleteProposal(id); }}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', font: `500 13px ${F_BODY}`, color: RED, borderTop: `1px solid ${HAIRLINE}` }}
             >
-              <Icon.Trash /> Eliminar orçamento
+              <Icon.Trash /> Eliminar proposta
             </button>
           </div>
         </>,

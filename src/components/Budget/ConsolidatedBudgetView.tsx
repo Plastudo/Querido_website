@@ -22,7 +22,7 @@ import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
 import ContractorBudgetForm from './ContractorBudgetForm';
 import BudgetWorkspace, { type ContractorProposal } from './BudgetWorkspace';
-import type { DivisionAlinea } from './contractorBudgetTypes';
+import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
 
 const REGION_MULTIPLIER = {
   Norte:     1.000,
@@ -83,7 +83,6 @@ function findItemLocation(divisions: ProjectDivision[], workType: string, itemId
 }
 
 const PREVIEW_MESSAGE = 'Isto é uma pré-visualização: nada é guardado.';
-const UNSAVED_PROPOSAL_MESSAGE = 'Guarde o orçamento antes de adicionar propostas.';
 
 const dateFmt = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' });
 
@@ -113,9 +112,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   const [divisionIdMap, setDivisionIdMap] = useState<Record<string, number>>({});
   const [contractorBudgets, setContractorBudgets] = useState<ContractorBudgetWithItems[]>([]);
   const [contractorForm, setContractorForm] = useState<{
-    divisionId: number;
-    divisionLabel: string;
-    items: DivisionAlinea[];
+    divisions: ProposalDivision[];
     existing?: ContractorBudgetWithItems;
   } | null>(null);
 
@@ -258,28 +255,32 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       systemTotal: item.totalPrice * multiplier,
     })));
 
-  const handleSaveContractorBudget = async (name: string, items: ContractorItemInput[]) => {
+  const handleSaveContractorBudget = async (divisionId: number, name: string, items: ContractorItemInput[]) => {
     if (!activeBudgetId || !contractorForm) return;
     if (contractorForm.existing) {
       await updateContractorBudget(contractorForm.existing.id, name, items);
     } else {
-      await createContractorBudget(activeBudgetId, contractorForm.divisionId, name, items);
+      await createContractorBudget(activeBudgetId, divisionId, name, items);
     }
     setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
     setContractorForm(null);
   };
 
-  const handleAddProposal = (workType: string) => {
+  const showNotice = (message: string) => {
+    setSaveError(message);
+    setTimeout(() => setSaveError(current => (current === message ? null : current)), 5000);
+  };
+
+  const toProposalDivision = (division: ProjectDivision): ProposalDivision => ({
+    id: divisionIdMap[division.workType], label: division.label, items: buildAlineas(division),
+  });
+
+  const handleAddProposal = (workType?: string) => {
     if (preview) { setSaveError(PREVIEW_MESSAGE); return; }
-    if (!activeBudgetId) {
-      setSaveError(UNSAVED_PROPOSAL_MESSAGE);
-      setTimeout(() => setSaveError(current => (current === UNSAVED_PROPOSAL_MESSAGE ? null : current)), 5000);
-      return;
-    }
-    const division = divisions.find(d => d.workType === workType);
-    const divisionId = divisionIdMap[workType];
-    if (!division || divisionId === undefined) return;
-    withAuth(() => setContractorForm({ divisionId, divisionLabel: division.label, items: buildAlineas(division) }));
+    if (!activeBudgetId) { showNotice('Guarde o orçamento antes de adicionar propostas.'); return; }
+    const options = divisions.filter(d => divisionIdMap[d.workType] !== undefined && (!workType || d.workType === workType));
+    if (options.length === 0) { showNotice('Não foi possível abrir a proposta. Atualize a página e tente novamente.'); return; }
+    withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision) }));
   };
 
   const handleEditProposal = (id: string) => {
@@ -287,13 +288,13 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     if (!cb) return;
     const division = divisions.find(d => divisionIdMap[d.workType] === cb.division_id);
     if (!division) return;
-    setContractorForm({ divisionId: cb.division_id, divisionLabel: division.label, items: buildAlineas(division), existing: cb });
+    setContractorForm({ divisions: [toProposalDivision(division)], existing: cb });
   };
 
   const handleDeleteProposal = async (id: string) => {
     const cb = contractorBudgets.find(c => c.id === id);
     if (!cb) return;
-    if (!confirm(`Eliminar o orçamento de "${cb.contractor_name}"? Esta ação não pode ser desfeita.`)) return;
+    if (!confirm(`Eliminar a proposta de "${cb.contractor_name}"? Esta ação não pode ser desfeita.`)) return;
     await deleteContractorBudget(id);
     setContractorBudgets(prev => prev.filter(c => c.id !== id));
   };
@@ -515,8 +516,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
       {contractorForm && (
         <ContractorBudgetForm
-          divisionLabel={contractorForm.divisionLabel}
-          items={contractorForm.items}
+          divisions={contractorForm.divisions}
           existing={contractorForm.existing}
           onSave={handleSaveContractorBudget}
           onClose={() => setContractorForm(null)}

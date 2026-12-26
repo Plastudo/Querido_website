@@ -9,3 +9,9 @@ export interface DivisionAlinea {
   systemUnitPrice: number;
   systemTotal: number;
 }
+
+export interface ProposalDivision {
+  id: number;
+  label: string;
+  items: DivisionAlinea[];
+}
