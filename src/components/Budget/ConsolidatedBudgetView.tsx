@@ -274,7 +274,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   const divisionCount = divisions.length;
   const title = divisionCount === 1
     ? `Orçamento ${divisions[0].label}`
-    : `Obra Completa · ${divisionCount} divisões`;
+    : 'Obra completa';
 
   // ── Propostas de empreiteiros, no formato do BudgetWorkspace ────────────────
 
