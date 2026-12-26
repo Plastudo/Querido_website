@@ -597,7 +597,13 @@ export default function QuestionRenderer({
                       value={qty}
                       integer
                       live
-                      onChange={n => setCounterCounts(prev => ({ ...prev, [opt.value]: n }))}
+                      onChange={n => setCounterCounts(prev => {
+                        const next = { ...prev, [opt.value]: n };
+                        for (const addon of linkedAddons) {
+                          if (next[addon.value] > 0) next[addon.value] = n;
+                        }
+                        return next;
+                      })}
                     />
                   </div>
                   {qty > 0 && linkedAddons.map(addon => {
