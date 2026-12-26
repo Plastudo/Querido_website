@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { customProjectName, projectName } from '../../utils/projectName';
 import type { Project, ProjectDivision, BudgetItem, ItemOverride } from '../../types';
 import { UNIT_LABEL } from '../../utils/units';
-import type { PDFData } from '../../utils/exportPDF';
+import type { PDFData } from '../../utils/budgetDocument';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import {
   createClientBudget,

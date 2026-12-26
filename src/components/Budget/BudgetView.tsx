@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { Budget, BudgetItem, BudgetSection, BudgetCategory, Unit, Region } from '../../types';
 import { UNIT_LABEL } from '../../utils/units';
-import type { PDFData } from '../../utils/exportPDF';
+import type { PDFData } from '../../utils/budgetDocument';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

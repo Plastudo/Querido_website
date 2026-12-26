@@ -1,258 +1,166 @@
-import { fileSlug } from './projectName';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import type { BudgetSection, Region, Unit } from '../types';
+import { COLOR, M, type BudgetDocument, type DocFont, type DocTable } from './budgetDocument';
+import type { FontFiles } from './documentFonts';
 
-const UNIT_LABEL: Record<Unit, string> = { m2: 'm2', ml: 'ml', m3: 'm3', un: 'un', hr: 'h', vb: 'vb' };
+const toBinary = (file: ArrayBuffer) => {
+  let out = '';
+  for (const byte of new Uint8Array(file)) out += String.fromCharCode(byte);
+  return out;
+};
 
-const fmtPDF = (n: number) =>
-  new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' EUR';
-
-// jsPDF's built-in Helvetica uses WinAnsiEncoding and cannot render
-// multi-byte Unicode chars (€, —) or some accented glyphs reliably.
-// Map every problematic char to a safe ASCII/Latin-1 equivalent.
-function pdf(s: string): string {
-  return s
-    .normalize('NFD')
-    // Remove all Unicode combining marks (U+0300..U+036F) via \p{M}
-    .replace(/\p{M}/gu, '')
-    // Replace anything above Latin-1 (U+00FF) that slipped through
-    .replace(/[^ -ÿ]/gu, '-');
+interface TextOptions {
+  font?: DocFont;
+  size: number;
+  color: string;
+  align?: 'left' | 'center' | 'right';
+  spacing?: number;
 }
 
-// Design tokens (RGB) — espelha src/styles/tokens.css ("Blueprint encontra lar")
-const PRIMARY   = [217, 119, 66]  as [number, number, number]; // --clay
-const TEXT      = [26, 26, 24]    as [number, number, number]; // --ink
-const TEXT_SEC  = [102, 94, 84] as [number, number, number]; // --stone
-const TEXT_TERT = [115, 106, 95] as [number, number, number]; // --stone-soft
-const SURFACE   = [250, 247, 242] as [number, number, number]; // --paper-warm
-const BORDER    = [205, 205, 204] as [number, number, number]; // --line-2 sobre --paper
-const MATERIAL  = [189, 95, 47]   as [number, number, number]; // --clay-deep
-const WHITE     = [255, 255, 255] as [number, number, number]; // --paper
+export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: string): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4', compress: true });
+  const k = doc.internal.pageSize.getWidth() / M.pageW;
+  const left = M.side;
+  const right = M.pageW - M.side;
 
-export interface PDFData {
-  sections: BudgetSection[];
-  title: string;
-  region: Region;
-  multiplier: number;
-  materialTotal: number;
-  laborTotal: number;
-  overheadTotal?: number;
-  grandTotal: number;
-}
-
-function genRef(date: Date): string {
-  const y = date.getFullYear();
-  const seed = String((date.getMonth() + 1) * 10000 + date.getDate() * 100 + date.getHours()).padStart(6, '0');
-  return `#PB-${y}-${seed}`;
-}
-
-export function exportPDF({
-  sections,
-  title,
-  multiplier,
-  materialTotal,
-  laborTotal,
-  overheadTotal = 0,
-  grandTotal,
-}: PDFData): void {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pageW = doc.internal.pageSize.getWidth();
-  const margin = 14;
-  const now = new Date();
-  const ref = genRef(now);
-
-  const date = now.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' });
-
-  // ── Header ─────────────────────────────────────────────────────────────────
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...PRIMARY);
-  doc.text('ORCAMENTO', margin, 13);
-
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...TEXT_TERT);
-  doc.text(ref, margin, 19);
-
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...TEXT);
-  doc.text(pdf(title), margin, 28);
-
-  // Branding right
-  doc.setFontSize(13);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...PRIMARY);
-  doc.text('Pato + Bravo', pageW - margin, 13, { align: 'right' });
-
-  // Header separator
-  doc.setDrawColor(...BORDER);
-  doc.setLineWidth(0.3);
-  doc.line(margin, 33, pageW - margin, 33);
-
-  // ── Info bar ──────────────────────────────────────────────────────────────
-  const infoY = 38;
-
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...TEXT_TERT);
-  doc.text('DATA', margin, infoY);
-
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...TEXT);
-  doc.text(pdf(date), margin, infoY + 5);
-
-  // Info bar separator
-  doc.setDrawColor(...BORDER);
-  doc.setLineWidth(0.3);
-  doc.line(margin, infoY + 9, pageW - margin, infoY + 9);
-
-  let y = infoY + 15;
-
-  // ── Sections ──────────────────────────────────────────────────────────────
-  for (const section of sections) {
-    const filledItems = section.items.filter(i => i.name.trim() || i.quantity > 0);
-    if (filledItems.length === 0) continue;
-
-    const sectionTotal = filledItems.reduce((sum, i) => sum + i.totalPrice * multiplier, 0);
-
-    doc.setFontSize(7.5);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...TEXT);
-    doc.text(pdf(section.title.toUpperCase()), margin, y);
-
-    const itemRows = filledItems.map((item, idx) => [
-      String(idx + 1),
-      pdf(item.name || '-'),
-      UNIT_LABEL[item.unit] ?? item.unit,
-      item.quantity % 1 === 0 ? String(item.quantity) : item.quantity.toFixed(2),
-      fmtPDF(item.unitPrice * multiplier),
-      fmtPDF(item.totalPrice * multiplier),
-    ]);
-
-    autoTable(doc, {
-      startY: y + 3,
-      head: [['#', 'Descricao', 'Unid.', 'Quant.', 'Preco un.', 'Total']],
-      body: [
-        ...itemRows,
-        ['', '', '', '', 'Subtotal', fmtPDF(sectionTotal)],
-      ],
-      styles: {
-        fontSize: 8,
-        cellPadding: 2.8,
-        valign: 'middle',
-        lineColor: BORDER,
-        lineWidth: 0.2,
-        textColor: TEXT,
-      },
-      headStyles: {
-        fillColor: SURFACE,
-        textColor: TEXT_TERT,
-        fontStyle: 'bold',
-        fontSize: 7,
-        halign: 'left',
-      },
-      alternateRowStyles: { fillColor: SURFACE },
-      columnStyles: {
-        0: { cellWidth: 7,  halign: 'center', textColor: TEXT_TERT },
-        1: { cellWidth: 'auto' },
-        2: { cellWidth: 14, halign: 'center', textColor: TEXT_SEC },
-        3: { cellWidth: 16, halign: 'right',  textColor: TEXT_SEC },
-        4: { cellWidth: 30, halign: 'right',  textColor: TEXT_SEC },
-        5: { cellWidth: 30, halign: 'right',  fontStyle: 'bold' },
-      },
-      didParseCell(data) {
-        const isSubtotal = data.section === 'body' && data.row.index === itemRows.length;
-        if (isSubtotal) {
-          data.cell.styles.fontStyle = 'bold';
-          data.cell.styles.fillColor = SURFACE;
-          if (data.column.index === 4) {
-            data.cell.styles.textColor = TEXT_TERT;
-            data.cell.styles.fontSize = 7;
-          }
-          if (data.column.index === 5) {
-            data.cell.styles.textColor = PRIMARY;
-            data.cell.styles.fontSize = 9;
-          }
-        }
-      },
-      margin: { left: margin, right: margin },
-    });
-
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
+  doc.setProperties({ title: content.plainTitle, author: 'Pato + Bravo' });
+  doc.setLanguage('pt');
+  for (const font of Object.keys(fonts) as DocFont[]) {
+    doc.addFileToVFS(`${font}.ttf`, toBinary(fonts[font]));
+    doc.addFont(`${font}.ttf`, font, 'normal');
   }
 
-  // ── Summary ───────────────────────────────────────────────────────────────
-  const summaryRows: [string, string][] = [
-    ['Materiais',         fmtPDF(materialTotal)],
-    ['Mao-de-obra',       fmtPDF(laborTotal)],
-  ];
-  if (overheadTotal > 0) summaryRows.push(['Custos indiretos', fmtPDF(overheadTotal)]);
-  summaryRows.push(['Total geral', fmtPDF(grandTotal)]);
-  const totalRowIdx = summaryRows.length - 1;
+  const text = (value: string, x: number, middle: number, { font = 'body400', size, color, align = 'left', spacing = 0 }: TextOptions) => {
+    doc.setFont(font, 'normal');
+    doc.setFontSize(size * k);
+    doc.setTextColor(color);
+    const width = doc.getStringUnitWidth(value) * size + spacing * value.length;
+    const start = align === 'left' ? x : align === 'right' ? x - width : x - width / 2;
+    doc.text(value, start * k, (middle + size * 0.348) * k, { charSpace: spacing * k });
+  };
+  const fill = (x: number, y: number, w: number, h: number, color: string) => {
+    doc.setFillColor(color);
+    doc.rect(x * k, y * k, w * k, h * k, 'F');
+  };
+  const rule = (x1: number, x2: number, y: number) => fill(x1, y - 1, x2 - x1, 1, COLOR.line);
+  const dot = (x: number, y: number, size: number, color: string) => {
+    doc.setFillColor(color);
+    doc.circle(x * k, y * k, (size / 2) * k, 'F');
+  };
+  const box = (y: number, height: number, radius: number, border: string, draw: () => void) => {
+    const path = (inset: number, style: 'S' | null) => doc.roundedRect(
+      (left + inset) * k, (y + inset) * k, (right - left - 2 * inset) * k, (height - 2 * inset) * k,
+      (radius - inset) * k, (radius - inset) * k, style,
+    );
+    doc.saveGraphicsState();
+    path(0.5, null);
+    doc.clip();
+    doc.discardPath();
+    draw();
+    doc.restoreGraphicsState();
+    doc.setDrawColor(border);
+    doc.setLineWidth(k);
+    path(0.5, 'S');
+  };
 
-  autoTable(doc, {
-    startY: y + 2,
-    body: summaryRows,
-    styles: { fontSize: 9, cellPadding: 3.5, lineWidth: 0.2, lineColor: BORDER },
-    columnStyles: {
-      0: { cellWidth: 'auto', textColor: TEXT_SEC },
-      1: { cellWidth: 48, halign: 'right', fontStyle: 'bold' },
-    },
-    didParseCell(data) {
-      if (data.row.index === 0) {
-        data.cell.styles.textColor = MATERIAL;
-        if (data.column.index === 1) data.cell.styles.textColor = MATERIAL;
+  const edges = M.cols.reduce<number[]>((acc, w) => [...acc, acc[acc.length - 1] + w], [left + 1]);
+
+  const drawTable = (table: DocTable, top: number) => {
+    let y = top;
+    for (const line of table.title) {
+      text(line, left, y + M.sectionLine / 2, { font: 'body700', size: 11, color: COLOR.ink, spacing: 0.77 });
+      y += M.sectionLine;
+    }
+    y += M.sectionTitleGap;
+
+    box(y, top + table.height - y, 5, COLOR.line, () => {
+      y += 1;
+      fill(left, y - 1, right - left, M.th + 1, COLOR.warm);
+      const head = (label: string, x: number, align: TextOptions['align']) =>
+        text(label, x, y + (M.th - 1) / 2, { font: 'body700', size: 9.5, color: COLOR.stoneSoft, align, spacing: 0.66 });
+      head('#', edges[0] + 19, 'center');
+      head('DESCRIÇÃO', edges[1] + 10, 'left');
+      head('UNID.', (edges[2] + edges[3]) / 2, 'center');
+      head('QUANT.', edges[4] - 10, 'right');
+      head('PREÇO UN.', edges[5] - 10, 'right');
+      head('TOTAL', edges[6] - 14, 'right');
+      y += M.th;
+      rule(left, right, y);
+
+      table.rows.forEach((row, i) => {
+        const isLast = i === table.rows.length - 1 && !table.subtotal;
+        const middle = y + (row.height - (isLast ? 0 : 1)) / 2;
+        if (row.index % 2 === 0) fill(left, y, right - left, row.height, COLOR.zebra);
+        text(String(row.index), edges[0] + 19, middle, { size: 10, color: COLOR.stoneSoft, align: 'center' });
+        dot(edges[1] + 12.5, middle, 5, row.dot);
+        row.name.forEach((line, n) =>
+          text(line, edges[1] + 22, middle + (n - (row.name.length - 1) / 2) * M.rowLine, { size: 12, color: COLOR.ink }));
+        text(row.unit, (edges[2] + edges[3]) / 2, middle, { size: 12, color: COLOR.stone, align: 'center' });
+        text(row.quantity, edges[4] - 10, middle, { size: 12, color: COLOR.stone, align: 'right' });
+        text(row.price, edges[5] - 10, middle, { size: 12, color: COLOR.stone, align: 'right' });
+        text(row.total, edges[6] - 14, middle, { font: 'body600', size: 12, color: COLOR.ink, align: 'right' });
+        y += row.height;
+        if (!isLast) rule(left, right, y);
+      });
+
+      if (table.subtotal) {
+        fill(left, y, right - left, M.subtotal + 1, COLOR.warm);
+        text('SUBTOTAL', edges[5] - 10, y + M.subtotal / 2, { font: 'body600', size: 10.5, color: COLOR.stoneSoft, align: 'right', spacing: 0.63 });
+        text(table.subtotal, edges[6] - 14, y + M.subtotal / 2, { font: 'body700', size: 13, color: COLOR.clay, align: 'right' });
       }
-      if (data.row.index === 1) {
-        data.cell.styles.textColor = PRIMARY;
-        if (data.column.index === 1) data.cell.styles.textColor = PRIMARY;
+    });
+  };
+
+  const drawSummary = (top: number) => {
+    const height = 2 + content.summary.length * M.sumRow + M.sumTotal;
+    box(top, height, 8, COLOR.lineStrong, () => {
+      let y = top + 1;
+      for (const row of content.summary) {
+        const middle = y + (M.sumRow - 1) / 2;
+        dot(left + 23, middle, 8, row.dot);
+        text(row.label, left + 36, middle, { size: 13, color: COLOR.stone });
+        text(row.value, right - 19, middle, { font: 'display600', size: 14, color: row.color, align: 'right' });
+        y += M.sumRow;
+        rule(left, right, y);
       }
-      if (data.row.index === totalRowIdx) {
-        data.cell.styles.fillColor = TEXT;
-        data.cell.styles.textColor = WHITE;
-        data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.fontSize = 11;
-        data.cell.styles.cellPadding = 5;
-      }
-    },
-    margin: { left: margin, right: margin },
+      fill(left, y, right - left, M.sumTotal + 1, COLOR.ink);
+      text('Total geral', left + 19, y + 27, { font: 'body600', size: 13.5, color: COLOR.white });
+      text('Valores estimados, sem IVA', left + 19, y + 47, { size: 11, color: COLOR.onDark });
+      text(content.grandTotal, right - 19, y + M.sumTotal / 2, { font: 'display700', size: 22, color: COLOR.white, align: 'right', spacing: -0.5 });
+    });
+    content.note.forEach((line, i) =>
+      text(line, left, top + height + M.noteGap + (i + 0.5) * M.noteLine, { size: 10, color: COLOR.stoneSoft }));
+  };
+
+  content.pages.forEach((page, index) => {
+    if (index > 0) doc.addPage();
+    let y = 0;
+
+    if (index === 0) {
+      text('ORÇAMENTO', left, 36, { font: 'body700', size: 10, color: COLOR.clay, spacing: 0.9 });
+      text(content.reference, left, 55, { size: 12, color: COLOR.stoneSoft, spacing: 0.3 });
+      content.title.forEach((line, i) =>
+        text(line, left, 72 + (i + 0.5) * M.titleLine, { font: 'display600', size: 21, color: COLOR.ink, spacing: -0.4 }));
+      text('Pato + Bravo', right, 42, { font: 'display700', size: 19, color: COLOR.clay, align: 'right', spacing: -0.3 });
+      y = M.headBase + content.title.length * M.titleLine;
+      rule(0, M.pageW, y);
+      fill(0, y, M.pageW, M.info, COLOR.warm);
+      text('DATA', left, y + 21, { font: 'body600', size: 9.5, color: COLOR.stoneSoft, spacing: 0.66 });
+      text(content.date, left, y + 41, { size: 12.5, color: COLOR.ink });
+      y += M.info;
+      rule(0, M.pageW, y);
+    }
+
+    for (const table of page.tables) {
+      drawTable(table, y + table.gap);
+      y += table.gap + table.height;
+    }
+    if (page.summaryGap !== undefined) drawSummary(y + page.summaryGap);
+
+    const footTop = M.pageH - M.foot;
+    rule(0, M.pageW, footTop + 1);
+    text(`Documento gerado em ${content.date} às ${content.time}`, left, footTop + 21.5, { size: 10, color: COLOR.stoneSoft });
+    text(`Página ${index + 1} de ${content.pages.length} · Pato + Bravo`, right, footTop + 21.5, { size: 10, color: COLOR.stoneSoft, align: 'right' });
   });
 
-  // Disclaimer
-  const summaryEndY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 4;
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...TEXT_TERT);
-  doc.text(
-    'Os valores apresentados sao estimativas baseadas em precos medios de mercado em Portugal.',
-    margin,
-    summaryEndY,
-  );
-  doc.text(
-    'Os precos finais podem variar consoante a empresa contratada, materiais e condicoes da obra.',
-    margin,
-    summaryEndY + 4,
-  );
-
-  // ── Footer on every page ──────────────────────────────────────────────────
-  const totalPages = (doc.internal as unknown as { getNumberOfPages: () => number }).getNumberOfPages();
-  for (let p = 1; p <= totalPages; p++) {
-    doc.setPage(p);
-    doc.setDrawColor(...BORDER);
-    doc.setLineWidth(0.3);
-    const footerY = doc.internal.pageSize.getHeight() - 12;
-    doc.line(margin, footerY - 2, pageW - margin, footerY - 2);
-
-    doc.setFontSize(7);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(...TEXT_TERT);
-    doc.text(`Documento gerado em ${pdf(date)}`, margin, footerY + 2);
-    doc.text(`Pagina ${p} de ${totalPages} - Pato + Bravo`, pageW - margin, footerY + 2, { align: 'right' });
-  }
-
-  const slug = fileSlug(title);
-  doc.save(`orcamento_${slug}_${now.toISOString().slice(0, 10)}.pdf`);
+  doc.save(filename);
 }
