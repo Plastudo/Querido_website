@@ -5,6 +5,8 @@ import type { Region, Project } from '../types';
 import { submitLead } from '../services/leadService';
 import Footer from '../components/Footer';
 import HeroCalculator from '../components/HeroCalculator';
+import ExampleBudget from '../components/ExampleBudget';
+import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -295,6 +297,9 @@ export default function Home() {
 
   const hasProject = !!project && project.divisions.length > 0;
   const activeRegion: Region = hasProject ? project!.region : region;
+  const example = useExampleBudget(!hasProject);
+  const exampleDivision = divisions.find(d => d.prefix === EXAMPLE_PREFIX);
+  const firstNumber = example === null ? 2 : 3;
   const projectTotal = project?.divisions.reduce((sum, d) => sum + d.budget.totalPrice, 0) ?? 0;
 
   useEffect(() => {
@@ -455,6 +460,14 @@ export default function Home() {
         </section>
       )}
 
+      {/* ── EXEMPLO (apenas sem projeto) ── */}
+      {!hasProject && example !== null && (
+        <ExampleBudget
+          budget={example}
+          onStart={exampleDivision && (() => handleCategoryClick(exampleDivision))}
+        />
+      )}
+
       {/* ── DIVISÕES ── */}
       <section className="home-sec" id="divisoes" style={{ paddingTop: 48 }}>
         <div className="wrap">
@@ -465,7 +478,7 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2.5 2 V14 H14.5 Z"/><path d="M5.5 14 v-2 M8.5 14 v-2 M11.5 14 v-2"/>
                   </svg>
-                  02 / DIVISÕES
+                  0{firstNumber} / DIVISÕES
                 </span>
                 <h2 className="home-sec__h2">O que está a planear renovar?</h2>
                 <p className="home-sec__sub">Comece por uma divisão — depois pode juntar cozinha, casa de banho e mais divisões na mesma obra.</p>
@@ -553,7 +566,7 @@ export default function Home() {
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="1" y="6" width="14" height="4" rx="1"/><rect x="6" y="6.8" width="4" height="2.4" rx="1.2"/>
                   </svg>
-                  03 / PORQUÊ O PATO + BRAVO
+                  0{firstNumber + 1} / PORQUÊ O PATO + BRAVO
                 </span>
                 <h2 className="home-sec__h2" style={{ color: '#fff' }}>Números honestos, antes da primeira parede.</h2>
               </div>
