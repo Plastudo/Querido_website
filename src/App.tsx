@@ -7,7 +7,6 @@ import AdminRoute from './components/Admin/AdminRoute';
 import Home from './pages/Home';
 import Questionnaire from './pages/Questionnaire';
 import SupabaseQuestionnaire from './pages/SupabaseQuestionnaire';
-import BudgetPreview from './pages/BudgetPreview';
 import ProjectBudget from './pages/ProjectBudget';
 import ClientArea from './pages/ClientArea';
 import About from './pages/About';
@@ -56,7 +55,6 @@ export default function App() {
           <Route path="/privacidade" element={<LegalPending title="Política de Privacidade" />} />
           <Route path="/styleguide" element={<StyleGuide />} />
         </Route>
-        <Route path="/orcamento/preview" element={<><BudgetPreview /><AuthModal /></>} />
 
         {/* ── Admin (standalone, sem Navbar) ────────────────────────────────── */}
         <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />

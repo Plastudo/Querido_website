@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { customProjectName, projectName } from '../../utils/projectName';
 import type { Project, ProjectDivision, BudgetItem, ItemOverride } from '../../types';
 import { UNIT_LABEL } from '../../utils/units';
-import { exportPDF } from '../../utils/exportPDF';
+import type { PDFData } from '../../utils/exportPDF';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import {
   createClientBudget,
@@ -21,6 +22,7 @@ import {
 import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
 import ContractorBudgetForm from './ContractorBudgetForm';
+import BudgetPreview from './BudgetPreview';
 import BudgetWorkspace, { type ContractorProposal } from './BudgetWorkspace';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
 
@@ -92,6 +94,11 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   const { region } = project;
   const multiplier = REGION_MULTIPLIER[region] ?? 1;
   const { withAuth } = useProtectedAction();
+  const location = useLocation();
+  const navigate = useNavigate();
+  // A pré-visualização do PDF tem endereço próprio, para o botão de retroceder a
+  // fechar, mas abre por cima da obra: sair desta página perderia as edições.
+  const showPdf = new URLSearchParams(location.search).has('pdf');
 
   const [divisions, setDivisions] = useState<ProjectDivision[]>(() => cloneDivisions(project.divisions));
   // Última versão conhecida como "guardada" (ou a carregada inicialmente, se ainda
@@ -343,7 +350,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   const editedProject: Project = { name, region, divisions, targetBudget };
 
-  const handleDownloadPdf = () => {
+  const buildPdfData = (): PDFData => {
     const sections = divisions.flatMap(d =>
       d.budget.sections.map(s => ({
         ...s,
@@ -356,7 +363,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     const materialTotal = allItems.reduce((sum, i) => sum + resolveSplit(i).material * i.quantity * multiplier, 0);
     const laborTotal = allItems.reduce((sum, i) => sum + resolveSplit(i).labor * i.quantity * multiplier, 0);
     const overheadTotal = allItems.reduce((sum, i) => sum + resolveSplit(i).overhead * i.quantity * multiplier, 0);
-    exportPDF({ sections, title, region, multiplier, materialTotal, laborTotal, overheadTotal, grandTotal });
+    return { sections, title, region, multiplier, materialTotal, laborTotal, overheadTotal, grandTotal };
   };
 
   const confirmSaved = () => {
@@ -422,30 +429,34 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   return (
     <>
-      <BudgetWorkspace
-        projectTitle={title}
-        onProjectTitleChange={handleNameChange}
-        divisions={displayDivisions}
-        targetBudget={targetBudget ?? null}
-        proposals={proposals}
-        editedItemIds={editedItemIds}
-        pendingCount={editedItemIds.length}
-        isSaved={!!activeBudgetId}
-        savedTotal={savedTotal}
-        isSaving={isSaving}
-        onQuantityChange={handleQuantityChange}
-        onMaterialChange={handleMaterialChange}
-        onRevertItem={handleRevertItem}
-        onTargetBudgetChange={handleTargetBudgetChange}
-        onSave={() => withAuth(handleSaveClick)}
-        onDiscard={handleDiscard}
-        onAddDivision={() => onAddDivision?.(editedProject, activeBudgetId)}
-        onDownloadPdf={() => withAuth(handleDownloadPdf)}
-        onBack={() => onBack?.(editedProject, activeBudgetId)}
-        onAddProposal={handleAddProposal}
-        onEditProposal={handleEditProposal}
-        onDeleteProposal={handleDeleteProposal}
-      />
+      <div inert={showPdf} style={{ display: 'contents' }}>
+        <BudgetWorkspace
+          projectTitle={title}
+          onProjectTitleChange={handleNameChange}
+          divisions={displayDivisions}
+          targetBudget={targetBudget ?? null}
+          proposals={proposals}
+          editedItemIds={editedItemIds}
+          pendingCount={editedItemIds.length}
+          isSaved={!!activeBudgetId}
+          savedTotal={savedTotal}
+          isSaving={isSaving}
+          onQuantityChange={handleQuantityChange}
+          onMaterialChange={handleMaterialChange}
+          onRevertItem={handleRevertItem}
+          onTargetBudgetChange={handleTargetBudgetChange}
+          onSave={() => withAuth(handleSaveClick)}
+          onDiscard={handleDiscard}
+          onAddDivision={() => onAddDivision?.(editedProject, activeBudgetId)}
+          onDownloadPdf={() => navigate({ search: '?pdf' }, { state: location.state })}
+          onBack={() => onBack?.(editedProject, activeBudgetId)}
+          onAddProposal={handleAddProposal}
+          onEditProposal={handleEditProposal}
+          onDeleteProposal={handleDeleteProposal}
+        />
+      </div>
+
+      {showPdf && <BudgetPreview data={buildPdfData()} onClose={() => navigate(-1)} />}
 
       {/* Escolha "atualizar vs. guardar como novo" — só existe quando já há um
           orçamento guardado; abre por cima do botão de guardar. */}

@@ -1,8 +1,9 @@
-import { fileSlug } from '../utils/projectName';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { exportPDF, type PDFData } from '../utils/exportPDF';
-import { useProtectedAction } from '../hooks/useProtectedAction';
-import { UNIT_LABEL } from '../utils/units';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { fileSlug } from '../../utils/projectName';
+import { exportPDF, type PDFData } from '../../utils/exportPDF';
+import { useProtectedAction } from '../../hooks/useProtectedAction';
+import { UNIT_LABEL } from '../../utils/units';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -13,16 +14,21 @@ function genRef(date: Date): string {
   return `#PB-${y}-${seed}`;
 }
 
-export default function BudgetPreview() {
-  const { state } = useLocation();
-  const navigate = useNavigate();
-  const { withAuth } = useProtectedAction();
-  const data = state as PDFData | null;
+interface Props {
+  data: PDFData;
+  onClose: () => void;
+}
 
-  if (!data) {
-    navigate('/', { replace: true });
-    return null;
-  }
+export default function BudgetPreview({ data, onClose }: Props) {
+  const { withAuth } = useProtectedAction();
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+    rootRef.current?.focus();
+    return () => { document.body.style.overflow = overflow; };
+  }, []);
 
   const { sections, title, multiplier, materialTotal, laborTotal, overheadTotal = 0, grandTotal } = data;
 
@@ -49,8 +55,14 @@ export default function BudgetPreview() {
     material:  'var(--clay-deep)',
   };
 
-  return (
-    <div style={{ minHeight: '100vh', background: 'rgb(234, 234, 234)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-family)' }}>
+  return createPortal(
+    <div
+      ref={rootRef}
+      role="region"
+      aria-label="Pré-visualização do PDF"
+      tabIndex={-1}
+      style={{ position: 'fixed', inset: 0, zIndex: 150, overflowY: 'auto', outline: 'none', background: 'rgb(234, 234, 234)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-family)' }}
+    >
 
       {/* ── Top bar ─────────────────────────────────────────────────────────── */}
       <div style={{
@@ -59,11 +71,11 @@ export default function BudgetPreview() {
         borderBottom: `1px solid ${C.border}`,
         display: 'flex', alignItems: 'center',
         padding: '0 24px',
-        height: 52,
+        height: 52, flexShrink: 0,
         gap: 16,
       }}>
         <button
-          onClick={() => navigate(-1)}
+          onClick={onClose}
           style={{
             display: 'flex', alignItems: 'center', gap: 7,
             fontSize: 14, color: C.textSec,
@@ -347,6 +359,7 @@ export default function BudgetPreview() {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
