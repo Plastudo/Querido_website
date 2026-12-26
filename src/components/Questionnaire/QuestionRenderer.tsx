@@ -102,7 +102,7 @@ function OptionButton({
               <div style={{
                 position: 'absolute', right: 0, bottom: 28, zIndex: 10,
                 background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-                borderRadius: 10, padding: '12px 14px', width: 260,
+                borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
                 boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
                 fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
               }}>
@@ -181,7 +181,7 @@ function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetai
             <div style={{
               position: 'absolute', right: 0, bottom: 28, zIndex: 10,
               background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-              borderRadius: 10, padding: '12px 14px', width: 260,
+              borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
               boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
               fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
             }}>
@@ -207,7 +207,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
         marginLeft: indent ? 16 : 0,
         background: checked ? 'rgba(83,74,183,0.06)' : 'rgba(29,29,31,0.03)',
         border: `1px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
-        borderRadius: 10,
+        borderRadius: 'var(--radius)',
         cursor: 'pointer',
         userSelect: 'none',
       }}
@@ -241,7 +241,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
             <div style={{
               position: 'absolute', right: 0, bottom: 26, zIndex: 10,
               background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-              borderRadius: 10, padding: '12px 14px', width: 260,
+              borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
               boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
               fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
             }}>
@@ -578,7 +578,7 @@ export default function QuestionRenderer({
                     padding: '12px 16px',
                     background: qty > 0 ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'var(--parchment)',
                     border: `1.5px solid ${qty > 0 ? 'var(--clay)' : 'var(--line-2)'}`,
-                    borderRadius: 10,
+                    borderRadius: 'var(--radius)',
                     transition: 'border-color 0.15s, background 0.15s',
                   }}>
                     <div style={{ flex: 1 }}>
@@ -596,7 +596,7 @@ export default function QuestionRenderer({
                         onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: Math.max(0, (prev[opt.value] ?? 0) - 1) }))}
                         disabled={qty === 0}
                         style={{
-                          width: 32, height: 32, borderRadius: '6px 0 0 6px',
+                          width: 32, height: 32, borderRadius: 'var(--radius-sm) 0 0 var(--radius-sm)',
                           border: '1px solid var(--line-2)', borderRight: 'none',
                           background: qty === 0 ? 'rgba(0,0,0,0.03)' : '#fff',
                           fontSize: 17, lineHeight: 1, cursor: qty === 0 ? 'not-allowed' : 'pointer',
@@ -614,7 +614,7 @@ export default function QuestionRenderer({
                       <button
                         onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: (prev[opt.value] ?? 0) + 1 }))}
                         style={{
-                          width: 32, height: 32, borderRadius: '0 6px 6px 0',
+                          width: 32, height: 32, borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
                           border: '1px solid var(--line-2)', borderLeft: 'none',
                           background: '#fff', fontSize: 17, lineHeight: 1, cursor: 'pointer',
                           color: 'var(--ink)',
@@ -635,7 +635,7 @@ export default function QuestionRenderer({
                           padding: '9px 14px', marginLeft: 16,
                           background: checked ? 'color-mix(in srgb, var(--clay) 6%, white)' : 'rgba(0,0,0,0.02)',
                           border: `1px solid ${checked ? 'var(--clay)' : 'var(--line-2)'}`,
-                          borderRadius: 8, cursor: 'pointer', userSelect: 'none',
+                          borderRadius: 'var(--radius)', cursor: 'pointer', userSelect: 'none',
                         }}
                       >
                         <div style={{

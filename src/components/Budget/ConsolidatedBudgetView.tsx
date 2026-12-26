@@ -473,7 +473,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
             onClick={handleUpdate}
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-family)', borderBottom: '1px solid var(--color-border-subtle)' }}
           >
-            <span style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--color-primary-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <span style={{ width: 32, height: 32, borderRadius: 'var(--radius-sm)', background: 'var(--color-primary-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <svg width="14" height="14" fill="none" stroke="var(--color-primary)" viewBox="0 0 24 24" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-3.65" />
               </svg>
@@ -487,7 +487,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
             onClick={handleSaveAsNew}
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-family)', borderBottom: '1px solid var(--color-border-subtle)' }}
           >
-            <span style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <span style={{ width: 32, height: 32, borderRadius: 'var(--radius-sm)', background: 'rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <svg width="14" height="14" fill="none" stroke="var(--color-text-secondary)" viewBox="0 0 24 24" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
                 <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
@@ -510,7 +510,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       {saveError && (
         <div className="bw-popup" role="status" style={{
           background: '#fee2e2', color: '#dc2626', padding: '10px 16px',
-          borderRadius: 8, fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+          borderRadius: 'var(--radius)', fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
         }}>
           {saveError}
         </div>
@@ -519,7 +519,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       {isSaving && (
         <div className="bw-popup" role="status" style={{
           background: 'var(--ink)', color: '#fff', padding: '10px 16px',
-          borderRadius: 8, fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+          borderRadius: 'var(--radius)', fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
         }}>
           A guardar…
         </div>

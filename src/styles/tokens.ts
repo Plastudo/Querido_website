@@ -52,13 +52,13 @@ export const categories = [
 export type CategoryId = typeof categories[number]['id'];
 
 export const radius = {
-  card:      '3px',
-  icon:      '3px',
-  button:    '3px',
-  input:     '3px',
-  badge:     '999px',
-  badgeSm:   '3px',
-  progress:  '3px',
+  card:      '8px',
+  icon:      '8px',
+  button:    '8px',
+  input:     '8px',
+  badge:     '6px',
+  badgeSm:   '6px',
+  progress:  '8px',
 } as const;
 
 export const fontSize = {

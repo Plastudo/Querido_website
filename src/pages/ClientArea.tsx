@@ -191,7 +191,7 @@ export default function ClientArea() {
         minHeight: 'calc(100vh - 64px)', fontFamily: 'var(--font-family)', padding: '0 24px',
       }}>
         <div style={{
-          width: 64, height: 64, borderRadius: 16,
+          width: 64, height: 64, borderRadius: 'var(--radius)',
           background: 'var(--color-primary-bg)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24,
         }}>

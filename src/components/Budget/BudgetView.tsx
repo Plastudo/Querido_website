@@ -252,7 +252,7 @@ export default function BudgetView({
         {/* Total */}
         <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{
-            width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+            width: 40, height: 40, borderRadius: 'var(--radius)', flexShrink: 0,
             background: 'var(--color-primary)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -276,7 +276,7 @@ export default function BudgetView({
         {/* Materials */}
         <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{
-            width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+            width: 40, height: 40, borderRadius: 'var(--radius)', flexShrink: 0,
             background: 'var(--cat-eletricidade-bg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -300,7 +300,7 @@ export default function BudgetView({
         {/* Labor */}
         <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{
-            width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+            width: 40, height: 40, borderRadius: 'var(--radius)', flexShrink: 0,
             background: 'var(--cat-casabanho-bg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -346,7 +346,7 @@ export default function BudgetView({
               >
                 {/* Icon */}
                 <div style={{
-                  width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                  width: 36, height: 36, borderRadius: 'var(--radius)', flexShrink: 0,
                   background: iconBg,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>

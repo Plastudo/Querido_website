@@ -109,7 +109,7 @@ const RED = '#b23b32';
 const BAND_HEAD = 'rgba(217,119,66,0.09)';
 const BAND_BODY = 'rgba(217,119,66,0.055)';
 
-const CARD_RADIUS = 16;
+const CARD_RADIUS = 'var(--radius)';
 
 // ─── Formatação ──────────────────────────────────────────────────────────────
 
@@ -360,7 +360,7 @@ function SimulationTab(p: SimulationTabProps) {
               className="bw-div"
               style={{ width: '100%', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', alignItems: 'center', gap: 16, padding: '15px 24px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
             >
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
+              <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ font: `600 18px/1.1 ${F_DISPLAY}`, letterSpacing: '-0.025em', color: INK }}>{d.label}</div>
                 <div style={{ marginTop: 4, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{countItems(d)} alíneas</div>
@@ -570,7 +570,7 @@ function ProposalsTab(p: ProposalsTabProps) {
         return (
           <div key={d.workType} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
             <div className="bw-div" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 16, padding: '15px 24px', borderBottom: `1px solid ${LINE}` }}>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
+              <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
               <div>
                 <div style={{ font: `600 18px/1.1 ${F_DISPLAY}`, letterSpacing: '-0.025em', color: INK }}>{d.label}</div>
                 <div style={{ marginTop: 4, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>
@@ -663,7 +663,7 @@ function ProposalsTab(p: ProposalsTabProps) {
       {menuAnchor && createPortal(
         <>
           <div onClick={() => setMenuAnchor(null)} style={{ position: 'fixed', inset: 0, zIndex: 200 }} />
-          <div style={{ position: 'fixed', top: menuAnchor.top, right: menuAnchor.right, background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: 10, boxShadow: '0 14px 32px -10px rgba(26,26,24,0.25)', overflow: 'hidden', minWidth: 172, zIndex: 201 }}>
+          <div style={{ position: 'fixed', top: menuAnchor.top, right: menuAnchor.right, background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: 'var(--radius)', boxShadow: '0 14px 32px -10px rgba(26,26,24,0.25)', overflow: 'hidden', minWidth: 172, zIndex: 201 }}>
             <button
               onClick={() => { const id = menuAnchor.id; setMenuAnchor(null); p.onEditProposal(id); }}
               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', font: `500 13px ${F_BODY}`, color: INK_SOFT }}
@@ -1079,7 +1079,7 @@ function TabButton({ active, onClick, label, badge, style }: { active: boolean; 
     >
       <span style={{ fontFamily: F_DISPLAY, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', color: active ? CLAY_DEEP : STONE }}>{label}</span>
       {badge != null && badge > 0 && (
-        <span style={{ font: `400 11px ${F_MONO}`, color: '#fff', background: STONE, borderRadius: 999, margin: '-4px 0', padding: '2px 7px' }}>{badge}</span>
+        <span style={{ font: `400 11px ${F_MONO}`, color: '#fff', background: STONE, borderRadius: 'var(--radius-sm)', margin: '-4px 0', padding: '2px 7px' }}>{badge}</span>
       )}
     </button>
   );

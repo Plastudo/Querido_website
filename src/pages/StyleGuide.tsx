@@ -301,11 +301,11 @@ export default function StyleGuide() {
       <Section title="Tokens — Raios, espaçamento e animações">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 48px' }}>
           <div>
-            <TokenRow name="--radius-card"     value="16px" />
-            <TokenRow name="--radius-button"   value="12px" />
-            <TokenRow name="--radius-input"    value="10px" />
-            <TokenRow name="--radius-badge"    value="999px" />
-            <TokenRow name="--radius-progress" value="2px" />
+            <TokenRow name="--radius-card"     value="8px" />
+            <TokenRow name="--radius-button"   value="8px" />
+            <TokenRow name="--radius-input"    value="8px" />
+            <TokenRow name="--radius-badge"    value="6px" />
+            <TokenRow name="--radius-progress" value="8px" />
           </div>
           <div>
             <TokenRow name="--transition-fast" value="0.10s ease" />

@@ -67,7 +67,8 @@
   --price:     700 13px/1.2  var(--font-mono);
 
   /* ── Forma & elevação ── */
-  --radius:      3px;
+  --radius:      8px;
+  --radius-sm:   6px;
   --radius-lg:   8px;
   --radius-pill: 100px;
   --maxw:        1240px;
@@ -174,8 +175,8 @@
   --radius-icon:     var(--radius);
   --radius-button:   var(--radius);
   --radius-input:    var(--radius);
-  --radius-badge:    999px;
-  --radius-badge-sm: var(--radius);
+  --radius-badge:    var(--radius-sm);
+  --radius-badge-sm: var(--radius-sm);
   --radius-progress: var(--radius);
 
   /* ── Animações ── */

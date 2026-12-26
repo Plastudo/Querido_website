@@ -66,7 +66,7 @@ export default function Navbar() {
             {count > 0 && (
               <span style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                minWidth: 18, height: 18, borderRadius: 9,
+                minWidth: 18, height: 18, borderRadius: 'var(--radius-sm)',
                 background: 'var(--color-primary)',
                 color: '#fff',
                 fontSize: 10, fontWeight: 700,
