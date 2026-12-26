@@ -1,9 +1,10 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, useParams } from 'react-router-dom';
 import './i18n';
 import Navbar from './components/Navbar';
 import AuthModal from './components/auth/AuthModal';
 import ProtectedRoute from './components/ProtectedRoute';
-import AdminRoute from './components/Admin/AdminRoute';
+import AdminRoute, { AdminLoading } from './components/Admin/AdminRoute';
 import Home from './pages/Home';
 import Questionnaire from './pages/Questionnaire';
 import SupabaseQuestionnaire from './pages/SupabaseQuestionnaire';
@@ -13,12 +14,23 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import LegalPending from './pages/LegalPending';
 import StyleGuide from './pages/StyleGuide';
-import AdminDashboard from './pages/Admin/AdminDashboard';
-import QuestionnaireEditor from './pages/Admin/QuestionnaireEditor';
-import Publish from './pages/Admin/Publish';
-import { PreviewLayout, PreviewHome, PreviewQuestionnaire, PreviewBudget } from './pages/Admin/Preview';
 import { useDivisions } from './hooks/useDivisions';
 import FeedbackWidget from './components/FeedbackWidget';
+
+// Depois de uma publicação, o ficheiro antigo deixa de existir: recarrega a página uma vez.
+const AdminApp = lazy(async () => {
+  const key = 'admin-reloaded';
+  try {
+    const page = await import('./pages/Admin/AdminApp');
+    sessionStorage.removeItem(key);
+    return page;
+  } catch (error) {
+    if (sessionStorage.getItem(key)) throw error;
+    sessionStorage.setItem(key, '1');
+    window.location.reload();
+    return new Promise<never>(() => {});
+  }
+});
 
 function SupabaseQuestionnairePage() {
   const { prefix = '' } = useParams<{ prefix: string }>();
@@ -57,14 +69,16 @@ export default function App() {
         </Route>
 
         {/* ── Admin (standalone, sem Navbar) ────────────────────────────────── */}
-        <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-        <Route path="/admin/editor/:prefix" element={<AdminRoute><QuestionnaireEditor /></AdminRoute>} />
-        <Route path="/admin/publicar" element={<AdminRoute><Publish /></AdminRoute>} />
-        <Route path="/admin/preview" element={<AdminRoute><PreviewLayout /></AdminRoute>}>
-          <Route index element={<PreviewHome />} />
-          <Route path="orcamento" element={<PreviewBudget />} />
-          <Route path=":prefix" element={<PreviewQuestionnaire />} />
-        </Route>
+        <Route
+          path="/admin/*"
+          element={
+            <AdminRoute>
+              <Suspense fallback={<AdminLoading text="A carregar…" />}>
+                <AdminApp />
+              </Suspense>
+            </AdminRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );
