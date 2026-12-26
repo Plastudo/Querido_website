@@ -55,4 +55,5 @@ Sala, Quarto, Escritório, Corredor, Garagem (por implementar no Admin Editor)
 
 - Sem comentários desnecessários no código
 - Textos do site: `t('Texto em português')` e a tradução em `src/i18n/en.json`. O admin fica só em português
+- Textos da base de dados: `tc(texto)` ao mostrar e a tradução em `src/i18n/content.en.json`; sem tradução, aparece em português
 - Variáveis de ambiente: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`

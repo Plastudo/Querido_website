@@ -5,7 +5,7 @@ import {
   deleteClientBudget,
   type ClientBudgetSummary,
 } from '../services/clientBudgetService';
-import { dateLocale, t } from '../i18n';
+import { dateLocale, t, tc } from '../i18n';
 import { customProjectName, projectName } from '../utils/projectName';
 
 function formatDate(iso: string): string {
@@ -75,7 +75,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
                 }}
               >
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--color-primary)', display: 'inline-block' }} />
-                {label}
+                {tc(label)}
               </span>
             ))}
           </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isEnglish, t } from '../../i18n';
+import { isEnglish, t, tc } from '../../i18n';
 
 interface Props {
   themes: string[];
@@ -52,10 +52,10 @@ export default function TapeProgress({ themes, current, percent }: Props) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
-      aria-valuetext={`${percent}%, ${t(themes[current] ?? '')}`}
+      aria-valuetext={`${percent}%, ${tc(themes[current] ?? '')}`}
     >
       <div ref={rulerRef} className="qt__ruler" aria-hidden="true">
-        {themes.map((name, i) => <span key={i}>{t(name)}</span>)}
+        {themes.map((name, i) => <span key={i}>{tc(name)}</span>)}
       </div>
 
       {width > 0 && (
@@ -70,10 +70,10 @@ export default function TapeProgress({ themes, current, percent }: Props) {
           </div>
           <div className="qt__names" aria-hidden="true">
             {compact
-              ? <span className="is-current">{t(themes[current] ?? '')}</span>
+              ? <span className="is-current">{tc(themes[current] ?? '')}</span>
               : themes.map((name, i) => (
                   <span key={i} className={i === current ? 'is-current' : undefined} style={{ width: labels[i] + spare }}>
-                    {t(name)}
+                    {tc(name)}
                   </span>
                 ))}
           </div>

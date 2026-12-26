@@ -25,7 +25,7 @@ import ContractorBudgetForm from './ContractorBudgetForm';
 import BudgetPreview from './BudgetPreview';
 import BudgetWorkspace, { type ContractorProposal } from './BudgetWorkspace';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
-import { dateLocale, t } from '../../i18n';
+import { dateLocale, isEnglish, t, tc } from '../../i18n';
 
 const REGION_MULTIPLIER = {
   Norte:     1.000,
@@ -56,7 +56,7 @@ function cloneDivisions(divisions: ProjectDivision[]): ProjectDivision[] {
       ...d.budget,
       sections: d.budget.sections.map(s => ({
         ...s,
-        items: s.items.map(i => ({ ...i })),
+        items: s.items.map(i => ({ ...i, name: tc(i.name) })),
       })),
     },
   }));
@@ -253,8 +253,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   const buildAlineas = (division: ProjectDivision): DivisionAlinea[] =>
     division.budget.sections.flatMap(s => s.items.map(item => ({
       optionId: Number(item.id),
-      sectionTitle: s.title,
-      name: item.name,
+      sectionTitle: tc(s.title),
+      name: tc(item.name),
       unit: unitLabel(item.unit),
       systemQuantity: item.quantity,
       systemUnitPrice: item.unitPrice * multiplier,
@@ -278,7 +278,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   };
 
   const toProposalDivision = (division: ProjectDivision): ProposalDivision => ({
-    id: divisionIdMap[division.workType], label: division.label, items: buildAlineas(division),
+    id: divisionIdMap[division.workType], label: tc(division.label), items: buildAlineas(division),
   });
 
   const handleAddProposal = (workType?: string) => {
@@ -328,14 +328,18 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   // (o estado `divisions` mantém-se sempre em preço base; só a apresentação e a
   // escrita de volta — ver handleMaterialChange — passam pelo multiplicador.)
 
+  const english = isEnglish();
   const displayDivisions = useMemo<ProjectDivision[]>(() => divisions.map(d => ({
     ...d,
+    label: tc(d.label),
     budget: {
       ...d.budget,
       sections: d.budget.sections.map(s => ({
         ...s,
+        title: tc(s.title),
         items: s.items.map(it => ({
           ...it,
+          name: tc(it.name),
           unitPrice: it.unitPrice * multiplier,
           materialCost: it.materialCost != null ? it.materialCost * multiplier : it.materialCost,
           laborCost: it.laborCost != null ? it.laborCost * multiplier : it.laborCost,
@@ -343,7 +347,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
         })),
       })),
     },
-  })), [divisions, multiplier]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  })), [divisions, multiplier, english]);
 
   // ── Callbacks ────────────────────────────────────────────────────────────────
 
@@ -353,8 +358,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     const sections = divisions.flatMap(d =>
       d.budget.sections.map(s => ({
         ...s,
-        title: divisionCount > 1 ? `${d.label} · ${s.title}` : s.title,
-        items: s.items.map(i => ({ ...i })),
+        title: divisionCount > 1 ? `${tc(d.label)} · ${tc(s.title)}` : tc(s.title),
+        items: s.items.map(i => ({ ...i, name: tc(i.name) })),
       }))
     );
     const allItems = divisions.flatMap(d => d.budget.sections.flatMap(s => s.items));

@@ -3,13 +3,14 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
 import en from './en.json';
+import content from './content.en.json';
 
 // As chaves são os próprios textos em português: o que não tiver tradução aparece em português.
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: en }, pt: { translation: {} } },
+    resources: { en: { translation: { ...en, ...content } }, pt: { translation: {} } },
     fallbackLng: 'pt',
     supportedLngs: ['pt', 'en'],
     load: 'languageOnly',
@@ -23,6 +24,9 @@ const setDocumentLanguage = () => { document.documentElement.lang = isEnglish() 
 export const isEnglish = () => i18n.resolvedLanguage === 'en';
 export const dateLocale = () => (isEnglish() ? 'en-GB' : 'pt-PT');
 export const t = (text: string, values?: Record<string, string | number>): string => i18n.t(text, values);
+
+/** Textos que vêm da base de dados; a tradução está em `content.en.json`. */
+export const tc = (text: string): string => t(text.trim());
 
 setDocumentLanguage();
 i18n.on('languageChanged', setDocumentLanguage);

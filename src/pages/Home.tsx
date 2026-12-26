@@ -7,7 +7,7 @@ import Footer from '../components/Footer';
 import HeroCalculator from '../components/HeroCalculator';
 import ExampleBudget from '../components/ExampleBudget';
 import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
@@ -465,14 +465,14 @@ export default function Home() {
                         </svg>
                       )}
                       <div className="home-room__name">
-                        {div.label}
+                        {tc(div.label)}
                         {!isAvailable && (
                           <span style={{ marginLeft: 8, fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', color: 'var(--stone)', textTransform: 'uppercase' }}>
                             {t('em breve')}
                           </span>
                         )}
                       </div>
-                      <div className="home-room__price">{div.subtitle}</div>
+                      <div className="home-room__price">{tc(div.subtitle ?? '')}</div>
                     </div>
                   );
                 })
@@ -640,7 +640,7 @@ export default function Home() {
                 whiteSpace: 'nowrap', flexShrink: 0,
               }}>
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--clay)', display: 'inline-block' }} />
-                <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: 'var(--clay)' }}>{d.label}</span>
+                <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: 'var(--clay)' }}>{tc(d.label)}</span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--clay)', opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
                   {fmt(d.budget.totalPrice)}
                 </span>

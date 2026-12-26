@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 import type { ProjectDivision } from '../types';
 
 export const MAX_PROJECT_NAME = 60;
@@ -6,7 +6,7 @@ export const MAX_PROJECT_NAME = 60;
 type Labelled = Pick<ProjectDivision, 'label'>[];
 
 const autoProjectName = (divisions: Labelled): string =>
-  divisions.length === 1 ? t('Orçamento {{label}}', { label: divisions[0].label }) : t('Obra completa');
+  divisions.length === 1 ? t('Orçamento {{label}}', { label: tc(divisions[0].label) }) : t('Obra completa');
 
 export const projectName = (project: { name?: string; divisions: Labelled }): string =>
   project.name || autoProjectName(project.divisions);

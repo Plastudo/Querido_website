@@ -1,7 +1,7 @@
 import { Fragment, useRef, useEffect, useState } from 'react';
 import type { LiveBudget } from '../../types/questionnaire';
 import { unitLabel } from '../../utils/units';
-import { t } from '../../i18n';
+import { t, tc } from '../../i18n';
 
 interface Props {
   budget: LiveBudget;
@@ -140,7 +140,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
           {budget.categories.map(cat => (
             <section key={cat.name} className="lb__card">
               <header>
-                <span>{cat.name}</span>
+                <span>{tc(cat.name)}</span>
                 <span>{fmt(cat.subtotal)}</span>
               </header>
 
@@ -154,7 +154,7 @@ export default function LiveBudgetPanel({ budget }: Props) {
                 return (
                   <div key={item.optionId} className="lb__item">
                     <div className="lb__desc">
-                      <span>{item.description}</span>
+                      <span>{tc(item.description)}</span>
                       <small>
                         {item.quantity % 1 === 0 ? item.quantity : item.quantity.toFixed(1)} {unitLabel(item.unit ?? 'vb')} ×{' '}
                         {fmt((item.materialCost + item.laborCost + item.overheadCost) / item.quantity)}

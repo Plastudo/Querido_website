@@ -1,7 +1,7 @@
 import { EXAMPLE_AREA, EXAMPLE_LINES } from '../hooks/useExampleBudget';
 import type { LiveBudget } from '../types/questionnaire';
 import { unitLabel } from '../utils/units';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 
 const eur = (n: number, decimals = 0) =>
   `${n.toLocaleString('pt-PT', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
@@ -61,7 +61,7 @@ export default function ExampleBudget({ budget, onStart }: Props) {
                 {items
                   ? items.map(i => (
                       <tr key={i.optionId}>
-                        <td><span>{i.description}</span></td>
+                        <td><span>{tc(i.description)}</span></td>
                         <td>{qty(i.quantity)}</td>
                         <td>{unitLabel(i.unit ?? 'un')}</td>
                         <td>{eur(i.totalCost / i.quantity, 2)}</td>

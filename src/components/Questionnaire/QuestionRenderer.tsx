@@ -1,7 +1,7 @@
 import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import type { QuestionWithOptions, OptionWithDetails } from '../../types/questionnaire';
 import QuantityStepper from '../QuantityStepper';
-import { t } from '../../i18n';
+import { t, tc } from '../../i18n';
 
 interface Props {
   question: QuestionWithOptions;
@@ -86,7 +86,7 @@ function OptionButton({
         className={`q-option${isSelected ? ' is-selected' : ''}`}
       >
         <span className="q-option__key" />
-        <span className="q-option__label" style={{ flex: 1 }}>{option.label}</span>
+        <span className="q-option__label" style={{ flex: 1 }}>{tc(option.label)}</span>
         {option.addon_info && (
           <div
             style={{ position: 'relative', flexShrink: 0 }}
@@ -107,7 +107,7 @@ function OptionButton({
                 boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
                 fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
               }}>
-                {option.addon_info}
+                {tc(option.addon_info)}
               </div>
             )}
           </div>
@@ -164,7 +164,7 @@ function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetai
         )}
       </div>
       <span style={{ flex: 1, fontSize: 16, fontWeight: 500, color: 'var(--color-text-primary)' }}>
-        {option.label}
+        {tc(option.label)}
       </span>
       {option.addon_info && (
         <div
@@ -186,7 +186,7 @@ function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetai
               boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
               fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
             }}>
-              {option.addon_info}
+              {tc(option.addon_info)}
             </div>
           )}
         </div>
@@ -227,7 +227,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
           </svg>
         )}
       </div>
-      <span style={{ flex: 1, fontSize: 15, color: 'var(--color-text-primary)' }}>{option.label}</span>
+      <span style={{ flex: 1, fontSize: 15, color: 'var(--color-text-primary)' }}>{tc(option.label)}</span>
       {option.addon_info && (
         <div style={{ position: 'relative' }}
           onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}>
@@ -246,7 +246,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
               boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
               fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
             }}>
-              {option.addon_info}
+              {tc(option.addon_info)}
             </div>
           )}
         </div>
@@ -485,7 +485,7 @@ export default function QuestionRenderer({
             display: 'block', width: 5, height: 5, borderRadius: '50%',
             background: 'var(--clay)', flexShrink: 0,
           }} />
-          <span className="q-label" style={{ color: 'var(--stone)' }}>{categoryLabel}</span>
+          <span className="q-label" style={{ color: 'var(--stone)' }}>{tc(categoryLabel)}</span>
         </div>
 
         {/* Texto da pergunta */}
@@ -498,7 +498,7 @@ export default function QuestionRenderer({
           color: 'var(--ink)',
           marginBottom: question.help_text ? 'var(--space-4)' : 'var(--space-8)',
         }}>
-          {question.text}
+          {tc(question.text)}
         </h2>
 
         {/* Texto de ajuda */}
@@ -510,7 +510,7 @@ export default function QuestionRenderer({
             color: 'var(--stone)',
             marginBottom: 'var(--space-6)',
           }}>
-            {renderMarkdown(question.help_text)}
+            {renderMarkdown(tc(question.help_text))}
           </div>
         )}
 
@@ -608,7 +608,7 @@ export default function QuestionRenderer({
                   }}>
                     <div style={{ flex: '1 1 100px', minWidth: 0 }}>
                       <span style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: 'var(--ink)' }}>
-                        {opt.label}
+                        {tc(opt.label)}
                       </span>
                       {unitCost > 0 && (
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--stone)', marginLeft: 8 }}>
@@ -617,7 +617,7 @@ export default function QuestionRenderer({
                       )}
                     </div>
                     <QuantityStepper
-                      label={opt.label}
+                      label={tc(opt.label)}
                       value={qty}
                       integer
                       live
@@ -654,7 +654,7 @@ export default function QuestionRenderer({
                           {checked && <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                         </div>
                         <span style={{ flex: 1, fontFamily: 'var(--font-body)', fontSize: 13, color: 'var(--ink)' }}>
-                          {addon.label}
+                          {tc(addon.label)}
                         </span>
                         {addonCost > 0 && (
                           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone)' }}>
@@ -738,7 +738,7 @@ export default function QuestionRenderer({
           </svg>
           <div className="q-tip-card__body">
             <span className="q-tip-card__label">{t('Nota')}</span>
-            <p className="q-tip-card__text">{question.tip}</p>
+            <p className="q-tip-card__text">{tc(question.tip)}</p>
           </div>
         </div>
       )}
