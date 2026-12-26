@@ -25,7 +25,7 @@ export const M = {
 M.cols[1] = M.pageW - 2 * M.side - 2 - M.cols.reduce((a, b) => a + b, 0);
 
 export const COLOR = {
-  clay: '#d97742', clayDeep: '#bd5f2f', ink: '#1a1a18', stone: '#665e54', stoneSoft: '#736a5f',
+  clay: '#d97742', ink: '#1a1a18', stone: '#665e54', stoneSoft: '#736a5f',
   warm: '#faf7f2', line: '#e4e4e3', lineStrong: '#cdcdcc', white: '#ffffff', onDark: '#a3a3a2',
 };
 
@@ -116,10 +116,10 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
   const title = wrap(clean(data.title), width - 160, s => measure(s, 'display600', 21, -0.4));
   const note = wrap(NOTE, width, s => measure(s, 'body400', 10));
   const summary = [
-    { label: 'Materiais', value: money(materialTotal), color: COLOR.clayDeep, dot: COLOR.clayDeep },
-    { label: 'Mão-de-obra', value: money(laborTotal), color: COLOR.clay, dot: COLOR.clay },
+    { label: 'Materiais', value: money(materialTotal), color: COLOR.ink, dot: COLOR.clay },
+    { label: 'Mão-de-obra', value: money(laborTotal), color: COLOR.ink, dot: COLOR.clay },
     ...(overheadTotal > 0
-      ? [{ label: 'Custos indiretos', value: money(overheadTotal), color: COLOR.ink, dot: COLOR.stone }]
+      ? [{ label: 'Custos indiretos', value: money(overheadTotal), color: COLOR.ink, dot: COLOR.clay }]
       : []),
   ];
 
@@ -153,7 +153,7 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
         id: item.id,
         index: i + 1,
         name,
-        dot: item.category === 'material' ? COLOR.clayDeep : COLOR.clay,
+        dot: COLOR.clay,
         unit: UNIT_LABEL[item.unit] ?? item.unit,
         quantity: (item.quantity % 1 === 0 ? String(item.quantity) : item.quantity.toFixed(2)).replace('.', ','),
         price: money(item.unitPrice * multiplier),
