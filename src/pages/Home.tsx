@@ -6,6 +6,7 @@ import { submitLead } from '../services/leadService';
 import Footer from '../components/Footer';
 import HeroCalculator from '../components/HeroCalculator';
 import ExampleBudget from '../components/ExampleBudget';
+import HouseModel from '../components/HouseModel';
 import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
 
 const fmt = (n: number) =>
@@ -542,15 +543,18 @@ export default function Home() {
       {/* ── MANIFESTO (apenas sem projeto) ── */}
       {!hasProject && (
         <section className="home-manifesto">
-          <div className="wrap">
-            <span className="home-manifesto__quote" aria-hidden="true">“</span>
-            <span className="q-label home-manifesto__label">
-              <span className="q-plus" style={{ width: 9, height: 9 }} />
-              O nosso compromisso
-            </span>
-            <p className="home-manifesto__text">
-              Trazemos o <em>know-how</em> de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.
-            </p>
+          <div className="wrap home-manifesto__in">
+            <div>
+              <span className="home-manifesto__quote" aria-hidden="true">“</span>
+              <span className="q-label home-manifesto__label">
+                <span className="q-plus" style={{ width: 9, height: 9 }} />
+                O nosso compromisso
+              </span>
+              <p className="home-manifesto__text">
+                Trazemos o <em>know-how</em> de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.
+              </p>
+            </div>
+            <HouseModel />
           </div>
         </section>
       )}
