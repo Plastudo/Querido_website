@@ -488,7 +488,7 @@ export default function BudgetView({
                               title="Eliminar linha"
                               className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded"
                               style={{ color: 'var(--color-text-tertiary)', background: 'none', border: 'none', cursor: 'pointer', transition: 'color var(--transition-base)' }}
-                              onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')}
+                              onMouseEnter={e => (e.currentTarget.style.color = 'var(--danger)')}
                               onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
                             >
                               <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">

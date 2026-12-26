@@ -228,7 +228,7 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
               <span>Total </span>
               <strong>{fmt(grandTotal)}</strong>
             </div>
-            {error && <span style={{ fontSize: 12, color: '#dc2626' }}>{error}</span>}
+            {error && <span style={{ fontSize: 12, color: 'var(--danger)' }}>{error}</span>}
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
               Cancelar
             </button>

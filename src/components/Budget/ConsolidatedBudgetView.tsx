@@ -509,7 +509,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
       {saveError && (
         <div className="bw-popup" role="status" style={{
-          background: '#fee2e2', color: '#dc2626', padding: '10px 16px',
+          background: 'var(--danger-soft)', color: 'var(--danger)', padding: '10px 16px',
           borderRadius: 'var(--radius)', fontSize: 13, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
         }}>
           {saveError}

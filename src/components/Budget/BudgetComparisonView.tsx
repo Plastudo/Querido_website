@@ -54,7 +54,7 @@ function deviation(baseline: number, compared: number): { diff: number; pct: num
 
 const PILL: Record<DevKind, { text: string; lightBg: string; lightBorder: string; strongBg: string; strongShadow: string }> = {
   pos: { text: '#0ca30c', lightBg: 'rgba(12,163,12,0.10)', lightBorder: 'rgba(12,163,12,0.28)', strongBg: '#0ca30c', strongShadow: 'rgba(12,163,12,.28)' },
-  neg: { text: '#d03b3b', lightBg: 'rgba(208,59,59,0.10)', lightBorder: 'rgba(208,59,59,0.28)', strongBg: '#d03b3b', strongShadow: 'rgba(208,59,59,.28)' },
+  neg: { text: 'var(--danger)', lightBg: 'var(--danger-soft)', lightBorder: 'var(--danger-line)', strongBg: 'var(--danger)', strongShadow: 'var(--danger-line)' },
   eq: { text: 'var(--stone-soft)', lightBg: 'rgba(140,131,120,0.09)', lightBorder: 'rgba(140,131,120,0.25)', strongBg: 'var(--stone)', strongShadow: 'rgba(140,131,120,.25)' },
 };
 

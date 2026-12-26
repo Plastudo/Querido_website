@@ -103,7 +103,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
             <button
               className="btn btn--sm"
               onClick={onDelete}
-              style={{ background: '#dc2626', color: '#fff', border: 'none' }}
+              style={{ background: 'var(--danger)', color: '#fff', border: 'none' }}
             >
               Sim
             </button>
@@ -115,7 +115,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
               className="btn btn-ghost btn--sm"
               onClick={() => setConfirming(true)}
               style={{ color: 'var(--color-text-tertiary)', display: 'flex', alignItems: 'center', gap: 5 }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')}
+              onMouseEnter={e => (e.currentTarget.style.color = 'var(--danger)')}
               onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
             >
               <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

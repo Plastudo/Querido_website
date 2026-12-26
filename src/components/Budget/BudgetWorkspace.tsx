@@ -104,7 +104,7 @@ const C_MATERIAL = '#4f6d8c';
 const C_LABOR = '#4c7a55';
 const C_OVERHEAD = '#8c7a63';
 const GREEN = '#2f6b45';
-const RED = '#b23b32';
+const RED = 'var(--danger)';
 
 /** faixa da tabela quando o preço /un está expandido */
 const BAND_HEAD = 'rgba(217,119,66,0.09)';

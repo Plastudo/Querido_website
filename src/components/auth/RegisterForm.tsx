@@ -29,7 +29,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
 
   const strength = passwordStrength(password);
   const strengthLabels = ['', 'Fraca', 'Razoável', 'Forte'];
-  const strengthColors = ['', 'rgb(215, 70, 60)', 'rgb(155, 122, 31)', 'rgb(63, 111, 98)'];
+  const strengthColors = ['', 'var(--danger)', 'rgb(155, 122, 31)', 'rgb(63, 111, 98)'];
 
   // ── Validação cliente ─────────────────────────────────────────────────────
 

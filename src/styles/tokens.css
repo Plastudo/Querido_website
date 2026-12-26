@@ -21,6 +21,11 @@
   --clay-deep:   #bd5f2f;
   --clay-soft:   #eac3a8;
 
+  /* ── Vermelho — erros, avisos e eliminar ── */
+  --danger:      #b23b32;
+  --danger-soft: #f7ebea;
+  --danger-line: rgba(178,59,50,0.2);
+
   /* ── Cinza quente ── */
   --stone:       #665e54;
   --stone-soft:  #736a5f;
