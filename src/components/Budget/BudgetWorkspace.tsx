@@ -33,7 +33,7 @@
  * Fora isso, só React.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
 import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
@@ -220,9 +220,17 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const needsSave = !isSaved || pendingCount > 0;
   const unsavedDiff = pendingCount > 0 ? Math.round(grandTotal) - Math.round(savedTotal) : 0;
 
-  const addProposal = (workType: string) => {
-    if (isSaved) setTab('orcamentos');
-    onAddProposal(workType);
+  const [proposalStart, setProposalStart] = useState(0);
+
+  const goToTab = (next: typeof tab) => {
+    setProposalStart(0);
+    setTab(next);
+  };
+
+  const startProposal = () => {
+    setTab('orcamentos');
+    if (divisions.length === 1) onAddProposal(divisions[0].workType);
+    else setProposalStart(n => n + 1);
   };
 
   return (
@@ -246,10 +254,10 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
 
         {/* separadores — debaixo do contexto partilhado */}
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4 }}>
-          <TabButton active={tab === 'simulacoes'} onClick={() => setTab('simulacoes')} label="A sua estimativa" />
+          <TabButton active={tab === 'simulacoes'} onClick={() => goToTab('simulacoes')} label="A sua estimativa" />
           <TabButton
             active={tab === 'orcamentos'}
-            onClick={() => setTab('orcamentos')}
+            onClick={() => goToTab('orcamentos')}
             label="Propostas de empreiteiros"
             badge={proposals.length}
             style={{ marginLeft: 12 }}
@@ -271,19 +279,29 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               onQuantityChange={props.onQuantityChange}
               onMaterialChange={props.onMaterialChange}
               onRevertItem={props.onRevertItem}
-              onGoToProposals={() => setTab('orcamentos')}
+              onGoToProposals={() => goToTab('orcamentos')}
               proposals={proposals}
             />
           ) : (
-            <ProposalsTab
-              divisions={divisions}
-              proposals={proposals}
-              targetBudget={target}
-              simulationTotal={grandTotal}
-              onAddProposal={onAddProposal}
-              onEditProposal={onEditProposal}
-              onDeleteProposal={onDeleteProposal}
-            />
+            <>
+              {proposalStart > 0 && (
+                <ProposalStart
+                  key={proposalStart}
+                  divisions={divisions}
+                  onPick={workType => { setProposalStart(0); onAddProposal(workType); }}
+                  onClose={() => setProposalStart(0)}
+                />
+              )}
+              <ProposalsTab
+                divisions={divisions}
+                proposals={proposals}
+                targetBudget={target}
+                simulationTotal={grandTotal}
+                onAddProposal={onAddProposal}
+                onEditProposal={onEditProposal}
+                onDeleteProposal={onDeleteProposal}
+              />
+            </>
           )}
         </div>
 
@@ -297,7 +315,11 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
           </div>
           <TargetBudget target={target} total={grandTotal} onChange={onTargetBudgetChange} />
           <CostSplit divisions={divisions} />
-          <Actions divisions={divisions} onAddDivision={onAddDivision} onAddProposal={addProposal} onDownloadPdf={onDownloadPdf} />
+          <div className="bw-side__block bw-actions">
+            <button aria-label="Adicionar divisão" onClick={onAddDivision}><span><Icon.StepPlus /></span>Divisão</button>
+            <button aria-label="Adicionar proposta de empreiteiro" onClick={startProposal}><span><Icon.StepPlus /></span>Proposta de empreiteiro</button>
+            <button onClick={onDownloadPdf}><span><Icon.Download /></span>Descarregar PDF</button>
+          </div>
           <div className={`bw-save${needsSave ? '' : ' bw-save--idle'}`}>
             <strong className="bw-side__mini"><span>Total estimado</span>{eur(grandTotal)}</strong>
             {needsSave && (
@@ -507,6 +529,36 @@ function SimulationTab(p: SimulationTabProps) {
         );
       })}
     </div>
+  );
+}
+
+interface ProposalStartProps {
+  divisions: ProjectDivision[];
+  onPick: (workType: string) => void;
+  onClose: () => void;
+}
+
+function ProposalStart({ divisions, onPick, onClose }: ProposalStartProps) {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: 'nearest' });
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <section ref={ref} className="bw-start" tabIndex={-1} aria-labelledby="bw-start-title">
+      <div>
+        <h2 id="bw-start-title">Nova proposta de empreiteiro</h2>
+        <p>Para que divisão é a proposta?</p>
+      </div>
+      <button className="bw-start__close" aria-label="Fechar" onClick={onClose}><Icon.Close /></button>
+      <div className="bw-start__options">
+        {divisions.map(d => (
+          <button key={d.workType} className="bw-pill" onClick={() => onPick(d.workType)}>{d.label}</button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -931,40 +983,6 @@ function CostSplit({ divisions }: { divisions: ProjectDivision[] }) {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-interface ActionsProps {
-  divisions: ProjectDivision[];
-  onAddDivision: () => void;
-  onAddProposal: (workType: string) => void;
-  onDownloadPdf: () => void;
-}
-
-function Actions({ divisions, onAddDivision, onAddProposal, onDownloadPdf }: ActionsProps) {
-  const [isChoosing, setIsChoosing] = useState(false);
-  const needsChoice = divisions.length > 1;
-
-  return (
-    <div className="bw-side__block bw-actions">
-      <button aria-label="Adicionar divisão" onClick={onAddDivision}><span><Icon.StepPlus /></span>Divisão</button>
-      <button
-        aria-label="Adicionar proposta de orçamento"
-        aria-expanded={needsChoice ? isChoosing : undefined}
-        onClick={() => (needsChoice ? setIsChoosing(open => !open) : onAddProposal(divisions[0].workType))}
-      >
-        <span><Icon.StepPlus /></span>Proposta de orçamento
-      </button>
-      {isChoosing && needsChoice && (
-        <div className="bw-actions__choice" role="group" aria-label="Divisão da proposta">
-          <span>Para que divisão?</span>
-          {divisions.map(d => (
-            <button key={d.workType} className="bw-pill bw-pill--sm" onClick={() => { setIsChoosing(false); onAddProposal(d.workType); }}>{d.label}</button>
-          ))}
-        </div>
-      )}
-      <button onClick={onDownloadPdf}><span><Icon.Download /></span>Descarregar PDF</button>
     </div>
   );
 }

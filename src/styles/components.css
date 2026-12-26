@@ -2063,8 +2063,22 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .bw-actions > button:hover > span { background: var(--clay); color: #fff; }
-.bw-actions__choice { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 10px 12px 50px; }
-.bw-actions__choice > span { width: 100%; font-size: 13px; }
+.bw-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  outline: none;
+  scroll-margin: 90px 0;
+}
+.bw-start h2 { margin: 0; font: 600 18px/1.2 var(--font-display); letter-spacing: -0.025em; color: var(--ink); }
+.bw-start p { margin: 4px 0 0; font-size: 14px; color: var(--stone); }
+.bw-start__close { align-self: start; display: flex; padding: 5px; border: none; background: none; color: var(--stone); cursor: pointer; }
+.bw-start__close:hover { color: var(--ink); }
+.bw-start__options { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
 
 .bw-save { position: sticky; bottom: -28px; margin: auto -28px -28px; padding: 14px 28px 20px; background: var(--paper); }
 .bw-save > .btn { width: 100%; border-radius: 999px; }
