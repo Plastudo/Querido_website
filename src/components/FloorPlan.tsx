@@ -51,12 +51,13 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
     <circle cx="45" cy="6.7" r="1.4"/>
   </>,
   corredor: <>
-    <rect x="1" y="1" width="54" height="42"/>
-    <path d="M1 14 H40 M1 30 H40"/>
-    <path d="M12 14 V6"/><path d="M12 6 A8 8 0 0 1 20 14"/>
-    <path d="M30 30 V38"/><path d="M30 38 A8 8 0 0 0 22 30"/>
-    <rect x="44" y="5" width="8" height="13" rx="1"/>
-    <path d="M52 40 V30"/><path d="M52 30 A10 10 0 0 0 42 40"/>
+    <path d="M1 14 H55 V43 H39 V28 H1 Z" fill="currentColor" fillOpacity="0.08" stroke="none"/>
+    <path d="M43 43 H1 V1 H55 V43 H53"/>
+    <path d="M53 43 V33 A10 10 0 0 0 43 43"/>
+    <path d="M1 14 H8 M16 14 H28 M36 14 H55 M22 1 V14 M1 28 H14 M22 28 H39 V43"/>
+    <path d="M8 14 V6 A8 8 0 0 1 16 14 M28 14 V6 A8 8 0 0 1 36 14 M14 28 V36 A8 8 0 0 0 22 28"/>
+    <path d="M55 17.5 H50.5 V28 H55"/>
+    <circle cx="52.8" cy="22.7" r="0.9"/>
   </>,
   jardim: <>
     <rect x="1" y="1" width="54" height="42"/>
