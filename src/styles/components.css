@@ -3079,3 +3079,136 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 @media (max-width: 960px) {
   .hero-calc__cta { display: flex; justify-content: center; width: 100%; min-height: 48px; margin-top: 20px; }
 }
+
+.ex__more { display: none; }
+
+/* ============================================================
+   HOME — uma secção por ecrã no telemóvel
+   A altura é mínima: num ecrã mais baixo a secção cresce, nunca corta.
+   Vários estilos base estão inline nos componentes, daí os !important.
+   ============================================================ */
+@media (max-width: 480px) {
+  .home-screens { --screen: calc(100svh - 70px); }
+  .home-screens > section { scroll-margin-top: 70px; }
+  .home-screens > section:not(.home-hero) { display: flex; flex-direction: column; justify-content: center; min-height: var(--screen); padding: 20px 0; }
+  .home-screens > section > .wrap { width: 100%; }
+  .home-screens .home-sec__head { gap: 8px; margin-bottom: 16px; }
+  .home-screens .home-sec__h2 { margin-top: 8px; font-size: 25px; line-height: 1.12; }
+  .home-screens :is(.home-sec__sub, .q-annot) { display: none; }
+
+  /* Topo e simulador: um ecrã cada */
+  .home-screens .home-hero__in { padding-block: 0; }
+  .home-screens .home-hero__grid { grid-auto-rows: minmax(var(--screen), auto); gap: 0; align-items: center; }
+  .home-screens .home-hero__text { padding: 20px 0; }
+  .home-screens .home-hero__kicker { margin-bottom: 18px; }
+  .home-screens .home-hero__h1 { margin-bottom: 18px; }
+  .home-screens .home-hero__sub { margin-bottom: 24px; font-size: 16px; }
+  .home-screens .home-hero__actions { margin-bottom: 26px; gap: 10px; }
+  .home-screens .home-hero__actions > .q-btn { width: 100%; justify-content: center; min-height: 52px; }
+  .home-screens .home-hero__meta { justify-content: space-between; gap: 12px; }
+  .home-screens .home-hero__meta-val { font-size: 16px; }
+  .home-screens .home-hero__soon { display: none; }
+
+  .home-screens .hero-calc { margin: 20px 0; padding: 22px 20px; }
+  .home-screens .hero-calc > .q-label { margin-bottom: 12px !important; }
+  .home-screens .hero-calc__toggle { margin-bottom: 18px; }
+  .home-screens .hero-calc__field { margin-bottom: 14px; }
+  .home-screens .hero-calc__result { padding-top: 14px; }
+  .home-screens .hero-calc__cta { margin-top: 14px; }
+
+  /* Divisões: desenho e nome lado a lado */
+  .home-screens .home-rooms { gap: 8px; }
+  .home-screens .home-room { flex-direction: row; align-items: center; gap: 10px; min-height: clamp(58px, 10svh, 92px); padding: 8px 12px; }
+  .home-screens .home-room__plan { flex-shrink: 0; width: 46px; }
+  .home-screens .home-room__name { margin: 0; font-size: 15px; line-height: 1.2; }
+  .home-screens .home-room__price { display: none; }
+  .home-screens .home-room__tag { top: 8px; right: 8px; width: 9px; height: 9px; }
+  .home-screens .home-room--locked { min-height: 46px; }
+  .home-screens .home-room--locked .home-room__lock { top: calc(50% - 11px); right: 10px; }
+  .home-screens .home-room__soon { margin-top: 2px !important; }
+
+  .home-screens .home-step { padding: 16px 0; }
+  .home-screens .home-step:last-child { padding-bottom: 0; }
+  .home-screens .home-step__tool { top: 14px; right: 0; }
+  .home-screens .home-step h3 { margin: 6px 0; font-size: 19px; }
+  .home-screens .home-step p { line-height: 1.5; }
+
+  .home-screens .home-manifesto__in { gap: 12px; }
+  .home-screens .home-manifesto__quote { display: none; }
+  .home-screens .home-manifesto__label { margin-bottom: 12px; }
+  .home-screens .home-manifesto__text { font-size: 20px; line-height: 1.35; }
+  .home-screens .house-model { height: clamp(300px, calc(100svh - 300px), 460px); }
+
+  .home-screens .ex__top { gap: 12px; padding: 10px 16px; }
+  .home-screens .ex__table thead { display: none; }
+  .home-screens .ex__table td { height: 34px; }
+  .home-screens .ex:not(.is-open) .ex__table tr:nth-child(n + 5) { display: none; }
+  .home-screens .ex__more { display: block; width: 100%; min-height: 40px; border: none; border-top: 1px solid var(--line); background: none; font: 600 13.5px var(--font-body); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .home-screens .ex__side { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 12px 16px 16px; }
+  .home-screens .ex__side > strong { font-size: 34px; }
+  .home-screens .ex__side > h3 { display: none; }
+  .home-screens .ex__side > :is(.bw-split__row, .q-btn) { grid-column: 1 / -1; }
+  .home-screens .ex__side > .q-btn { margin-top: 12px; }
+
+  .home-screens .home-feat { padding: 11px 16px; }
+  .home-screens .home-feat > .q-label { display: none !important; }
+  .home-screens .home-feat > h3 { font-size: 17px !important; }
+  .home-screens .home-feat > p { margin-top: 3px !important; font-size: 14px !important; line-height: 1.45; }
+
+  .home-screens .home-pro-head { margin-bottom: 18px; }
+  .home-screens .home-pro-grid { gap: 18px; }
+  .home-screens .home-pro-card { padding: 18px; }
+  .home-screens .home-pro-card > .q-label { margin-bottom: 8px !important; }
+  .home-screens .home-pro-card > h3 { margin-bottom: 6px !important; font-size: 19px !important; }
+  .home-screens .home-pro-card > p { margin-bottom: 14px !important; font-size: 14.5px !important; line-height: 1.45; }
+
+  .home-screens .hero-calc__pills { gap: 5px; }
+  .home-screens .hero-calc__pill { flex: 1; padding-inline: 0; }
+  .home-screens .hero-calc__note { display: block; line-height: 1.5; }
+  .home-screens .ex:not(.is-open) .ex__table tr:nth-child(4) { display: none; }
+  .home-screens .bw-split__row { height: 34px; }
+}
+
+@media (max-width: 480px) and (max-device-height: 812px) {
+  .home-screens > section:not(.home-hero) { padding: 14px 0; }
+  .home-screens .home-sec__head { margin-bottom: 12px; }
+  .home-screens .home-sec__h2 { font-size: 22px; }
+
+  .home-screens .home-hero__text { padding: 14px 0; }
+  .home-screens .home-hero__h1 { margin-bottom: 14px; font-size: 34px; }
+  .home-screens .home-hero__sub { margin-bottom: 18px; font-size: 15px; line-height: 1.45; }
+  .home-screens .home-hero__actions { margin-bottom: 18px; }
+  .home-screens .home-hero__actions > .q-btn { min-height: 48px; }
+
+  .home-screens .hero-calc { margin: 12px 0; padding: 14px 16px; }
+  .home-screens .hero-calc__toggle { margin-bottom: 12px; }
+  .home-screens .hero-calc__toggle-btn { padding: 6px; line-height: 1.3; }
+  .home-screens .hero-calc__field { margin-bottom: 8px; }
+  .home-screens .hero-calc__field-label { margin-bottom: 6px; }
+  .home-screens .hero-calc__result { padding-top: 10px; }
+  .home-screens .hero-calc__price { margin-bottom: 2px; }
+  .home-screens .hero-calc__cta { margin-top: 10px; }
+
+  .home-screens .home-rooms { gap: 6px; }
+  .home-screens .home-room { min-height: 54px; padding-block: 6px; }
+
+  .home-screens .home-step { padding: 12px 0; }
+  .home-screens .home-step h3 { margin: 2px 0; font-size: 17px; }
+  .home-screens .home-step p { font-size: 14px; line-height: 1.4; }
+
+  .home-screens .home-manifesto__text { font-size: 18px; }
+  .home-screens .house-model { height: clamp(260px, calc(100svh - 290px), 460px); }
+
+  .home-screens .ex__side > .bw-split__row { display: none; }
+
+  .home-screens .home-feat { padding: 10px 14px; }
+  .home-screens .home-feat > h3 { font-size: 16px !important; }
+  .home-screens .home-feat > p { margin-top: 2px !important; font-size: 13.5px !important; line-height: 1.35; }
+
+  .home-screens .home-pro-head { margin-bottom: 12px; }
+  .home-screens .home-pro-grid { gap: 12px; }
+  .home-screens .home-pro-card { padding: 12px 16px; }
+  .home-screens .home-pro-card > .q-label { display: none !important; }
+  .home-screens .home-pro-card > h3 { font-size: 17px !important; }
+  .home-screens .home-pro-card > p { margin-bottom: 10px !important; font-size: 14px !important; line-height: 1.4; }
+}

@@ -321,7 +321,7 @@ export default function Home() {
   };
 
   return (
-    <main ref={mainRef} style={hasProject ? { paddingBottom: 80 } : undefined}>
+    <main ref={mainRef} className={hasProject ? undefined : 'home-screens'} style={hasProject ? { paddingBottom: 80 } : undefined}>
 
       {/* ── HERO ── */}
       <section className={`home-hero${hasProject ? '' : ' home-hero--full'}`}>
