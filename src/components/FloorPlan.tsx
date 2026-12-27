@@ -13,14 +13,16 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
     <circle cx="24" cy="30" r="1.8"/><circle cx="29.5" cy="30" r="1.8"/><circle cx="35" cy="30" r="1.8"/>
   </>,
   casabanho: <>
-    <rect x="1" y="1" width="54" height="42"/>
-    <rect x="3" y="3" width="20" height="9" rx="2.5"/>
-    <circle cx="6.5" cy="7.5" r="0.9"/>
-    <rect x="39" y="3" width="14" height="7" rx="1"/>
-    <path d="M42.5 3.5 a4 3 0 0 0 7 0"/>
-    <rect x="5" y="25" width="7.5" height="3.4"/>
-    <ellipse cx="8.7" cy="34" rx="4" ry="5"/>
-    <path d="M51 41 V31"/><path d="M51 31 A10 10 0 0 0 41 41"/>
+    <path d="M43 43 H1 V1 H55 V43 H53"/>
+    <path d="M53 43 V33 A10 10 0 0 0 43 43"/>
+    <path d="M18 43 V40.5 H34 V43"/>
+    <rect x="4" y="4" width="28" height="13" rx="2"/>
+    <rect x="6.8" y="6.8" width="22.4" height="7.4" rx="3.5"/>
+    <circle cx="11" cy="10.5" r="0.7"/>
+    <rect x="4" y="25" width="4" height="11" rx="1"/>
+    <path d="M8 26.5 H12.5 A4 4 0 0 1 12.5 34.5 H8"/>
+    <path d="M55 7 H44.5 V24 H55"/>
+    <ellipse cx="49.3" cy="15.5" rx="2.6" ry="4.5"/>
   </>,
   sala: <>
     <path d="M43 43 H1 V1 H55 V43 H53"/>
