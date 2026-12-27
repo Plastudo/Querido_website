@@ -114,6 +114,13 @@ export default function HeroCalculator() {
         <span className="q-label" style={{ display: 'block', marginBottom: 6 }}>{t('Estimativa')}</span>
         <b className="hero-calc__price">{fmt(min)} – {fmt(max)}</b>
         <span className="hero-calc__note">{t('Valores indicativos · orçamento real após questionário')}</span>
+        <button
+          type="button"
+          className="q-btn hero-calc__cta"
+          onClick={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
+        >
+          {t('Fazer o orçamento detalhado')} <span className="q-btn__arrow">→</span>
+        </button>
       </div>
     </div>
   );

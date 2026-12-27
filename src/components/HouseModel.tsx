@@ -10,6 +10,8 @@ export default function HouseModel() {
     let cancelled = false;
     let unmount: (() => void) | undefined;
 
+    // Montar a maquete bloqueia a página por instantes: no telemóvel carrega na abertura, para não travar o deslize entre ecrãs
+    const rootMargin = window.matchMedia('(max-width: 480px)').matches ? '3000px 0px' : '600px 0px';
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(e => e.isIntersecting)) return;
       observer.disconnect();
@@ -18,7 +20,7 @@ export default function HouseModel() {
           if (!cancelled) unmount = mountHouseModel(container);
         })
         .catch(error => console.error('Maquete indisponível', error));
-    }, { rootMargin: '600px 0px' });
+    }, { rootMargin });
     observer.observe(container);
 
     return () => {

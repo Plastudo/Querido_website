@@ -9,6 +9,7 @@ import ExampleBudget from '../components/ExampleBudget';
 import HouseModel from '../components/HouseModel';
 import { useExampleBudget } from '../hooks/useExampleBudget';
 import { t, tc } from '../i18n';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 
 const fmt = (n: number) =>
@@ -303,6 +304,7 @@ export default function Home() {
 
   const hasProject = !!project && project.divisions.length > 0;
   const activeRegion: Region = hasProject ? project!.region : region;
+  const isPhone = useMediaQuery('(max-width: 480px)');
   const example = useExampleBudget(!hasProject);
   const projectTotal = project?.divisions.reduce((sum, d) => sum + d.budget.totalPrice, 0) ?? 0;
 
@@ -321,7 +323,7 @@ export default function Home() {
   };
 
   return (
-    <main ref={mainRef} style={hasProject ? { paddingBottom: 80 } : undefined}>
+    <main ref={mainRef} className={hasProject ? undefined : 'home-screens'} style={hasProject ? { paddingBottom: 80 } : undefined}>
 
       {/* ── HERO ── */}
       <section className={`home-hero${hasProject ? '' : ' home-hero--full'}`}>
@@ -394,7 +396,7 @@ export default function Home() {
               )}
             </div>
 
-            {!hasProject && <HeroCalculator />}
+            {!hasProject && !isPhone && <HeroCalculator />}
           </div>
         </div>
       </section>
@@ -414,14 +416,17 @@ export default function Home() {
                 <h2 className="home-sec__h2">{t('O que está a planear renovar?')}</h2>
                 <p className="home-sec__sub">{t('Comece por uma divisão — depois pode juntar cozinha, casa de banho e mais divisões na mesma obra.')}</p>
               </div>
-              <span className="q-annot">{t('clique para começar')}</span>
+              <span className="q-annot">
+                <span className="mouse-only">{t('clique para começar')}</span>
+                <span className="touch-only">{t('toque para começar')}</span>
+              </span>
             </div>
           )}
 
           <div id="rooms-grid" className="home-rooms">
             {isLoading
               ? [...Array(8)].map((_, i) => (
-                  <div key={i} className="home-room" style={{ opacity: 0.3, pointerEvents: 'none', minHeight: 210 }} />
+                  <div key={i} className="home-room home-room--loading" />
                 ))
               : divisions.map(div => {
                   const isAvailable = !!div.prefix;
@@ -473,7 +478,7 @@ export default function Home() {
                       <div className="home-room__name">
                         {tc(div.label)}
                         {!isAvailable && (
-                          <span style={{ marginLeft: 8, fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', color: 'var(--stone)', textTransform: 'uppercase' }}>
+                          <span className="home-room__soon" style={{ marginLeft: 8, fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', color: 'var(--stone)', textTransform: 'uppercase' }}>
                             {t('em breve')}
                           </span>
                         )}
@@ -486,6 +491,15 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── SIMULADOR (no telemóvel vem depois das divisões) ── */}
+      {!hasProject && isPhone && (
+        <section>
+          <div className="wrap">
+            <HeroCalculator />
+          </div>
+        </section>
+      )}
 
       {/* ── COMO FUNCIONA (apenas sem projeto) ── */}
       {!hasProject && (

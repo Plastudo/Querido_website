@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { EXAMPLE_AREA, EXAMPLE_LINES } from '../hooks/useExampleBudget';
 import type { LiveBudget } from '../types/questionnaire';
 import { unitLabel } from '../utils/units';
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function ExampleBudget({ budget, onStart }: Props) {
+  const [showAll, setShowAll] = useState(false);
   const items = budget?.categories.flatMap(c => c.items);
   const totals = budget?.totals;
   const split = [
@@ -38,7 +40,7 @@ export default function ExampleBudget({ budget, onStart }: Props) {
           <span className="q-annot">{t('Inclui mão de obra')}</span>
         </div>
 
-        <div className="ex" aria-busy={!budget}>
+        <div className={`ex${showAll ? ' is-open' : ''}`} aria-busy={!budget}>
           <div>
             <div className="ex__top">
               <span aria-hidden="true">1</span>
@@ -71,6 +73,9 @@ export default function ExampleBudget({ budget, onStart }: Props) {
                   : Array.from({ length: EXAMPLE_LINES }, (_, i) => <tr key={i}><td colSpan={5} /></tr>)}
               </tbody>
             </table>
+            <button type="button" className="ex__more" aria-expanded={showAll} onClick={() => setShowAll(open => !open)}>
+              {showAll ? t('Ver menos') : t('Ver as {{count}} alíneas', { count: EXAMPLE_LINES })}
+            </button>
           </div>
 
           <div className="ex__side">
