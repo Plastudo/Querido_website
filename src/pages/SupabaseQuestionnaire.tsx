@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSupabaseQuestionnaire } from '../hooks/useSupabaseQuestionnaire';
 import QuestionRenderer from '../components/Questionnaire/QuestionRenderer';
 import LiveBudgetPanel from '../components/Questionnaire/LiveBudgetPanel';
 import LiveBudgetBar from '../components/Questionnaire/LiveBudgetBar';
+import RoomSimulator from '../components/Questionnaire/RoomSimulator';
 import TapeProgress from '../components/Questionnaire/TapeProgress';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { toDivisionsToSave, updateClientBudget } from '../services/clientBudgetService';
@@ -12,6 +13,9 @@ import type { Region, Project } from '../types';
 import { t } from '../i18n';
 
 const COMPLETE_PAUSE_MS = 650;
+// Com o simulador, dá tempo de ver o último móvel escolhido antes de passar ao orçamento
+const SIMULATOR_PAUSE_MS = 2600;
+const SIMULATOR_PREFIX = '1';
 
 interface Props {
   questionPrefix?: string;
@@ -37,6 +41,9 @@ export default function SupabaseQuestionnaire({
   // Must be before any conditional returns — Rules of Hooks.
   // Persists across HMR resets (unlike a module-level variable).
   const maxCardHeightRef = useRef<number | null>(null);
+  const [simulatorFailed, setSimulatorFailed] = useState(false);
+  const handleSimulatorUnavailable = useCallback(() => setSimulatorFailed(true), []);
+  const hasSimulator = questionPrefix === SIMULATOR_PREFIX && !simulatorFailed;
 
   const {
     currentQuestion,
@@ -57,6 +64,12 @@ export default function SupabaseQuestionnaire({
     answerCounter,
     goBack,
   } = useSupabaseQuestionnaire(questionPrefix, preview ? 'draft' : 'live');
+
+  // Em ecrãs pequenos o simulador fica fixo no topo e taparia o título da pergunta seguinte
+  const questionIndex = currentQuestion?.index;
+  useEffect(() => {
+    if (hasSimulator && questionIndex && window.matchMedia('(max-width: 840px)').matches) window.scrollTo({ top: 0 });
+  }, [hasSimulator, questionIndex]);
 
   // Once the questionnaire is complete, hand off to the dedicated /orcamento/obra
   // route instead of rendering the dashboard inline. That route rebuilds the
@@ -81,7 +94,7 @@ export default function SupabaseQuestionnaire({
     };
 
     (async () => {
-      const pause = new Promise(resolve => setTimeout(resolve, COMPLETE_PAUSE_MS));
+      const pause = new Promise(resolve => setTimeout(resolve, hasSimulator && answers['1.7.1'] ? SIMULATOR_PAUSE_MS : COMPLETE_PAUSE_MS));
       // Se a obra já tinha sido guardada, a divisão nova é gravada automaticamente
       // — o utilizador não precisa de voltar a clicar em "Guardar".
       if (savedBudgetId) {
@@ -139,7 +152,7 @@ export default function SupabaseQuestionnaire({
 
   // ── In progress ─────────────────────────────────────────────────────────────
   return (
-    <div className="q-layout">
+    <div className={`q-layout${hasSimulator ? ' q-layout--sim' : ''}`}>
 
       {/* ── Esquerda: progresso + pergunta ── */}
       <div className="q-panel-left" inert={isComplete}>
@@ -167,9 +180,11 @@ export default function SupabaseQuestionnaire({
         </div>
       </div>
 
-      {/* ── Direita: orçamento ao vivo ── */}
+      {/* ── Direita: orçamento ao vivo, ou o simulador com o orçamento em barra ── */}
       <div className="q-panel-right">
-        <LiveBudgetPanel budget={budget} />
+        {hasSimulator
+          ? <RoomSimulator answers={answers} questionIndex={questionIndex} onUnavailable={handleSimulatorUnavailable} />
+          : <LiveBudgetPanel budget={budget} />}
       </div>
 
       <LiveBudgetBar budget={budget} />

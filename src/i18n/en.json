@@ -381,5 +381,13 @@
   "usar total": "use total",
   "usar qtd. × preço": "use qty × price",
   "Total": "Total",
-  "Guardar": "Save"
+  "Guardar": "Save",
+  "Simulador 3D da sala": "3D living room simulator",
+  "Sala de exemplo, {{area}} m²": "Example room, {{area}} m²",
+  "A sua sala, {{area}} m²": "Your living room, {{area}} m²",
+  "Maquete fora de escala: a medida indicada sai dos limites do desenho": "Model not to scale: the size you entered is outside the drawing limits",
+  "A preparar a sala…": "Preparing the room…",
+  "Vista": "View",
+  "Maquete": "Model",
+  "Interior": "Inside"
 }
