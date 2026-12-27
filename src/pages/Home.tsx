@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDivisions, type Division } from '../hooks/useDivisions';
 import type { Region, Project } from '../types';
@@ -9,6 +9,7 @@ import ExampleBudget from '../components/ExampleBudget';
 import HouseModel from '../components/HouseModel';
 import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
 import { t, tc } from '../i18n';
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
@@ -288,7 +289,10 @@ function ProVersionSection() {
   );
 }
 
+const REVEALED = '.home-sec__head, .home-room, .home-step, .ex, .home-manifesto .wrap > *, .home-feats, .home-cta-box, .home-pro-head, .home-pro-card';
+
 export default function Home() {
+  const mainRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const locationState = location.state as { project?: Project; savedBudgetId?: string } | null;
   const project = locationState?.project;
@@ -307,6 +311,8 @@ export default function Home() {
     if (location.hash && !isLoading) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
   }, [location.hash, location.key, isLoading]);
 
+  useRevealOnScroll(mainRef, REVEALED, `${isLoading}-${hasProject}`);
+
   const handleCategoryClick = (div: Division) => {
     if (!div.prefix) return;
     const activeProject: Project = project ?? { region: activeRegion, divisions: [] };
@@ -316,7 +322,7 @@ export default function Home() {
   };
 
   return (
-    <main style={hasProject ? { paddingBottom: 80 } : undefined}>
+    <main ref={mainRef} style={hasProject ? { paddingBottom: 80 } : undefined}>
 
       {/* ── HERO ── */}
       <section className={`home-hero${hasProject ? '' : ' home-hero--full'}`}>
