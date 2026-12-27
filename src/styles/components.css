@@ -1512,12 +1512,32 @@ p { margin: 0; }
   background: var(--paper-warm2);
   border-top: 1px solid var(--line-2);
   border-bottom: 1px solid var(--line-2);
-  text-align: center;
 }
 
-.home-manifesto .wrap {
-  max-width: 860px;
+.home-manifesto__in {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.house-model {
   position: relative;
+  height: 640px;
+}
+
+.house-model canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+@media (max-width: 960px) {
+  .home-manifesto__in { grid-template-columns: 1fr; gap: 32px; }
+  .house-model { height: min(120vw, 600px); }
 }
 
 .home-manifesto__quote {
@@ -2313,7 +2333,9 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
-.bw-step > button:hover:not(:disabled) { background: var(--clay); color: #fff; }
+@media (hover: hover) {
+  .bw-step > button:hover:not(:disabled) { background: var(--clay); color: #fff; }
+}
 .bw-step > button:disabled { opacity: .45; cursor: default; }
 .bw-step__value {
   flex: 1;
@@ -2639,10 +2661,12 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   outline: none;
 }
 
-.q-option:hover:not(.is-selected) {
-  border-color: var(--clay-soft);
-  background: rgba(217,119,66,0.05);
-  transform: translateX(3px);
+@media (hover: hover) {
+  .q-option:hover:not(.is-selected) {
+    border-color: var(--clay-soft);
+    background: rgba(217,119,66,0.05);
+    transform: translateX(3px);
+  }
 }
 
 .q-option:focus-visible {
@@ -2686,13 +2710,15 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   transform: translate(-50%, -50%);
 }
 
-.q-option:hover:not(.is-selected) .q-option__key {
-  background: rgba(217,119,66,0.22);
-  transform: rotate(90deg);
-}
-.q-option:hover:not(.is-selected) .q-option__key::before,
-.q-option:hover:not(.is-selected) .q-option__key::after {
-  background: var(--clay);
+@media (hover: hover) {
+  .q-option:hover:not(.is-selected) .q-option__key {
+    background: rgba(217,119,66,0.22);
+    transform: rotate(90deg);
+  }
+  .q-option:hover:not(.is-selected) .q-option__key::before,
+  .q-option:hover:not(.is-selected) .q-option__key::after {
+    background: var(--clay);
+  }
 }
 
 .q-option.is-selected .q-option__key {
@@ -2963,3 +2989,66 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 .mb-4  { margin-bottom: var(--space-4); }
 .mb-6  { margin-bottom: var(--space-6); }
 .mb-8  { margin-bottom: var(--space-8); }
+
+/* ============================================================
+   TELEMÓVEL — correções que não mudam o aspeto no computador
+   Vários estilos base estão inline nos componentes, daí os !important.
+   ============================================================ */
+
+/* Abaixo de 16px o iPhone/iPad faz zoom à página ao tocar num campo */
+@media (pointer: coarse) {
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea):not(.q-question-card *, .bw-title__field *, .bw-step__value) { font-size: 16px !important; }
+
+  /* Área de toque maior sem alterar o desenho */
+  .tap-area, .bw-head__back, .bw-title__edit, .bw-tab, .bw-stack > button, .bw-cmp__close, .bw-item__undo button, .bw-save__discard, .navbar__logo, .navbar__actions > .btn, .adm-bar a, .adm-bar button { position: relative; }
+  :is(.tap-area, .bw-head__back, .bw-title__edit, .bw-tab, .bw-stack > button, .bw-cmp__close, .bw-item__undo button, .bw-save__discard, .navbar__logo, .navbar__actions > .btn, .adm-bar a, .adm-bar button, .auth-modal__close)::after { content: ''; position: absolute; inset: -9px -4px; }
+  .tap-area::after, .auth-modal__close::after { inset: -8px; }
+
+  .q-info { margin: -12px; padding: 12px; }
+  .q-info > .q-info__text { right: 12px !important; bottom: 40px !important; }
+}
+
+/* A régua escondida da fita métrica alargava o questionário */
+.qt__clip { position: absolute; inset: 0; overflow: hidden; }
+
+@media (max-width: 840px) {
+  .q-layout { min-height: calc(100dvh - 70px); }
+  .q-stage { --snap-right: 0px !important; }
+}
+
+@media (max-width: 840px), (max-height: 760px) {
+  .auth-overlay { align-items: flex-start; overflow-y: auto; }
+  .auth-modal { margin: auto; }
+}
+
+@media (max-width: 480px) {
+  .auth-overlay { padding: 16px; }
+}
+
+@media (max-width: 350px) {
+  .q-info > .q-info__text { width: 220px !important; }
+  .bw-tab { padding-left: 0 !important; padding-right: 0 !important; font-size: 12px; letter-spacing: -0.01em; }
+  .bw-item__part { justify-content: space-between !important; padding: 8px 4px !important; }
+  .bw-sim-label { max-width: 100px; margin-left: auto; }
+  .bw-pill--input { padding: 7px 5px; }
+}
+
+/* ── Admin ── */
+.adm-editor__close { display: none; }
+
+@media (max-width: 900px) {
+  .adm-card { flex-wrap: wrap; }
+  .adm-card__actions { flex-basis: 100%; }
+  .adm-card__actions > button { min-height: 44px; }
+  .adm-card__actions > :first-child { flex: 1; }
+  .adm-card__actions > :last-child { min-width: 48px; }
+
+  .adm-modal { padding: 12px !important; }
+  .adm-modal > div { padding: 20px 18px !important; }
+
+  .adm-editor__list { width: 100% !important; border-right: none !important; }
+  .adm-editor:not(.is-editing) .adm-editor__panel,
+  .adm-editor.is-editing .adm-editor__list { display: none !important; }
+  .adm-editor__close { display: block; min-height: 40px; padding: 0 8px 0 0; border: none; background: none; font: 600 14px var(--font-body); cursor: pointer; }
+  .adm-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}

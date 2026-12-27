@@ -6,6 +6,7 @@ import { submitLead } from '../services/leadService';
 import Footer from '../components/Footer';
 import HeroCalculator from '../components/HeroCalculator';
 import ExampleBudget from '../components/ExampleBudget';
+import HouseModel from '../components/HouseModel';
 import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
 import { t, tc } from '../i18n';
 
@@ -532,28 +533,31 @@ export default function Home() {
         </section>
       )}
 
+      {/* ── MANIFESTO (apenas sem projeto) ── */}
+      {!hasProject && (
+        <section className="home-manifesto">
+          <div className="wrap home-manifesto__in">
+            <div>
+              <span className="home-manifesto__quote" aria-hidden="true">“</span>
+              <span className="q-label home-manifesto__label">
+                <span className="q-plus" style={{ width: 9, height: 9 }} />
+                {t('O nosso compromisso')}
+              </span>
+              <p className="home-manifesto__text">
+                {t('Trazemos o')} <em>{t('know-how')}</em> {t('de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.')}
+              </p>
+            </div>
+            <HouseModel />
+          </div>
+        </section>
+      )}
+
       {/* ── EXEMPLO (apenas sem projeto) ── */}
       {!hasProject && example !== null && (
         <ExampleBudget
           budget={example}
           onStart={exampleDivision && (() => handleCategoryClick(exampleDivision))}
         />
-      )}
-
-      {/* ── MANIFESTO (apenas sem projeto) ── */}
-      {!hasProject && (
-        <section className="home-manifesto">
-          <div className="wrap">
-            <span className="home-manifesto__quote" aria-hidden="true">“</span>
-            <span className="q-label home-manifesto__label">
-              <span className="q-plus" style={{ width: 9, height: 9 }} />
-              {t('O nosso compromisso')}
-            </span>
-            <p className="home-manifesto__text">
-              {t('Trazemos o')} <em>{t('know-how')}</em> {t('de profissionais da área para lhe ajudar a decompor a sua obra, para que possa tomar as decisões certas, informadas.')}
-            </p>
-          </div>
-        </section>
       )}
 
       {/* ── PORQUÊ O PATO + BRAVO (apenas sem projeto) ── */}

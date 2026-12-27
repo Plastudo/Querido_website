@@ -11,7 +11,7 @@ interface Props {
 
 export default function AdminBar({ backTo, backLabel, title, children }: Props) {
   return (
-    <div style={{
+    <div className="adm-bar" style={{
       background: 'var(--ink)', color: '#fff', borderTop: `4px solid ${C.primary}`,
       display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 16px',
       minHeight: 70, padding: '6px 24px', flexShrink: 0,
