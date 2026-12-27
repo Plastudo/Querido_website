@@ -36,11 +36,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
-import type { BudgetItem, BudgetSection, ProjectDivision } from '../../types';
+import type { BudgetItem, ProjectDivision } from '../../types';
 import { unitLabel } from '../../utils/units';
 import QuantityStepper, { NumberInput } from '../QuantityStepper';
 import { parseNum, qtyFmt } from '../../utils/numbers';
 import { t } from '../../i18n';
+import { sectionTotal, sectionsTotal } from '../../utils/budgetTotal';
 
 // ─── Tipos públicos ──────────────────────────────────────────────────────────
 
@@ -156,9 +157,7 @@ function itemSplit(it: BudgetItem): Split {
     : { material: 0, labor: it.unitPrice, overhead: 0 };
 }
 
-const sectionTotal = (s: BudgetSection) => s.items.reduce((t, it) => t + it.unitPrice * it.quantity, 0);
-const divisionTotal = (d: ProjectDivision) =>
-  d.budget.sections.reduce((t, s) => t + sectionTotal(s), 0);
+const divisionTotal = (d: ProjectDivision) => sectionsTotal(d.budget.sections);
 const countItems = (d: ProjectDivision) =>
   d.budget.sections.reduce((n, s) => n + s.items.length, 0);
 
