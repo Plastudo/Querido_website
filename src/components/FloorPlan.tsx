@@ -36,14 +36,19 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
     <path d="M38 15.5 H44.5 V20.5 H38"/>
   </>,
   quarto: <>
-    <rect x="1" y="1" width="54" height="42"/>
-    <rect x="13" y="9" width="30" height="27" rx="1.5"/>
-    <path d="M13 18 H43"/>
-    <rect x="16" y="11" width="11" height="5.5" rx="1"/>
-    <rect x="29" y="11" width="11" height="5.5" rx="1"/>
-    <rect x="3" y="9" width="8" height="7"/>
-    <rect x="45" y="9" width="8" height="7"/>
-    <path d="M44 43 V33"/><path d="M44 33 A10 10 0 0 1 54 43"/>
+    <path d="M43 43 H1 V1 H55 V43 H53"/>
+    <path d="M53 43 V33 A10 10 0 0 0 43 43"/>
+    <path d="M55 14 H52.5 V28 H55"/>
+    <path d="M1 35 H32 V43"/>
+    <path d="M5 37.2 L6.5 40.8 M9.5 37.2 L11.0 40.8 M14 37.2 L15.5 40.8 M18.5 37.2 L20.0 40.8 M23 37.2 L24.5 40.8 M27 37.2 L28.5 40.8"/>
+    <rect x="17" y="3.5" width="22" height="26" rx="2"/>
+    <rect x="19.5" y="6" width="7.5" height="5" rx="1"/>
+    <rect x="29" y="6" width="7.5" height="5" rx="1"/>
+    <path d="M17 14.5 H39 M30 14.5 L39 21"/>
+    <rect x="7.5" y="3.5" width="7" height="6.5" rx="1"/>
+    <circle cx="11" cy="6.7" r="1.4"/>
+    <rect x="41.5" y="3.5" width="7" height="6.5" rx="1"/>
+    <circle cx="45" cy="6.7" r="1.4"/>
   </>,
   corredor: <>
     <rect x="1" y="1" width="54" height="42"/>
