@@ -82,11 +82,12 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
     <path d="M14 29 V43 M28 29 V43 M42 29 V43"/>
   </>,
   pintura: <>
+    <path d="M1 1 H33 V19 H13 V26 H15 V43 H1 Z" fill="currentColor" fillOpacity="0.08" stroke="none"/>
     <rect x="1" y="1" width="54" height="42"/>
-    <rect x="8" y="8" width="38" height="28"/>
-    <path d="M8 8 L1 1 M46 8 L55 1 M8 36 L1 43 M46 36 L55 43"/>
-    <path d="M24 8 V36 M8 22 H46"/>
-    <circle cx="38" cy="15" r="3"/>
+    <path d="M33 1 V19 M15 26 V43"/>
+    <rect x="13" y="19" width="22" height="7" rx="1.5"/>
+    <path d="M35 22.5 H40 V30 H26 V32"/>
+    <rect x="24" y="32" width="4" height="8" rx="1.5"/>
   </>,
   eletricidade: <>
     <rect x="1" y="1" width="54" height="42"/>
