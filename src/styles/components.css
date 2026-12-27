@@ -2121,7 +2121,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 .ca-card__name button::after { content: ''; position: absolute; inset: 0; }
 .ca-card__divisions { margin-top: 5px; font-size: 14px; line-height: 1.45; color: var(--stone); }
 .ca-card__foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.ca-card__total { font: 700 22px/1.2 var(--font-display); letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; }
+.ca-card__total { font: 700 22px/1.2 var(--font-display); letter-spacing: -0.03em; color: var(--clay); white-space: nowrap; }
 .ca-card__pending { font-size: 14px; color: var(--stone); }
 .ca-card__date { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--stone); white-space: nowrap; }
 .ca-card__delete {

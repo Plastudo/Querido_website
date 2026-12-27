@@ -6,7 +6,6 @@ import {
   type ClientBudgetSummary,
 } from '../services/clientBudgetService';
 import FloorPlan from '../components/FloorPlan';
-import Footer from '../components/Footer';
 import { dateLocale, t, tc } from '../i18n';
 import { customProjectName, projectName } from '../utils/projectName';
 
@@ -120,53 +119,47 @@ export default function ClientArea() {
 
   if (budgets.length === 0) {
     return (
-      <>
-        <main className="ca-empty q-grid-bg">
-          <div className="ca-empty__box">
-            <span className="q-tick" style={{ top: -7, left: -7 }} />
-            <span className="q-tick" style={{ top: -7, right: -7 }} />
-            <span className="q-tick" style={{ bottom: -7, left: -7 }} />
-            <span className="q-tick" style={{ bottom: -7, right: -7 }} />
-            <span className="q-label">{t('Os meus orçamentos')}</span>
-            <h1>{t('Ainda sem orçamentos guardados')}</h1>
-            <p>{t('Crie o seu primeiro orçamento e guarde-o para consultar mais tarde.')}</p>
-            <button type="button" onClick={() => navigate('/')} className="q-btn">
-              {t('Criar orçamento')} <span className="q-btn__arrow">→</span>
-            </button>
-          </div>
-        </main>
-        <Footer />
-      </>
+      <main className="ca-empty q-grid-bg">
+        <div className="ca-empty__box">
+          <span className="q-tick" style={{ top: -7, left: -7 }} />
+          <span className="q-tick" style={{ top: -7, right: -7 }} />
+          <span className="q-tick" style={{ bottom: -7, left: -7 }} />
+          <span className="q-tick" style={{ bottom: -7, right: -7 }} />
+          <span className="q-label">{t('Os meus orçamentos')}</span>
+          <h1>{t('Ainda sem orçamentos guardados')}</h1>
+          <p>{t('Crie o seu primeiro orçamento e guarde-o para consultar mais tarde.')}</p>
+          <button type="button" onClick={() => navigate('/')} className="q-btn">
+            {t('Criar orçamento')} <span className="q-btn__arrow">→</span>
+          </button>
+        </div>
+      </main>
     );
   }
 
   return (
-    <>
-      <main className="ca-page">
-        <div className="ca-head">
-          <div>
-            <h1>{t('Os meus orçamentos')}</h1>
-            <p className="q-label">
-              {budgets.length} {budgets.length === 1 ? t('orçamento guardado') : t('orçamentos guardados')}
-            </p>
-          </div>
-          <button type="button" onClick={() => navigate('/')} className="q-btn">
-            {t('Novo orçamento')} <span className="q-btn__arrow">→</span>
-          </button>
+    <main className="ca-page">
+      <div className="ca-head">
+        <div>
+          <h1>{t('Os meus orçamentos')}</h1>
+          <p className="q-label">
+            {budgets.length} {budgets.length === 1 ? t('orçamento guardado') : t('orçamentos guardados')}
+          </p>
         </div>
+        <button type="button" onClick={() => navigate('/')} className="q-btn">
+          {t('Novo orçamento')} <span className="q-btn__arrow">→</span>
+        </button>
+      </div>
 
-        <div className="ca-grid">
-          {budgets.map(budget => (
-            <BudgetCard
-              key={budget.id}
-              budget={budget}
-              onOpen={() => handleOpen(budget)}
-              onDelete={() => handleDelete(budget.id)}
-            />
-          ))}
-        </div>
-      </main>
-      <Footer />
-    </>
+      <div className="ca-grid">
+        {budgets.map(budget => (
+          <BudgetCard
+            key={budget.id}
+            budget={budget}
+            onOpen={() => handleOpen(budget)}
+            onDelete={() => handleDelete(budget.id)}
+          />
+        ))}
+      </div>
+    </main>
   );
 }
