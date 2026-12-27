@@ -24,14 +24,15 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
     <path d="M51 41 V31"/><path d="M51 31 A10 10 0 0 0 41 41"/>
   </>,
   sala: <>
-    <rect x="1" y="1" width="54" height="42"/>
-    <rect x="4" y="29" width="27" height="10" rx="1.5"/>
-    <path d="M4 33 H31 M13 29 V33 M22 29 V33"/>
-    <rect x="9" y="17" width="16" height="8" rx="1"/>
-    <rect x="4" y="3" width="9" height="9" rx="1.5"/>
-    <path d="M4 8 H13"/>
-    <rect x="46" y="5" width="7" height="16" rx="1"/>
-    <path d="M44 42 V32"/><path d="M44 32 A10 10 0 0 1 54 42"/>
+    <path d="M43 43 H1 V1 H55 V43 H53"/>
+    <path d="M53 43 V33 A10 10 0 0 0 43 43"/>
+    <path d="M55 8 H52.5 V24 H55"/>
+    <rect x="5" y="28" width="28" height="11" rx="2"/>
+    <path d="M8.5 28 V35.5 H29.5 V28 M19 28 V35.5"/>
+    <rect x="12" y="17" width="14" height="6" rx="1"/>
+    <path d="M8 1 V5 H30 V1"/>
+    <rect x="38" y="13" width="9" height="10" rx="2"/>
+    <path d="M38 15.5 H44.5 V20.5 H38"/>
   </>,
   quarto: <>
     <rect x="1" y="1" width="54" height="42"/>
