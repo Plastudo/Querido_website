@@ -55,13 +55,17 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
   </>,
   jardim: <>
     <rect x="1" y="1" width="54" height="42"/>
-    <path d="M1 8 H55"/>
-    <path d="M7 1 V8 M13 1 V8 M19 1 V8 M25 1 V8 M31 1 V8 M37 1 V8 M43 1 V8 M49 1 V8"/>
-    <circle cx="16" cy="25" r="6.5"/>
-    <rect x="9.5" y="23" width="4" height="4" rx="1"/>
-    <rect x="18.5" y="23" width="4" height="4" rx="1"/>
-    <path d="M40 31 h8 l-1.2 8 h-5.6 z"/>
-    <path d="M22 43 V37 H38 V43"/>
+    <rect x="4" y="21" width="32" height="19" rx="2"/>
+    <rect x="7" y="24" width="26" height="13" rx="2" fill="currentColor" fillOpacity="0.08"/>
+    <path d="M11 29 q2 -2 4 0 t4 0 M20 33 q2 -2 4 0 t4 0"/>
+    <path d="M15.5 4.2 A2.6 2.6 0 0 1 19.0 7.2 A2.6 2.6 0 0 1 19.7 11.8 A2.6 2.6 0 0 1 17.3 15.8 A2.6 2.6 0 0 1 12.9 17.3 A2.6 2.6 0 0 1 8.5 15.6 A2.6 2.6 0 0 1 6.3 11.5 A2.6 2.6 0 0 1 7.2 7.0 A2.6 2.6 0 0 1 10.8 4.1 A2.6 2.6 0 0 1 15.5 4.2 Z" fill="currentColor" fillOpacity="0.08"/>
+    <path d="M13.0 10.5 L13.0 6.8 M13.0 10.5 L16.6 9.3 M13.0 10.5 L15.2 13.5 M13.0 10.5 L10.8 13.5 M13.0 10.5 L9.4 9.3 "/>
+    <path d="M29.3 4.6 A1.7 1.7 0 0 1 31.4 6.9 A1.7 1.7 0 0 1 31.0 10.0 A1.7 1.7 0 0 1 28.3 11.6 A1.7 1.7 0 0 1 25.4 10.5 A1.7 1.7 0 0 1 24.4 7.5 A1.7 1.7 0 0 1 26.2 4.9 A1.7 1.7 0 0 1 29.3 4.6 Z" fill="currentColor" fillOpacity="0.08"/>
+    <path d="M48.6 4.8 A1.9 1.9 0 0 1 51.1 7.2 A1.9 1.9 0 0 1 51.2 10.6 A1.9 1.9 0 0 1 48.8 13.1 A1.9 1.9 0 0 1 45.4 13.2 A1.9 1.9 0 0 1 42.9 10.8 A1.9 1.9 0 0 1 42.8 7.4 A1.9 1.9 0 0 1 45.2 4.9 A1.9 1.9 0 0 1 48.6 4.8 Z" fill="currentColor" fillOpacity="0.08"/>
+    <rect x="41" y="22" width="11" height="6" rx="1"/>
+    <path d="M48 22 V28"/>
+    <rect x="41" y="32" width="11" height="6" rx="1"/>
+    <path d="M48 32 V38"/>
   </>,
   outros: <>
     <rect x="1" y="1" width="54" height="42"/>
