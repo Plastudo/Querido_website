@@ -126,10 +126,11 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
   </>,
   janelas: <>
     <rect x="1" y="1" width="54" height="42"/>
-    <rect x="8" y="8" width="38" height="28"/>
-    <path d="M8 8 H46 V36 H8 Z"/>
-    <path d="M8 22 H46 M27 8 V36"/>
-    <path d="M27 8 V1 M8 22 H1 M46 22 H55 M27 36 V43"/>
+    <path d="M30 1 V43 M39 1 V43"/>
+    <rect x="5" y="5" width="21" height="34" fill="currentColor" fillOpacity="0.08"/>
+    <path d="M30 5 H35 V39 H30" fill="currentColor" fillOpacity="0.08"/>
+    <path d="M11 21 L19 11.5 M11 28.5 L19 19"/>
+    <path d="M42.5 22 H51 M48 19 L51 22 L48 25"/>
   </>,
   escritorio: <>
     <rect x="1" y="1" width="54" height="42"/>
