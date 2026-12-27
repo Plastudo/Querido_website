@@ -606,12 +606,12 @@ export default function QuestionRenderer({
                     borderRadius: 'var(--radius)',
                     transition: 'border-color 0.15s, background 0.15s',
                   }}>
-                    <div style={{ flex: '1 1 100px', minWidth: 0 }}>
+                    <div style={{ flex: '1 1 100px', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
                       <span style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: 'var(--ink)' }}>
                         {tc(opt.label)}
                       </span>
                       {unitCost > 0 && (
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--stone)', marginLeft: 8 }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--stone)', whiteSpace: 'nowrap' }}>
                           ~{unitCost.toLocaleString('pt-PT')}{t('€/un')}
                         </span>
                       )}
