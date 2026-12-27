@@ -104,11 +104,15 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
     <rect x="24" y="32" width="4" height="8" rx="1.5"/>
   </>,
   eletricidade: <>
+    <path d="M24 1 H32 V14 H24 Z" fill="currentColor" fillOpacity="0.08" stroke="none"/>
     <rect x="1" y="1" width="54" height="42"/>
-    <circle cx="28" cy="22" r="12"/>
-    <path d="M28 10 V4 M28 34 V40 M16 22 H10 M40 22 H46"/>
-    <path d="M19.5 13.5 L15 9 M36.5 30.5 L41 37 M19.5 30.5 L15 37 M36.5 13.5 L41 9"/>
-    <circle cx="28" cy="22" r="4"/>
+    <path d="M24 1 V14 M32 1 V14 M28 1 V14"/>
+    <rect x="8" y="14" width="40" height="20" rx="2"/>
+    <path d="M28 14 V34"/>
+    <circle cx="18" cy="24" r="6.5"/>
+    <circle cx="15.5" cy="24" r="0.8"/><circle cx="20.5" cy="24" r="0.8"/>
+    <rect x="33" y="18" width="10" height="12" rx="1"/>
+    <path d="M33 24 H43"/>
   </>,
   canalizacao: <>
     <rect x="1" y="1" width="54" height="42"/>
