@@ -9,6 +9,7 @@ import ExampleBudget from '../components/ExampleBudget';
 import HouseModel from '../components/HouseModel';
 import { useExampleBudget } from '../hooks/useExampleBudget';
 import { t, tc } from '../i18n';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 
 const fmt = (n: number) =>
@@ -303,6 +304,7 @@ export default function Home() {
 
   const hasProject = !!project && project.divisions.length > 0;
   const activeRegion: Region = hasProject ? project!.region : region;
+  const isPhone = useMediaQuery('(max-width: 480px)');
   const example = useExampleBudget(!hasProject);
   const projectTotal = project?.divisions.reduce((sum, d) => sum + d.budget.totalPrice, 0) ?? 0;
 
@@ -394,7 +396,7 @@ export default function Home() {
               )}
             </div>
 
-            {!hasProject && <div className="home-hero__calc"><HeroCalculator /></div>}
+            {!hasProject && !isPhone && <HeroCalculator />}
           </div>
         </div>
       </section>
@@ -424,7 +426,7 @@ export default function Home() {
           <div id="rooms-grid" className="home-rooms">
             {isLoading
               ? [...Array(8)].map((_, i) => (
-                  <div key={i} className="home-room" style={{ opacity: 0.3, pointerEvents: 'none', minHeight: 210 }} />
+                  <div key={i} className="home-room home-room--loading" />
                 ))
               : divisions.map(div => {
                   const isAvailable = !!div.prefix;
@@ -489,6 +491,15 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── SIMULADOR (no telemóvel vem depois das divisões) ── */}
+      {!hasProject && isPhone && (
+        <section>
+          <div className="wrap">
+            <HeroCalculator />
+          </div>
+        </section>
+      )}
 
       {/* ── COMO FUNCIONA (apenas sem projeto) ── */}
       {!hasProject && (

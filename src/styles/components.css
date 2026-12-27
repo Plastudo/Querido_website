@@ -3067,6 +3067,8 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   .adm-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
+.home-room--loading { min-height: 210px; opacity: .3; pointer-events: none; }
+
 .touch-only { display: none; }
 
 @media (hover: none) {
@@ -3096,10 +3098,10 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   .home-screens .home-sec__h2 { margin-top: 8px; font-size: 25px; line-height: 1.12; }
   .home-screens :is(.home-sec__sub, .q-annot) { display: none; }
 
-  /* Topo e simulador: um ecrã cada */
+  /* Topo e simulador */
   .home-screens .home-hero__in { padding-block: 0; }
   .home-screens .home-hero__grid { grid-auto-rows: minmax(var(--screen), auto); gap: 0; align-items: stretch; }
-  .home-screens :is(.home-hero__text, .home-hero__calc) { display: flex; flex-direction: column; justify-content: center; }
+  .home-screens .home-hero__text { display: flex; flex-direction: column; justify-content: center; }
   .home-screens .home-hero__text { padding: 20px 0; }
   .home-screens .home-hero__kicker { align-self: flex-start; margin-bottom: 18px; }
   .home-screens .home-hero__h1 { margin-bottom: 18px; }
@@ -3110,7 +3112,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   .home-screens .home-hero__meta-val { font-size: 16px; }
   .home-screens .home-hero__soon { display: none; }
 
-  .home-screens .hero-calc { margin: 20px 0; padding: 22px 20px; }
+  .home-screens .hero-calc { padding: 22px 20px; }
   .home-screens .hero-calc > .q-label { margin-bottom: 12px !important; }
   .home-screens .hero-calc__toggle { margin-bottom: 18px; }
   .home-screens .hero-calc__field { margin-bottom: 14px; }
@@ -3174,9 +3176,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 @media (max-width: 480px) and (min-device-height: 701px) {
   html:has(.home-screens):not(:has(.home-pro-card form)) { scroll-snap-type: y mandatory; scroll-padding-top: 70px; }
   .home-screens > section { scroll-margin-top: 0; }
-  .home-screens > .home-hero { overflow: clip; }
-  .home-screens > section:not(.home-hero) { scroll-snap-align: start; scroll-snap-stop: always; }
-  .home-screens :is(.home-hero__text, .home-hero__calc) { scroll-snap-align: start; scroll-snap-stop: always; }
+  .home-screens > section { scroll-snap-align: start; scroll-snap-stop: always; }
   .home-screens > .home-foot { scroll-snap-align: end; }
 }
 
@@ -3191,7 +3191,7 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   .home-screens .home-hero__actions { margin-bottom: 18px; }
   .home-screens .home-hero__actions > .q-btn { min-height: 48px; }
 
-  .home-screens .hero-calc { margin: 12px 0; padding: 14px 16px; }
+  .home-screens .hero-calc { padding: 14px 16px; }
   .home-screens .hero-calc__toggle { margin-bottom: 12px; }
   .home-screens .hero-calc__toggle-btn { padding: 6px; line-height: 1.3; }
   .home-screens .hero-calc__field { margin-bottom: 8px; }
