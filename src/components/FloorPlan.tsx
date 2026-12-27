@@ -1,17 +1,16 @@
 /* ── Plantas técnicas (vista de cima) por tipo de divisão ── */
 const FLOOR_PLANS: Record<string, React.ReactNode> = {
   cozinha: <>
-    <rect x="1" y="1" width="54" height="42"/>
-    <path d="M1 9 H38"/>
-    <rect x="5" y="2.5" width="11" height="5.5"/>
-    <circle cx="8" cy="4.4" r="0.8"/><circle cx="13" cy="4.4" r="0.8"/>
-    <circle cx="8" cy="6.4" r="0.8"/><circle cx="13" cy="6.4" r="0.8"/>
-    <rect x="22" y="2.5" width="11" height="5.5" rx="1"/>
-    <circle cx="27.5" cy="5.2" r="1.3"/>
-    <path d="M9 9 V25"/>
-    <rect x="2.5" y="11" width="6.5" height="8"/>
-    <rect x="22" y="23" width="21" height="12" rx="1"/>
-    <path d="M44 43 V33"/><path d="M44 33 A10 10 0 0 1 54 43"/>
+    <path d="M43 43 H1 V1 H55 V43 H53"/>
+    <path d="M53 43 V33 A10 10 0 0 0 43 43"/>
+    <path d="M55 14 H52.5 V28 H55"/>
+    <path d="M55 10 H11 V35 H1 M45 1 V10"/>
+    <path d="M47.5 7.5 H52.5"/>
+    <rect x="25" y="3.5" width="13" height="4.5" rx="1"/>
+    <path d="M31.5 3.5 V8"/>
+    <circle cx="6" cy="19.5" r="1.9"/><circle cx="6" cy="25.5" r="1.9"/>
+    <rect x="19" y="18" width="21" height="8" rx="1"/>
+    <circle cx="24" cy="30" r="1.8"/><circle cx="29.5" cy="30" r="1.8"/><circle cx="35" cy="30" r="1.8"/>
   </>,
   casabanho: <>
     <rect x="1" y="1" width="54" height="42"/>
