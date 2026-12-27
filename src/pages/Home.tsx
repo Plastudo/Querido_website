@@ -318,7 +318,7 @@ export default function Home() {
     <main style={hasProject ? { paddingBottom: 80 } : undefined}>
 
       {/* ── HERO ── */}
-      <section className="home-hero">
+      <section className={`home-hero${hasProject ? '' : ' home-hero--full'}`}>
         <div className="home-hero__in wrap">
           <div className={!hasProject ? 'home-hero__grid' : undefined}>
             <div className="home-hero__text">

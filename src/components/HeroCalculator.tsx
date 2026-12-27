@@ -64,7 +64,7 @@ export default function HeroCalculator() {
         </button>
       </div>
 
-      <div className="hero-calc__field">
+      <div className="hero-calc__field hero-calc__field--type">
         <span className="hero-calc__field-label">{t('Tipologia')}</span>
         <div className="hero-calc__pills">
           {TYPOLOGIES.map(option => (
@@ -110,7 +110,7 @@ export default function HeroCalculator() {
         />
       </div>
 
-      <div className="hero-calc__field">
+      <div className="hero-calc__field hero-calc__field--region">
         <span className="hero-calc__field-label">{t('Região')}</span>
         <button type="button" className="hero-calc__region" disabled>
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
