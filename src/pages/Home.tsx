@@ -394,7 +394,7 @@ export default function Home() {
               )}
             </div>
 
-            {!hasProject && <HeroCalculator />}
+            {!hasProject && <div className="home-hero__calc"><HeroCalculator /></div>}
           </div>
         </div>
       </section>

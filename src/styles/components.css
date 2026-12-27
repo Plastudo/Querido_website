@@ -3098,9 +3098,10 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 
   /* Topo e simulador: um ecrã cada */
   .home-screens .home-hero__in { padding-block: 0; }
-  .home-screens .home-hero__grid { grid-auto-rows: minmax(var(--screen), auto); gap: 0; align-items: center; }
+  .home-screens .home-hero__grid { grid-auto-rows: minmax(var(--screen), auto); gap: 0; align-items: stretch; }
+  .home-screens :is(.home-hero__text, .home-hero__calc) { display: flex; flex-direction: column; justify-content: center; }
   .home-screens .home-hero__text { padding: 20px 0; }
-  .home-screens .home-hero__kicker { margin-bottom: 18px; }
+  .home-screens .home-hero__kicker { align-self: flex-start; margin-bottom: 18px; }
   .home-screens .home-hero__h1 { margin-bottom: 18px; }
   .home-screens .home-hero__sub { margin-bottom: 24px; font-size: 16px; }
   .home-screens .home-hero__actions { margin-bottom: 26px; gap: 10px; }
@@ -3167,6 +3168,16 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   .home-screens .hero-calc__note { display: block; line-height: 1.5; }
   .home-screens .ex:not(.is-open) .ex__table tr:nth-child(4) { display: none; }
   .home-screens .bw-split__row { height: 34px; }
+}
+
+/* Cada deslize para no ecrã seguinte; com o formulário de contacto aberto, o deslize fica livre */
+@media (max-width: 480px) and (min-device-height: 701px) {
+  html:has(.home-screens):not(:has(.home-pro-card form)) { scroll-snap-type: y mandatory; scroll-padding-top: 70px; }
+  .home-screens > section { scroll-margin-top: 0; }
+  .home-screens > .home-hero { overflow: clip; }
+  .home-screens > section:not(.home-hero) { scroll-snap-align: start; scroll-snap-stop: always; }
+  .home-screens :is(.home-hero__text, .home-hero__calc) { scroll-snap-align: start; scroll-snap-stop: always; }
+  .home-screens > .home-foot { scroll-snap-align: end; }
 }
 
 @media (max-width: 480px) and (max-device-height: 812px) {
