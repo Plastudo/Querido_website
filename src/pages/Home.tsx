@@ -607,7 +607,6 @@ export default function Home() {
               <span className="q-tick" style={{ top: -7, left: -7 }} />
               <span className="q-tick" style={{ bottom: -7, right: -7 }} />
               <div>
-                <span className="q-label" style={{ display: 'block', marginBottom: 16 }}>{t('Comece grátis · sem cartão')}</span>
                 <h2 className="home-sec__h2" style={{ marginTop: 0 }}>
                   {t('Pronto para orçamentar a sua casa?')}
                 </h2>
