@@ -414,7 +414,10 @@ export default function Home() {
                 <h2 className="home-sec__h2">{t('O que está a planear renovar?')}</h2>
                 <p className="home-sec__sub">{t('Comece por uma divisão — depois pode juntar cozinha, casa de banho e mais divisões na mesma obra.')}</p>
               </div>
-              <span className="q-annot">{t('clique para começar')}</span>
+              <span className="q-annot">
+                <span className="mouse-only">{t('clique para começar')}</span>
+                <span className="touch-only">{t('toque para começar')}</span>
+              </span>
             </div>
           )}
 
@@ -473,7 +476,7 @@ export default function Home() {
                       <div className="home-room__name">
                         {tc(div.label)}
                         {!isAvailable && (
-                          <span style={{ marginLeft: 8, fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', color: 'var(--stone)', textTransform: 'uppercase' }}>
+                          <span className="home-room__soon" style={{ marginLeft: 8, fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', color: 'var(--stone)', textTransform: 'uppercase' }}>
                             {t('em breve')}
                           </span>
                         )}
