@@ -1,0 +1,151 @@
+/* ── Plantas técnicas (vista de cima) por tipo de divisão ── */
+const FLOOR_PLANS: Record<string, React.ReactNode> = {
+  cozinha: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 9 H38"/>
+    <rect x="5" y="2.5" width="11" height="5.5"/>
+    <circle cx="8" cy="4.4" r="0.8"/><circle cx="13" cy="4.4" r="0.8"/>
+    <circle cx="8" cy="6.4" r="0.8"/><circle cx="13" cy="6.4" r="0.8"/>
+    <rect x="22" y="2.5" width="11" height="5.5" rx="1"/>
+    <circle cx="27.5" cy="5.2" r="1.3"/>
+    <path d="M9 9 V25"/>
+    <rect x="2.5" y="11" width="6.5" height="8"/>
+    <rect x="22" y="23" width="21" height="12" rx="1"/>
+    <path d="M44 43 V33"/><path d="M44 33 A10 10 0 0 1 54 43"/>
+  </>,
+  casabanho: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="3" y="3" width="20" height="9" rx="2.5"/>
+    <circle cx="6.5" cy="7.5" r="0.9"/>
+    <rect x="39" y="3" width="14" height="7" rx="1"/>
+    <path d="M42.5 3.5 a4 3 0 0 0 7 0"/>
+    <rect x="5" y="25" width="7.5" height="3.4"/>
+    <ellipse cx="8.7" cy="34" rx="4" ry="5"/>
+    <path d="M51 41 V31"/><path d="M51 31 A10 10 0 0 0 41 41"/>
+  </>,
+  sala: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="4" y="29" width="27" height="10" rx="1.5"/>
+    <path d="M4 33 H31 M13 29 V33 M22 29 V33"/>
+    <rect x="9" y="17" width="16" height="8" rx="1"/>
+    <rect x="4" y="3" width="9" height="9" rx="1.5"/>
+    <path d="M4 8 H13"/>
+    <rect x="46" y="5" width="7" height="16" rx="1"/>
+    <path d="M44 42 V32"/><path d="M44 32 A10 10 0 0 1 54 42"/>
+  </>,
+  quarto: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="13" y="9" width="30" height="27" rx="1.5"/>
+    <path d="M13 18 H43"/>
+    <rect x="16" y="11" width="11" height="5.5" rx="1"/>
+    <rect x="29" y="11" width="11" height="5.5" rx="1"/>
+    <rect x="3" y="9" width="8" height="7"/>
+    <rect x="45" y="9" width="8" height="7"/>
+    <path d="M44 43 V33"/><path d="M44 33 A10 10 0 0 1 54 43"/>
+  </>,
+  corredor: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 14 H40 M1 30 H40"/>
+    <path d="M12 14 V6"/><path d="M12 6 A8 8 0 0 1 20 14"/>
+    <path d="M30 30 V38"/><path d="M30 38 A8 8 0 0 0 22 30"/>
+    <rect x="44" y="5" width="8" height="13" rx="1"/>
+    <path d="M52 40 V30"/><path d="M52 30 A10 10 0 0 0 42 40"/>
+  </>,
+  jardim: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 8 H55"/>
+    <path d="M7 1 V8 M13 1 V8 M19 1 V8 M25 1 V8 M31 1 V8 M37 1 V8 M43 1 V8 M49 1 V8"/>
+    <circle cx="16" cy="25" r="6.5"/>
+    <rect x="9.5" y="23" width="4" height="4" rx="1"/>
+    <rect x="18.5" y="23" width="4" height="4" rx="1"/>
+    <path d="M40 31 h8 l-1.2 8 h-5.6 z"/>
+    <path d="M22 43 V37 H38 V43"/>
+  </>,
+  outros: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M20 1 V43 M1 23 H20 M37 1 V43 M37 24 H55"/>
+    <rect x="4" y="4" width="12" height="8" rx="1"/>
+    <path d="M4 8 H16"/>
+    <rect x="25" y="29" width="9" height="6" rx="1"/>
+    <circle cx="46" cy="9" r="3"/>
+    <rect x="42" y="30" width="9" height="6" rx="1.5"/>
+    <path d="M20 9 A6 6 0 0 0 14 15"/>
+    <path d="M37 15 A6 6 0 0 1 31 21"/>
+  </>,
+  pavimentos: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 15 H55 M1 29 H55"/>
+    <path d="M14 1 V15 M28 1 V15 M42 1 V15"/>
+    <path d="M7 15 V29 M21 15 V29 M35 15 V29 M49 15 V29"/>
+    <path d="M14 29 V43 M28 29 V43 M42 29 V43"/>
+  </>,
+  pintura: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="8" y="8" width="38" height="28"/>
+    <path d="M8 8 L1 1 M46 8 L55 1 M8 36 L1 43 M46 36 L55 43"/>
+    <path d="M24 8 V36 M8 22 H46"/>
+    <circle cx="38" cy="15" r="3"/>
+  </>,
+  eletricidade: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <circle cx="28" cy="22" r="12"/>
+    <path d="M28 10 V4 M28 34 V40 M16 22 H10 M40 22 H46"/>
+    <path d="M19.5 13.5 L15 9 M36.5 30.5 L41 37 M19.5 30.5 L15 37 M36.5 13.5 L41 9"/>
+    <circle cx="28" cy="22" r="4"/>
+  </>,
+  canalizacao: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M10 8 H46"/>
+    <path d="M10 8 V36 M46 8 V36"/>
+    <path d="M10 36 H46"/>
+    <circle cx="22" cy="22" r="4"/>
+    <circle cx="34" cy="22" r="4"/>
+    <path d="M22 18 V8 M34 18 V8 M22 26 V36 M34 26 V36"/>
+    <path d="M26 22 H30"/>
+  </>,
+  janelas: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="8" y="8" width="38" height="28"/>
+    <path d="M8 8 H46 V36 H8 Z"/>
+    <path d="M8 22 H46 M27 8 V36"/>
+    <path d="M27 8 V1 M8 22 H1 M46 22 H55 M27 36 V43"/>
+  </>,
+  escritorio: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <rect x="8" y="14" width="38" height="20" rx="1"/>
+    <rect x="20" y="8" width="14" height="6" rx="1"/>
+    <path d="M8 30 H46"/>
+    <rect x="14" y="35" width="26" height="4" rx="1"/>
+    <circle cx="15" cy="19" r="1.5"/>
+    <circle cx="15" cy="24" r="1.5"/>
+  </>,
+  garagem: <>
+    <rect x="1" y="1" width="54" height="42"/>
+    <path d="M1 20 H55"/>
+    <path d="M8 1 V20 M16 1 V20 M24 1 V20 M32 1 V20 M40 1 V20 M48 1 V20"/>
+    <ellipse cx="17" cy="32" rx="7" ry="4"/>
+    <ellipse cx="37" cy="32" rx="7" ry="4"/>
+    <rect x="10" y="28" width="34" height="8" rx="1"/>
+  </>,
+};
+
+const GENERIC_PLAN = <>
+  <rect x="1" y="1" width="54" height="42"/>
+  <path d="M28 22 m-8 0 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0"/>
+</>;
+
+export default function FloorPlan({ type, className }: { type?: string; className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 56 44"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {(type && FLOOR_PLANS[type]) || GENERIC_PLAN}
+    </svg>
+  );
+}

@@ -2092,8 +2092,61 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--card-gap);
-  padding: 32px var(--page-x);
+  padding: 32px var(--page-x) 96px;
 }
+.ca-page { flex: 1; }
+.ca-head h1 { font-size: 32px; letter-spacing: -0.03em; }
+.ca-head .q-label { margin-top: 10px; }
+.ca-head .q-btn { flex-shrink: 0; }
+
+.ca-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 232px;
+  padding: 22px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--paper);
+  transition: border-color var(--transition-card), transform var(--transition-card), box-shadow var(--transition-card);
+}
+.ca-card:hover { border-color: var(--ink); transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.ca-card:has(.ca-card__name button:focus-visible) { outline: 2px solid var(--clay); outline-offset: 2px; }
+.ca-card__plans { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: auto; padding-right: 36px; }
+.ca-card__plan { width: 60px; height: auto; stroke-width: 1; color: var(--ink); transition: color var(--transition-card); }
+.ca-card:hover .ca-card__plan { color: var(--clay); }
+.ca-card__more { font-family: var(--font-mono); font-size: 12px; color: var(--stone); }
+.ca-card__name { margin-top: 22px; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.ca-card__name button { padding: 0; border: none; outline: none; background: none; font: inherit; letter-spacing: inherit; color: var(--ink); text-align: left; }
+.ca-card__name button::after { content: ''; position: absolute; inset: 0; }
+.ca-card__divisions { margin-top: 5px; font-size: 14px; line-height: 1.45; color: var(--stone); }
+.ca-card__foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ca-card__total { font: 700 22px/1.2 var(--font-display); letter-spacing: -0.03em; color: var(--clay); white-space: nowrap; }
+.ca-card__pending { font-size: 14px; color: var(--stone); }
+.ca-card__date { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--stone); white-space: nowrap; }
+.ca-card__delete {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--stone-soft);
+  transition: color var(--transition-base), background var(--transition-base);
+}
+.ca-card__delete:hover { background: var(--danger-soft); color: var(--danger); }
+.ca-card__confirm { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-md); font-size: 14px; }
+.ca-card__yes { margin-left: 8px; background: var(--danger); color: #fff; }
+
+.ca-empty { flex: 1; display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 70px); padding: 48px 24px; }
+.ca-empty__box { position: relative; width: 100%; max-width: 520px; padding: 40px; border: 1px solid var(--ink); background: var(--paper); box-shadow: var(--shadow-md); }
+.ca-empty__box h1 { margin-top: 18px; font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.03em; }
+.ca-empty__box p { margin: 14px 0 28px; font-size: 16px; color: var(--stone); }
 
 @media (max-width: 1080px) {
   .ca-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2101,7 +2154,9 @@ body:has(.bw) .feedback-widget { right: auto; left: 24px; align-items: flex-star
 
 @media (max-width: 720px) {
   .ca-head { padding: 24px 16px; flex-direction: column; align-items: flex-start; gap: 16px; }
-  .ca-grid { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 96px; }
+  .ca-grid { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 64px; }
+  .ca-card { min-height: 0; }
+  .ca-empty__box { padding: 28px 24px; }
 }
 
 /* ============================================================

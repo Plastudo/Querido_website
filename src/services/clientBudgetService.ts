@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { BudgetOverrides, ProjectDivision, Region, SavedDivision } from '../types';
 import type { ClientBudget, ClientBudgetWithDivisions } from '../types/questionnaire';
+import { sectionsTotal } from '../utils/budgetTotal';
 import { t } from '../i18n';
 
 export interface DivisionToSave {
@@ -19,7 +20,9 @@ export const toDivisionsToSave = (divisions: ProjectDivision[]): DivisionToSave[
   }));
 
 export interface ClientBudgetSummary extends ClientBudget {
-  division_labels: string[];
+  divisions: { label: string; icon?: string }[];
+  /** null se alguma divisão ainda não tiver os preços guardados */
+  total: number | null;
 }
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
@@ -43,25 +46,32 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
       *,
       client_budget_divisions (
         label:snapshot->>label,
-        divisions ( label )
+        sections:snapshot->budget->sections,
+        divisions ( label, icon_type )
       )
     `)
     .order('updated_at', { ascending: false });
 
   if (error) throw new Error(error.message);
 
-  return (data ?? []).map((b: any) => ({
-    id: b.id,
-    user_id: b.user_id,
-    name: b.name,
-    region: b.region,
-    target_budget: b.target_budget ?? null,
-    created_at: b.created_at,
-    updated_at: b.updated_at,
-    division_labels: (b.client_budget_divisions ?? [])
-      .map((d: any) => d.label ?? d.divisions?.label)
-      .filter(Boolean) as string[],
-  }));
+  return (data ?? []).map((b: any) => {
+    const rows: any[] = b.client_budget_divisions ?? [];
+    return {
+      id: b.id,
+      user_id: b.user_id,
+      name: b.name,
+      region: b.region,
+      target_budget: b.target_budget ?? null,
+      created_at: b.created_at,
+      updated_at: b.updated_at,
+      divisions: rows
+        .map(d => ({ label: d.label ?? d.divisions?.label, icon: d.divisions?.icon_type }))
+        .filter(d => d.label),
+      total: rows.length > 0 && rows.every(d => d.sections)
+        ? rows.reduce((sum, d) => sum + sectionsTotal(d.sections), 0)
+        : null,
+    };
+  });
 }
 
 export async function createClientBudget(

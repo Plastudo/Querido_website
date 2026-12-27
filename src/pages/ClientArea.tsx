@@ -5,6 +5,7 @@ import {
   deleteClientBudget,
   type ClientBudgetSummary,
 } from '../services/clientBudgetService';
+import FloorPlan from '../components/FloorPlan';
 import { dateLocale, t, tc } from '../i18n';
 import { customProjectName, projectName } from '../utils/projectName';
 
@@ -14,7 +15,10 @@ function formatDate(iso: string): string {
   });
 }
 
-// ─── Card ─────────────────────────────────────────────────────────────────────
+const eur = (n: number) =>
+  new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+
+const MAX_PLANS = 3;
 
 interface CardProps {
   budget: ClientBudgetSummary;
@@ -24,125 +28,52 @@ interface CardProps {
 
 function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
   const [confirming, setConfirming] = useState(false);
-  const divisions = budget.division_labels.map(label => ({ label }));
+  const { divisions, total } = budget;
   const name = projectName({ name: customProjectName(budget.name, divisions), divisions });
+  const hidden = divisions.length - MAX_PLANS;
 
   return (
-    <div
-      style={{
-        background: 'var(--color-bg-card)',
-        border: '1px solid var(--color-border-card)',
-        borderRadius: 'var(--radius-card)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        transition: 'box-shadow var(--transition-base)',
-      }}
-      onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.08)')}
-      onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
-    >
-      <div style={{ height: 4, background: 'var(--color-primary)', opacity: 0.7 }} />
+    <article className="ca-card">
+      <div className="ca-card__plans">
+        {divisions.slice(0, MAX_PLANS).map((d, i) => (
+          <FloorPlan key={i} type={d.icon} className="ca-card__plan" />
+        ))}
+        {hidden > 0 && <span className="ca-card__more">+{hidden}</span>}
+      </div>
 
-      <div style={{ padding: '20px 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <h2 className="ca-card__name">
+        <button type="button" onClick={onOpen}>{name}</button>
+      </h2>
+      <p className="ca-card__divisions">{divisions.map(d => tc(d.label)).join(' · ')}</p>
 
-        {/* Título + data */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-          <h3 style={{
-            fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)',
-            letterSpacing: -0.2, lineHeight: 1.3, margin: 0, overflowWrap: 'anywhere',
-          }}>
-            {name}
-          </h3>
-          <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>
-              {formatDate(budget.updated_at)}
-            </div>
-          </div>
+      <div className="ca-card__foot">
+        {total !== null
+          ? <strong className="ca-card__total">{eur(total)}</strong>
+          : <span className="ca-card__pending">{t('Abra para ver o valor')}</span>}
+        <time className="ca-card__date" dateTime={budget.updated_at}>{formatDate(budget.updated_at)}</time>
+      </div>
+
+      {confirming ? (
+        <div className="ca-card__confirm">
+          <span>{t('Eliminar?')}</span>
+          <button type="button" className="btn btn--sm ca-card__yes" onClick={onDelete}>{t('Sim')}</button>
+          <button type="button" className="btn btn-ghost btn--sm" autoFocus onClick={() => setConfirming(false)}>{t('Não')}</button>
         </div>
-
-        {/* Divisões como chips */}
-        {budget.division_labels.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {budget.division_labels.map((label, i) => (
-              <span
-                key={i}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  padding: '3px 10px',
-                  background: 'var(--color-primary-bg)',
-                  borderRadius: 'var(--radius-badge)',
-                  fontSize: 12, fontWeight: 500, color: 'var(--color-primary)',
-                }}
-              >
-                <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--color-primary)', display: 'inline-block' }} />
-                {tc(label)}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Metadados */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+      ) : (
+        <button
+          type="button"
+          className="ca-card__delete"
+          aria-label={`${t('Eliminar')} ${name}`}
+          title={t('Eliminar')}
+          onClick={() => setConfirming(true)}
+        >
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
           </svg>
-          {budget.division_labels.length} {budget.division_labels.length === 1 ? t('divisão') : t('divisões')}
-        </div>
-      </div>
-
-      {/* Rodapé: ações */}
-      <div style={{
-        borderTop: '1px solid var(--color-border-subtle)',
-        padding: '14px 24px',
-        display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
-        background: 'var(--color-bg-surface)',
-        gap: 8,
-      }}>
-        {confirming ? (
-          <>
-            <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginRight: 4 }}>
-              {t('Eliminar?')}
-            </span>
-            <button
-              className="btn btn--sm"
-              onClick={onDelete}
-              style={{ background: 'var(--danger)', color: '#fff', border: 'none' }}
-            >
-              {t('Sim')}
-            </button>
-            <button className="btn btn-ghost btn--sm" onClick={() => setConfirming(false)}>{t('Não')}</button>
-          </>
-        ) : (
-          <>
-            <button
-              className="btn btn-ghost btn--sm"
-              onClick={() => setConfirming(true)}
-              style={{ color: 'var(--color-text-tertiary)', display: 'flex', alignItems: 'center', gap: 5 }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'var(--danger)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
-            >
-              <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                <path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-              </svg>
-              {t('Eliminar')}
-            </button>
-            <button
-              className="btn btn-primary btn--sm"
-              onClick={onOpen}
-              style={{ display: 'flex', alignItems: 'center', gap: 5 }}
-            >
-              <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-              {t('Abrir')}
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+        </button>
+      )}
+    </article>
   );
 }
 
@@ -186,66 +117,36 @@ export default function ClientArea() {
     );
   }
 
-  // ── Empty state ─────────────────────────────────────────────────────────────
-
   if (budgets.length === 0) {
     return (
-      <main style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        minHeight: 'calc(100vh - 64px)', fontFamily: 'var(--font-family)', padding: '0 24px',
-      }}>
-        <div style={{
-          width: 64, height: 64, borderRadius: 'var(--radius)',
-          background: 'var(--color-primary-bg)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24,
-        }}>
-          <svg width="28" height="28" fill="none" stroke="var(--color-primary)" viewBox="0 0 24 24" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-          </svg>
+      <main className="ca-empty q-grid-bg">
+        <div className="ca-empty__box">
+          <span className="q-tick" style={{ top: -7, left: -7 }} />
+          <span className="q-tick" style={{ top: -7, right: -7 }} />
+          <span className="q-tick" style={{ bottom: -7, left: -7 }} />
+          <span className="q-tick" style={{ bottom: -7, right: -7 }} />
+          <span className="q-label">{t('Os meus orçamentos')}</span>
+          <h1>{t('Ainda sem orçamentos guardados')}</h1>
+          <p>{t('Crie o seu primeiro orçamento e guarde-o para consultar mais tarde.')}</p>
+          <button type="button" onClick={() => navigate('/')} className="q-btn">
+            {t('Criar orçamento')} <span className="q-btn__arrow">→</span>
+          </button>
         </div>
-        <h1 style={{ fontSize: 26, fontWeight: 600, color: 'var(--color-text-primary)', margin: 0, letterSpacing: -0.4 }}>
-          {t('Ainda sem orçamentos guardados')}
-        </h1>
-        <p style={{ marginTop: 10, fontSize: 16, color: 'var(--color-text-secondary)', textAlign: 'center', maxWidth: 380 }}>
-          {t('Crie o seu primeiro orçamento e guarde-o para consultar mais tarde.')}
-        </p>
-        <button
-          onClick={() => navigate('/')}
-          className="btn btn-primary"
-          style={{ marginTop: 28, display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 4v16m8-8H4" />
-          </svg>
-          {t('Criar orçamento')}
-        </button>
       </main>
     );
   }
 
-  // ── Lista de orçamentos ─────────────────────────────────────────────────────
-
   return (
-    <main style={{ fontFamily: 'var(--font-family)', minHeight: 'calc(100vh - 64px)' }}>
-
+    <main className="ca-page">
       <div className="ca-head">
         <div>
-          <h1 style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--color-text-primary)', margin: 0, lineHeight: 1.1 }}>
-            {t('Os meus orçamentos')}
-          </h1>
-          <p style={{ marginTop: 6, fontSize: 'var(--text-label-size)', color: 'var(--color-text-secondary)' }}>
+          <h1>{t('Os meus orçamentos')}</h1>
+          <p className="q-label">
             {budgets.length} {budgets.length === 1 ? t('orçamento guardado') : t('orçamentos guardados')}
           </p>
         </div>
-        <button
-          onClick={() => navigate('/')}
-          className="btn btn-primary"
-          style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 4v16m8-8H4" />
-          </svg>
-          {t('Novo orçamento')}
+        <button type="button" onClick={() => navigate('/')} className="q-btn">
+          {t('Novo orçamento')} <span className="q-btn__arrow">→</span>
         </button>
       </div>
 
