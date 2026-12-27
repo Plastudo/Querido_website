@@ -83,6 +83,7 @@
   --section-y:   96px;
 
   --shadow-sm:   0 1px 2px rgba(26,26,24,.06), 0 2px 8px rgba(26,26,24,.05);
+  --shadow-button: 0 1px 2px rgba(26,26,24,.10), 0 4px 12px rgba(26,26,24,.10);
   --shadow-md:   0 2px 6px rgba(26,26,24,.06), 0 14px 40px rgba(26,26,24,.09);
   --shadow-lg:   0 8px 28px rgba(26,26,24,.10), 0 40px 80px rgba(26,26,24,.14);
   --shadow-clay: 0 10px 24px rgba(189,95,47,.28);
