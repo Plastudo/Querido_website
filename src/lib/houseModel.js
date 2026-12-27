@@ -289,14 +289,12 @@ var SALAS=[[E+4,F+4,28,B-4],[E+4,F+4,28,B-4],[36,F+4,D-4,10],[36,18,D-4,B-4],
 if(NL_!==SALAS.length)throw new Error('candeeiros '+NL_);
 var V01=V.length/NV,L01=L.length/NL;
 
-/* Cobertura com platibanda e símbolo */
+/* Cobertura com platibanda e cruz em relevo */
 g=2;
 extrude([[E+3,F+3,D-3,B-3]],[],-ST,0,{k:1,ao:0,lw:1.35});
 extrude([[E-5,F-5,D+5,B+5]],[[E+3,F+3,D-3,B-3]],-ST,8,{pe:1,ao:.5,lw:1.45});
-(function(){var s=58,m=5.8,c=36,e=5.4,z=4;
-  cx(2*s,2*s,0,z,0,0,0,{col:hex('#faf8f2'),lc:L_PAR,lw:1.2,k:4});
-  extrude([[-s,-s,s,s]],[[-s+m,-s+m,s-m,s-m]],z,z+1.6,{col:TINTA,lc:TINTA,lw:1,ao:0});
-  extrude([[-c,-e,c,e],[-e,-c,e,c]],[],z,z+2.2,{col:OR,lc:OR,lw:.6,ao:0,k:4});})();
+(function(){var c=46,e=8.5;
+  extrude([[-c,-e,c,e],[-e,-c,e,c]],[],0,9,{col:OR,lc:hex('#7d3d1b'),lw:1.3,ao:.6,k:4,pe:1});})();
 var L2=L.length/NL;
 /* linhas de projeção entre pisos */
 [1,0].forEach(function(q){[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(s){var u=[0,0,1];
