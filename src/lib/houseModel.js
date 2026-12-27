@@ -293,8 +293,13 @@ var V01=V.length/NV,L01=L.length/NL;
 g=2;
 extrude([[E+3,F+3,D-3,B-3]],[],-ST,0,{k:1,ao:0,lw:1.35});
 extrude([[E-5,F-5,D+5,B+5]],[[E+3,F+3,D-3,B-3]],-ST,8,{pe:1,ao:.5,lw:1.45});
-(function(){var c=46,e=8.5;
-  extrude([[-c,-e,c,e],[-e,-c,e,c]],[],0,9,{col:OR,lc:hex('#7d3d1b'),lw:1.3,ao:.6,k:4,pe:1});})();
+(function(){var c=46,e=8.5,h=9,r=3.4,p=[],q=[0,0,1],k,i;
+  for(k=0;k<4;k++){var w=k*Math.PI/2,co=Math.cos(w),si=Math.sin(w),v=[e*co+e*si,e*si-e*co];v.v=1;p.push(v);
+    for(i=0;i<14;i++){var a=(-90+15*(i<7?i:i-1))*Math.PI/180,x=c-r+Math.cos(a)*r,y=(i<7?r-e:e-r)+Math.sin(a)*r;p.push([x*co-y*si,x*si+y*co]);}}
+  var o={col:OR,lc:hex('#7d3d1b'),lw:1.3,k:4,semPe:1,aberto:1};
+  loft([{p:p,z:0},{p:p,z:h}],o);
+  p.forEach(function(m,j){var n=p[(j+1)%p.length];tri([0,0,h],[m[0],m[1],h],[n[0],n[1],h],q,q,q,OR,0,0,0,4);});
+  [rr(2*c,2*e,r),rr(2*e,2*c,r)].forEach(function(q){pes[g].push({p:q,d:-1});});})();
 var L2=L.length/NL;
 /* linhas de projeção entre pisos */
 [1,0].forEach(function(q){[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(s){var u=[0,0,1];
