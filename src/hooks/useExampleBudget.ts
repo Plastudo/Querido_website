@@ -3,7 +3,7 @@ import { fetchQuestionnaire } from '../services/questionnaireService';
 import type { LiveBudget } from '../types/questionnaire';
 import { answersToHistory, buildBudget } from './useSupabaseQuestionnaire';
 
-export const EXAMPLE_PREFIX = '3';
+const EXAMPLE_PREFIX = '3';
 export const EXAMPLE_AREA = 4;
 export const EXAMPLE_LINES = 9;
 

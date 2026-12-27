@@ -8,7 +8,7 @@ const qty = (n: number) => n.toLocaleString('pt-PT', { maximumFractionDigits: 2 
 
 interface Props {
   budget: LiveBudget | undefined;
-  onStart?: () => void;
+  onStart: () => void;
 }
 
 export default function ExampleBudget({ budget, onStart }: Props) {
@@ -87,11 +87,9 @@ export default function ExampleBudget({ budget, onStart }: Props) {
                 </div>
               );
             })}
-            {onStart && (
-              <button className="q-btn" onClick={onStart}>
-                Orçamentar a minha casa de banho <span className="q-btn__arrow">→</span>
-              </button>
-            )}
+            <button className="q-btn" onClick={onStart}>
+              Crie o seu orçamento <span className="q-btn__arrow">→</span>
+            </button>
           </div>
         </div>
       </div>

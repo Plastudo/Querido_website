@@ -7,7 +7,7 @@ import Footer from '../components/Footer';
 import HeroCalculator from '../components/HeroCalculator';
 import ExampleBudget from '../components/ExampleBudget';
 import HouseModel from '../components/HouseModel';
-import { EXAMPLE_PREFIX, useExampleBudget } from '../hooks/useExampleBudget';
+import { useExampleBudget } from '../hooks/useExampleBudget';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -299,7 +299,6 @@ export default function Home() {
   const hasProject = !!project && project.divisions.length > 0;
   const activeRegion: Region = hasProject ? project!.region : region;
   const example = useExampleBudget(!hasProject);
-  const exampleDivision = divisions.find(d => d.prefix === EXAMPLE_PREFIX);
   const projectTotal = project?.divisions.reduce((sum, d) => sum + d.budget.totalPrice, 0) ?? 0;
 
   useEffect(() => {
@@ -555,7 +554,7 @@ export default function Home() {
       {!hasProject && example !== null && (
         <ExampleBudget
           budget={example}
-          onStart={exampleDivision && (() => handleCategoryClick(exampleDivision))}
+          onStart={() => document.getElementById('divisoes')?.scrollIntoView({ behavior: 'smooth' })}
         />
       )}
 
