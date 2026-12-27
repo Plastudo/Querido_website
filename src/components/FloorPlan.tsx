@@ -76,10 +76,24 @@ const FLOOR_PLANS: Record<string, React.ReactNode> = {
   </>,
   pavimentos: <>
     <rect x="1" y="1" width="54" height="42"/>
-    <path d="M1 15 H55 M1 29 H55"/>
-    <path d="M14 1 V15 M28 1 V15 M42 1 V15"/>
-    <path d="M7 15 V29 M21 15 V29 M35 15 V29 M49 15 V29"/>
-    <path d="M14 29 V43 M28 29 V43 M42 29 V43"/>
+    <g fill="currentColor" fillOpacity="0.08">
+      <path d="M55 1 L55 10 L46 1 Z"/>
+      <path d="M46 1 L55 10 L55 19 L41.5 5.5 Z"/>
+      <path d="M37 1 L32.5 5.5 L28 1 Z"/>
+      <path d="M46 10 L55 19 L55 28 L41.5 14.5 Z"/>
+      <path d="M28 1 L32.5 5.5 L28 10 L19 1 Z"/>
+      <path d="M46 1 L32.5 14.5 L28 10 L37 1 Z"/>
+      <path d="M19 1 L32.5 14.5 L28 19 L14.5 5.5 Z"/>
+      <path d="M41.5 5.5 L46 10 L32.5 23.5 L28 19 Z"/>
+      <path d="M10 1 L5.5 5.5 L1 1 Z"/>
+      <path d="M19 10 L32.5 23.5 L28 28 L14.5 14.5 Z"/>
+      <path d="M1 1 L5.5 5.5 L1 10 Z"/>
+      <path d="M19 1 L5.5 14.5 L1 10 L10 1 Z"/>
+      <path d="M1 10 L5.5 14.5 L1 19 Z"/>
+      <path d="M14.5 5.5 L19 10 L5.5 23.5 L1 19 Z"/>
+      <path d="M1 19 L5.5 23.5 L1 28 Z"/>
+    </g>
+    <path d="M41.5 19.5 L46 24 L32.5 37.5 L28 33 Z"/>
   </>,
   pintura: <>
     <path d="M1 1 H33 V19 H13 V26 H15 V43 H1 Z" fill="currentColor" fillOpacity="0.08" stroke="none"/>
