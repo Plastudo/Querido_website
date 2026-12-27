@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { LiveBudget } from '../../types/questionnaire';
 import LiveBudgetPanel, { AnimatedNumber } from './LiveBudgetPanel';
+import { t } from '../../i18n';
 
 export default function LiveBudgetBar({ budget }: { budget: LiveBudget }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -19,7 +20,7 @@ export default function LiveBudgetBar({ budget }: { budget: LiveBudget }) {
       {showSheet && (
         <>
           <div className="live-bar__backdrop" onClick={() => setIsOpen(false)} />
-          <div className="live-bar__sheet" id="live-budget-sheet" role="region" aria-label="Detalhe da estimativa">
+          <div className="live-bar__sheet" id="live-budget-sheet" role="region" aria-label={t('Detalhe da estimativa')}>
             <LiveBudgetPanel budget={budget} />
           </div>
         </>
@@ -36,18 +37,18 @@ export default function LiveBudgetBar({ budget }: { budget: LiveBudget }) {
         {hasItems ? (
           <>
             <span>
-              <span className="q-label" style={{ display: 'block' }}>Estimativa</span>
+              <span className="q-label" style={{ display: 'block' }}>{t('Estimativa')}</span>
               <span className="live-bar__total"><AnimatedNumber value={budget.totals.grand} align="start" /></span>
             </span>
             <span className="live-bar__action">
-              {showSheet ? 'Fechar' : 'Ver detalhe'}
+              {showSheet ? t('Fechar') : t('Ver detalhe')}
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M5 15l7-7 7 7" />
               </svg>
             </span>
           </>
         ) : (
-          <span className="live-bar__empty">O orçamento surge à medida que responde</span>
+          <span className="live-bar__empty">{t('O orçamento surge à medida que responde')}</span>
         )}
       </button>
     </div>

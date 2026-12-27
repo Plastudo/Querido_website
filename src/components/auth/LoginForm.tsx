@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { t } from '../../i18n';
 
 interface Props {
   onSwitchToRegister: () => void;
@@ -17,9 +18,9 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
   // ── Validação cliente ─────────────────────────────────────────────────────
 
   function validate(): string | null {
-    if (!email.trim()) return 'Introduza o seu email.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Formato de email inválido.';
-    if (!password) return 'Introduza a sua password.';
+    if (!email.trim()) return t('Introduza o seu email.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return t('Formato de email inválido.');
+    if (!password) return t('Introduza a sua palavra-passe.');
     return null;
   }
 
@@ -34,14 +35,14 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
     try {
       await login(email.trim(), password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao iniciar sessão.');
+      setError(err instanceof Error ? err.message : t('Erro ao iniciar sessão.'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-label="Formulário de login">
+    <form onSubmit={handleSubmit} noValidate aria-label={t('Formulário de login')}>
 
       {error && (
         <div className="form-error" role="alert">
@@ -58,7 +59,7 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
           id="login-email"
           type="email"
           className="form-input"
-          placeholder="o.seu@email.com"
+          placeholder={t('o.seu@email.com')}
           autoComplete="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
@@ -68,7 +69,7 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
       </div>
 
       <div className="form-field">
-        <label htmlFor="login-password" className="form-label">Password</label>
+        <label htmlFor="login-password" className="form-label">{t('Palavra-passe')}</label>
         <input
           id="login-password"
           type="password"
@@ -86,7 +87,7 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
           onClick={onSwitchToForgot}
           style={{ alignSelf: 'flex-end', marginTop: 4 }}
         >
-          Esqueci a password
+          {t('Esqueci a palavra-passe')}
         </button>
       </div>
 
@@ -98,13 +99,13 @@ export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Prop
         aria-busy={loading}
       >
         {loading ? <span className="btn-spinner" aria-hidden="true" /> : null}
-        {loading ? 'A entrar…' : 'Entrar'}
+        {loading ? t('A entrar…') : t('Entrar')}
       </button>
 
       <p className="auth-modal__switch">
-        Não tem conta?{' '}
+        {t('Não tem conta?')}{' '}
         <button type="button" onClick={onSwitchToRegister}>
-          Criar conta
+          {t('Criar conta')}
         </button>
       </p>
     </form>

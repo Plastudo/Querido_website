@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { t } from '../../i18n';
 
 interface Props {
   onSwitchToLogin: () => void;
@@ -16,14 +17,14 @@ export default function ForgotPasswordForm({ onSwitchToLogin }: Props) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (!email.trim()) { setError('Introduza o seu email.'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError('Formato de email inválido.'); return; }
+    if (!email.trim()) { setError(t('Introduza o seu email.')); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError(t('Formato de email inválido.')); return; }
     setLoading(true);
     try {
       await forgotPassword(email.trim());
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar o email.');
+      setError(err instanceof Error ? err.message : t('Erro ao enviar o email.'));
     } finally {
       setLoading(false);
     }
@@ -37,8 +38,7 @@ export default function ForgotPasswordForm({ onSwitchToLogin }: Props) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>
-            <strong>Email enviado!</strong> Verifique a sua caixa de entrada (e pasta de spam)
-            para o link de recuperação.
+            <strong>{t('Email enviado!')}</strong> {t('Verifique a sua caixa de entrada (e pasta de spam) para o link de recuperação.')}
           </span>
         </div>
         <button
@@ -46,16 +46,16 @@ export default function ForgotPasswordForm({ onSwitchToLogin }: Props) {
           className="btn btn-secondary btn--full"
           onClick={onSwitchToLogin}
         >
-          Voltar ao login
+          {t('Voltar ao login')}
         </button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-label="Formulário de recuperação de password">
+    <form onSubmit={handleSubmit} noValidate aria-label={t('Formulário de recuperação de palavra-passe')}>
       <p style={{ fontSize: 'var(--text-body-sm-size)', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-6)', lineHeight: 1.5 }}>
-        Introduza o email da sua conta e enviamos um link para redefinir a password.
+        {t('Introduza o email da sua conta e enviamos um link para redefinir a palavra-passe.')}
       </p>
 
       {error && (
@@ -73,7 +73,7 @@ export default function ForgotPasswordForm({ onSwitchToLogin }: Props) {
           id="forgot-email"
           type="email"
           className="form-input"
-          placeholder="o.seu@email.com"
+          placeholder={t('o.seu@email.com')}
           autoComplete="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
@@ -90,12 +90,12 @@ export default function ForgotPasswordForm({ onSwitchToLogin }: Props) {
         aria-busy={loading}
       >
         {loading ? <span className="btn-spinner" aria-hidden="true" /> : null}
-        {loading ? 'A enviar…' : 'Enviar link de recuperação'}
+        {loading ? t('A enviar…') : t('Enviar link de recuperação')}
       </button>
 
       <p className="auth-modal__switch">
         <button type="button" onClick={onSwitchToLogin}>
-          ← Voltar ao login
+          {t('← Voltar ao login')}
         </button>
       </p>
     </form>

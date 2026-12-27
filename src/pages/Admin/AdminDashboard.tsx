@@ -7,6 +7,8 @@ import {
 } from '../../services/adminService';
 import { fetchContent } from '../../services/publishService';
 import { diffContent } from '../../utils/contentDiff';
+import AdminBar from '../../components/Admin/AdminBar';
+import { C, RADIUS, RADIUS_SM } from './theme';
 import { ICON_PATHS, ICON_TYPES, ICON_LABELS } from '../../config/divisionIcons';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -29,23 +31,6 @@ const BLANK_DIVISION: DivisionInput = {
   is_active: true, order_index: 99,
 };
 
-// ── Styles ─────────────────────────────────────────────────────────────────────
-
-const C = {
-  bg: 'rgb(248, 247, 245)',
-  bgCard: '#fff',
-  border: 'rgba(29,29,31,0.09)',
-  borderMid: 'rgba(29,29,31,0.14)',
-  text: 'rgb(29, 29, 31)',
-  textSec: 'rgba(29,29,31,0.72)',
-  textTert: 'rgba(29,29,31,0.62)',
-  primary: 'rgb(83, 74, 183)',
-  primaryBg: 'rgba(83, 74, 183, 0.1)',
-  danger: 'rgb(180, 45, 45)',
-  dangerBg: 'rgba(180, 45, 45, 0.08)',
-  header: 'rgb(22, 22, 24)',
-};
-
 // ── Division Card ──────────────────────────────────────────────────────────────
 
 function DivisionCard({
@@ -60,14 +45,14 @@ function DivisionCard({
   const hasQuestionnaire = !!div.prefix;
 
   return (
-    <div style={{
+    <div className="adm-card" style={{
       background: C.bgCard, border: `1px solid ${C.border}`,
-      borderRadius: 12, padding: '18px 20px',
+      borderRadius: RADIUS, padding: '18px 20px',
       display: 'flex', alignItems: 'center', gap: 16,
     }}>
       {/* Icon */}
       <div style={{
-        width: 44, height: 44, borderRadius: 10, flexShrink: 0,
+        width: 44, height: 44, borderRadius: RADIUS, flexShrink: 0,
         background: div.bg_color,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
@@ -79,12 +64,12 @@ function DivisionCard({
 
       {/* Info */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
           <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{div.label}</span>
           {hasQuestionnaire ? (
             <span style={{
               fontSize: 10.5, fontWeight: 600, color: C.primary,
-              background: C.primaryBg, padding: '2px 8px', borderRadius: 99,
+              background: C.primaryBg, padding: '2px 8px', borderRadius: RADIUS_SM,
               letterSpacing: '0.04em',
             }}>
               Prefixo {div.prefix}
@@ -92,13 +77,13 @@ function DivisionCard({
           ) : (
             <span style={{
               fontSize: 10.5, color: C.textTert,
-              background: 'rgba(29,29,31,0.06)', padding: '2px 8px', borderRadius: 99,
+              background: C.neutralBg, padding: '2px 8px', borderRadius: RADIUS_SM,
             }}>
               Em breve
             </span>
           )}
           {!div.is_active && (
-            <span style={{ fontSize: 10, color: C.textTert, background: 'rgba(29,29,31,0.05)', padding: '1px 6px', borderRadius: 99 }}>
+            <span style={{ fontSize: 10, color: C.textTert, background: C.neutralBg, padding: '1px 6px', borderRadius: RADIUS_SM }}>
               Oculta
             </span>
           )}
@@ -112,11 +97,11 @@ function DivisionCard({
       </div>
 
       {/* Actions */}
-      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+      <div className="adm-card__actions" style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
         {hasQuestionnaire ? (
           <button onClick={onEditQuestionnaire} style={{
             fontSize: 12.5, fontWeight: 500, color: C.primary,
-            background: C.primaryBg, border: 'none', borderRadius: 8,
+            background: C.primaryBg, border: 'none', borderRadius: RADIUS,
             padding: '7px 14px', cursor: 'pointer',
           }}>
             Editar QA →
@@ -124,18 +109,20 @@ function DivisionCard({
         ) : (
           <button onClick={onCreateQuestionnaire} style={{
             fontSize: 12.5, fontWeight: 500, color: C.textSec,
-            background: 'rgba(29,29,31,0.06)', border: 'none', borderRadius: 8,
+            background: C.neutralBg, border: 'none', borderRadius: RADIUS,
             padding: '7px 14px', cursor: 'pointer',
           }}>
             + Criar QA
           </button>
         )}
-        <button onClick={onEdit} style={{
+        <button onClick={onEdit} aria-label={`Definições de ${div.label}`} title="Definições" style={{
           fontSize: 12.5, color: C.textTert,
-          background: 'none', border: `1px solid ${C.border}`, borderRadius: 8,
+          background: 'none', border: `1px solid ${C.border}`, borderRadius: RADIUS,
           padding: '7px 12px', cursor: 'pointer',
         }}>
-          ⚙
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" />
+          </svg>
         </button>
       </div>
     </div>
@@ -186,7 +173,7 @@ function DivisionModal({
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '8px 10px', fontSize: 13.5,
-    border: `1px solid ${C.borderMid}`, borderRadius: 8,
+    border: `1px solid ${C.borderMid}`, borderRadius: RADIUS,
     background: '#fff', color: C.text, fontFamily: 'inherit',
     boxSizing: 'border-box',
   };
@@ -197,21 +184,21 @@ function DivisionModal({
   };
 
   return (
-    <div style={{
+    <div className="adm-modal" style={{
       position: 'fixed', inset: 0, zIndex: 100,
       background: 'rgba(0,0,0,0.4)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: 24,
     }} onClick={e => e.target === e.currentTarget && onClose()}>
       <div style={{
-        background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520,
+        background: '#fff', borderRadius: RADIUS, width: '100%', maxWidth: 520,
         maxHeight: '90vh', overflowY: 'auto', padding: '28px 28px 24px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: C.text }}>
             {form.id ? 'Editar Divisão' : 'Nova Divisão'}
           </h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: C.textTert }}>×</button>
+          <button onClick={onClose} aria-label="Fechar" className="tap-area" style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: C.textTert }}>×</button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -248,8 +235,8 @@ function DivisionModal({
                 <button key={type} onClick={() => set('icon_type', type)}
                   title={ICON_LABELS[type]}
                   style={{
-                    width: 44, height: 44, borderRadius: 9,
-                    background: form.icon_type === type ? C.primaryBg : 'rgba(29,29,31,0.05)',
+                    width: 44, height: 44, borderRadius: RADIUS,
+                    background: form.icon_type === type ? C.primaryBg : C.neutralBg,
                     border: form.icon_type === type ? `2px solid ${C.primary}` : '2px solid transparent',
                     cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
@@ -264,14 +251,14 @@ function DivisionModal({
           </div>
 
           {/* Cores */}
-          <div style={{ display: 'flex', gap: 20 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
             <div>
               <label style={labelStyle}>Cor de fundo</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <input type="color" value={rgbToHex(form.bg_color)}
                   onChange={e => set('bg_color', hexToRgb(e.target.value))}
-                  style={{ width: 44, height: 36, padding: 2, border: `1px solid ${C.border}`, borderRadius: 8, cursor: 'pointer' }} />
-                <span style={{ fontSize: 12, color: C.textTert, fontFamily: 'monospace' }}>{form.bg_color}</span>
+                  style={{ width: 44, height: 36, padding: 2, border: `1px solid ${C.border}`, borderRadius: RADIUS, cursor: 'pointer' }} />
+                <span style={{ fontSize: 12, color: C.textTert, fontFamily: 'var(--font-mono)' }}>{form.bg_color}</span>
               </div>
             </div>
             <div>
@@ -279,16 +266,16 @@ function DivisionModal({
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <input type="color" value={rgbToHex(form.icon_color)}
                   onChange={e => set('icon_color', hexToRgb(e.target.value))}
-                  style={{ width: 44, height: 36, padding: 2, border: `1px solid ${C.border}`, borderRadius: 8, cursor: 'pointer' }} />
-                <span style={{ fontSize: 12, color: C.textTert, fontFamily: 'monospace' }}>{form.icon_color}</span>
+                  style={{ width: 44, height: 36, padding: 2, border: `1px solid ${C.border}`, borderRadius: RADIUS, cursor: 'pointer' }} />
+                <span style={{ fontSize: 12, color: C.textTert, fontFamily: 'var(--font-mono)' }}>{form.icon_color}</span>
               </div>
             </div>
           </div>
 
           {/* Preview */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: C.bg, borderRadius: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: C.bg, borderRadius: RADIUS }}>
             <div style={{
-              width: 40, height: 40, borderRadius: 9, background: form.bg_color,
+              width: 40, height: 40, borderRadius: RADIUS, background: form.bg_color,
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
             }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -320,17 +307,17 @@ function DivisionModal({
         </div>
 
         {error && (
-          <p style={{ margin: '14px 0 0', fontSize: 13, color: C.danger, background: C.dangerBg, padding: '8px 12px', borderRadius: 8 }}>
+          <p style={{ margin: '14px 0 0', fontSize: 13, color: C.danger, background: C.dangerBg, padding: '8px 12px', borderRadius: RADIUS }}>
             {error}
           </p>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24, gap: 10 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 24, gap: 10 }}>
           <div>
             {form.id && onDelete && (
               <button onClick={handleDelete} disabled={isSaving} style={{
                 fontSize: 13, color: C.danger, background: C.dangerBg,
-                border: 'none', borderRadius: 8, padding: '9px 14px', cursor: 'pointer',
+                border: 'none', borderRadius: RADIUS, padding: '9px 14px', cursor: 'pointer',
               }}>
                 Eliminar divisão
               </button>
@@ -338,14 +325,14 @@ function DivisionModal({
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button onClick={onClose} style={{
-              fontSize: 13.5, color: C.textSec, background: 'rgba(29,29,31,0.06)',
-              border: 'none', borderRadius: 8, padding: '9px 18px', cursor: 'pointer',
+              fontSize: 13.5, color: C.textSec, background: C.neutralBg,
+              border: 'none', borderRadius: RADIUS, padding: '9px 18px', cursor: 'pointer',
             }}>
               Cancelar
             </button>
             <button onClick={handleSubmit} disabled={isSaving} style={{
               fontSize: 13.5, fontWeight: 600, color: '#fff',
-              background: C.primary, border: 'none', borderRadius: 8,
+              background: C.primary, border: 'none', borderRadius: RADIUS,
               padding: '9px 20px', cursor: 'pointer',
               opacity: isSaving ? 0.6 : 1,
             }}>
@@ -414,42 +401,28 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, fontFamily: 'var(--font-family)' }}>
-      {/* Header */}
-      <div style={{
-        background: C.header, color: '#fff',
-        display: 'flex', alignItems: 'center', padding: '0 28px',
-        height: 54, gap: 16,
-      }}>
-        <button onClick={() => navigate('/')} style={{
-          background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)',
-          fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
-        }}>
-          ← Site
-        </button>
-        <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: 14 }}>|</span>
-        <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.03em' }}>Admin · Questionários</span>
-        <div style={{ flex: 1 }} />
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{user?.email}</span>
+    <div style={{ minHeight: '100vh', background: C.bg, fontFamily: 'var(--font-family)', accentColor: C.primary }}>
+      <AdminBar backTo="/" backLabel="Voltar ao site" title="Admin · Questionários">
+        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{user?.email}</span>
         <button onClick={logout} style={{
-          background: 'none', border: '1px solid rgba(255,255,255,0.18)',
-          color: 'rgba(255,255,255,0.6)', fontSize: 12.5, cursor: 'pointer',
-          borderRadius: 7, padding: '5px 12px',
+          background: 'none', border: '1px solid rgba(255,255,255,0.25)',
+          color: 'rgba(255,255,255,0.75)', fontSize: 12.5, cursor: 'pointer',
+          borderRadius: RADIUS, padding: '6px 14px',
         }}>
           Sair
         </button>
-      </div>
+      </AdminBar>
 
       {/* Content */}
       <div style={{ maxWidth: 800, margin: '0 auto', padding: '36px 24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.text }}>Divisões</h1>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           <button
             onClick={() => navigate('/admin/preview')}
             style={{
               fontSize: 13.5, fontWeight: 600, color: C.primary, background: C.primaryBg,
-              border: 'none', borderRadius: 9, padding: '9px 18px', cursor: 'pointer',
+              border: 'none', borderRadius: RADIUS, padding: '9px 18px', cursor: 'pointer',
             }}>
             Pré-visualizar
           </button>
@@ -457,7 +430,7 @@ export default function AdminDashboard() {
             onClick={() => navigate('/admin/publicar')}
             style={{
               fontSize: 13.5, fontWeight: 600, color: C.primary, background: C.primaryBg,
-              border: 'none', borderRadius: 9, padding: '9px 18px', cursor: 'pointer',
+              border: 'none', borderRadius: RADIUS, padding: '9px 18px', cursor: 'pointer',
             }}>
             Publicar{changeCount ? ` (${changeCount})` : ''}
           </button>
@@ -465,7 +438,7 @@ export default function AdminDashboard() {
             onClick={() => setModal({ ...BLANK_DIVISION, order_index: divisions.length + 1 })}
             style={{
               fontSize: 13.5, fontWeight: 600, color: '#fff', background: C.primary,
-              border: 'none', borderRadius: 9, padding: '9px 18px', cursor: 'pointer',
+              border: 'none', borderRadius: RADIUS, padding: '9px 18px', cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 6,
             }}>
             + Nova Divisão
@@ -480,7 +453,7 @@ export default function AdminDashboard() {
         {isLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[...Array(5)].map((_, i) => (
-              <div key={i} style={{ height: 78, background: 'rgba(29,29,31,0.06)', borderRadius: 12, animation: 'pulse 1.4s ease infinite' }} />
+              <div key={i} style={{ height: 78, background: C.neutralBg, borderRadius: RADIUS, animation: 'pulse 1.4s ease infinite' }} />
             ))}
           </div>
         ) : (

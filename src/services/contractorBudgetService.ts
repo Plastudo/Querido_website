@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import type { ContractorBudgetWithItems } from '../types/questionnaire';
+import { t } from '../i18n';
 
 export interface ContractorItemInput {
   optionId: number; // options.id — same id BudgetItem.id already uses
@@ -51,7 +52,7 @@ export async function createContractorBudget(
   items: ContractorItemInput[],
 ): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Utilizador não autenticado.');
+  if (!user) throw new Error(t('Utilizador não autenticado.'));
 
   const { data: contractorBudget, error: cbErr } = await supabase
     .from('contractor_budgets')

@@ -1,21 +1,22 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import './i18n';
 import Navbar from './components/Navbar';
 import AuthModal from './components/auth/AuthModal';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute, { AdminLoading } from './components/Admin/AdminRoute';
 import Home from './pages/Home';
-import Questionnaire from './pages/Questionnaire';
 import SupabaseQuestionnaire from './pages/SupabaseQuestionnaire';
 import ProjectBudget from './pages/ProjectBudget';
 import ClientArea from './pages/ClientArea';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import LegalPending from './pages/LegalPending';
-import StyleGuide from './pages/StyleGuide';
+import NotFound from './pages/NotFound';
 import { useDivisions } from './hooks/useDivisions';
 import FeedbackWidget from './components/FeedbackWidget';
+import { t } from './i18n';
 
 // Depois de uma publicação, o ficheiro antigo deixa de existir: recarrega a página uma vez.
 const AdminApp = lazy(async () => {
@@ -50,6 +51,8 @@ function MainLayout() {
 }
 
 export default function App() {
+  useTranslation(); // volta a desenhar tudo quando o idioma muda
+
   return (
     <BrowserRouter>
       <FeedbackWidget />
@@ -57,15 +60,14 @@ export default function App() {
         {/* ── Main app ──────────────────────────────────────────────────────── */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/questionario/:workType" element={<Questionnaire />} />
           <Route path="/questionario-v2/:prefix" element={<SupabaseQuestionnairePage />} />
           <Route path="/orcamento/obra" element={<ProjectBudget />} />
           <Route path="/area-cliente" element={<ProtectedRoute><ClientArea /></ProtectedRoute>} />
           <Route path="/sobre" element={<About />} />
           <Route path="/contacto" element={<Contact />} />
-          <Route path="/termos" element={<LegalPending title="Termos e Condições" />} />
-          <Route path="/privacidade" element={<LegalPending title="Política de Privacidade" />} />
-          <Route path="/styleguide" element={<StyleGuide />} />
+          <Route path="/termos" element={<LegalPending title={t('Termos e Condições')} />} />
+          <Route path="/privacidade" element={<LegalPending title={t('Política de Privacidade')} />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         {/* ── Admin (standalone, sem Navbar) ────────────────────────────────── */}
@@ -73,7 +75,7 @@ export default function App() {
           path="/admin/*"
           element={
             <AdminRoute>
-              <Suspense fallback={<AdminLoading text="A carregar…" />}>
+              <Suspense fallback={<AdminLoading text={t('A carregar…')} />}>
                 <AdminApp />
               </Suspense>
             </AdminRoute>

@@ -1,10 +1,11 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import type { QuestionWithOptions, OptionWithDetails } from '../../types/questionnaire';
+import QuantityStepper from '../QuantityStepper';
+import { t, tc } from '../../i18n';
 
 interface Props {
   question: QuestionWithOptions;
   savedAnswer: string | number | undefined;
-  savedMultiAnswers?: string[];
   categoryLabel: string;
   minCardHeight: number | null;
   onCardMeasured: (h: number) => void;
@@ -85,9 +86,9 @@ function OptionButton({
         className={`q-option${isSelected ? ' is-selected' : ''}`}
       >
         <span className="q-option__key" />
-        <span className="q-option__label" style={{ flex: 1 }}>{option.label}</span>
+        <span className="q-option__label" style={{ flex: 1 }}>{tc(option.label)}</span>
         {option.addon_info && (
-          <div
+          <div className="q-info"
             style={{ position: 'relative', flexShrink: 0 }}
             onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
           >
@@ -99,14 +100,14 @@ function OptionButton({
               cursor: 'help',
             }}>?</div>
             {showInfo && (
-              <div style={{
+              <div className="q-info__text" style={{
                 position: 'absolute', right: 0, bottom: 28, zIndex: 10,
                 background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-                borderRadius: 10, padding: '12px 14px', width: 260,
+                borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
                 boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
                 fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
               }}>
-                {option.addon_info}
+                {tc(option.addon_info)}
               </div>
             )}
           </div>
@@ -163,10 +164,10 @@ function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetai
         )}
       </div>
       <span style={{ flex: 1, fontSize: 16, fontWeight: 500, color: 'var(--color-text-primary)' }}>
-        {option.label}
+        {tc(option.label)}
       </span>
       {option.addon_info && (
-        <div
+        <div className="q-info"
           style={{ position: 'relative', flexShrink: 0 }}
           onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}
         >
@@ -178,14 +179,14 @@ function CheckboxOption({ option, checked, onToggle }: { option: OptionWithDetai
             cursor: 'help',
           }}>?</div>
           {showInfo && (
-            <div style={{
+            <div className="q-info__text" style={{
               position: 'absolute', right: 0, bottom: 28, zIndex: 10,
               background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-              borderRadius: 10, padding: '12px 14px', width: 260,
+              borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
               boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
               fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
             }}>
-              {option.addon_info}
+              {tc(option.addon_info)}
             </div>
           )}
         </div>
@@ -205,9 +206,9 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
         gap: 12,
         padding: '11px 16px',
         marginLeft: indent ? 16 : 0,
-        background: checked ? 'rgba(83,74,183,0.06)' : 'rgba(29,29,31,0.03)',
+        background: checked ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'rgba(29,29,31,0.03)',
         border: `1px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-input)'}`,
-        borderRadius: 10,
+        borderRadius: 'var(--radius)',
         cursor: 'pointer',
         userSelect: 'none',
       }}
@@ -226,9 +227,9 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
           </svg>
         )}
       </div>
-      <span style={{ flex: 1, fontSize: 15, color: 'var(--color-text-primary)' }}>{option.label}</span>
+      <span style={{ flex: 1, fontSize: 15, color: 'var(--color-text-primary)' }}>{tc(option.label)}</span>
       {option.addon_info && (
-        <div style={{ position: 'relative' }}
+        <div className="q-info" style={{ position: 'relative' }}
           onClick={e => { e.stopPropagation(); setShowInfo(v => !v); }}>
           <div style={{
             width: 18, height: 18, borderRadius: '50%',
@@ -238,14 +239,14 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
             cursor: 'help',
           }}>i</div>
           {showInfo && (
-            <div style={{
+            <div className="q-info__text" style={{
               position: 'absolute', right: 0, bottom: 26, zIndex: 10,
               background: '#fff', border: '1px solid rgba(29,29,31,0.12)',
-              borderRadius: 10, padding: '12px 14px', width: 260,
+              borderRadius: 'var(--radius)', padding: '12px 14px', width: 260,
               boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
               fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5,
             }}>
-              {option.addon_info}
+              {tc(option.addon_info)}
             </div>
           )}
         </div>
@@ -256,8 +257,7 @@ function AddonCheckbox({ option, checked, onToggle, indent }: { option: OptionWi
 
 export default function QuestionRenderer({
   question,
-  savedAnswer,
-  savedMultiAnswers = [],
+  savedAnswer: latestAnswer,
   categoryLabel,
   minCardHeight,
   onCardMeasured,
@@ -269,9 +269,11 @@ export default function QuestionRenderer({
   onBack,
   canGoBack,
 }: Props) {
+  // Fixa a resposta com que a pergunta abriu, para o cartão não mudar ao concluir
+  const [savedAnswer] = useState(latestAnswer);
   const [numericValue, setNumericValue] = useState('');
   const [textValue, setTextValue] = useState('');
-  const [multiSelected, setMultiSelected] = useState<Set<string>>(new Set(savedMultiAnswers));
+  const [multiSelected, setMultiSelected] = useState<Set<string>>(new Set());
   const [addonSelected, setAddonSelected] = useState<Set<string>>(new Set());
   const [pendingChoice, setPendingChoice] = useState<OptionWithDetails | null>(null);
   const [counterCounts, setCounterCounts] = useState<Record<string, number>>(() => {
@@ -338,8 +340,16 @@ export default function QuestionRenderer({
     setTextValue(
       question.type === 'text' && savedAnswer !== undefined ? String(savedAnswer) : '',
     );
-    setMultiSelected(new Set(savedMultiAnswers));
-    setAddonSelected(new Set(parsedSavedChoice.addonValues));
+    if (question.type === 'multi_choice') {
+      let values: string[] = [];
+      try { values = JSON.parse(String(savedAnswer ?? '[]')); } catch { /* not JSON */ }
+      const isAddon = (value: string) => question.options.some(o => o.is_addon && o.value === value);
+      setMultiSelected(new Set(values.filter(v => !isAddon(v))));
+      setAddonSelected(new Set(values.filter(isAddon)));
+    } else {
+      setMultiSelected(new Set());
+      setAddonSelected(new Set(parsedSavedChoice.addonValues));
+    }
     setPendingChoice(null);
     if (question.type === 'counter') {
       try { setCounterCounts(JSON.parse(String(savedAnswer ?? '{}'))); } catch { setCounterCounts({}); }
@@ -389,12 +399,15 @@ export default function QuestionRenderer({
   }
   const hasLinkedAddons = linkedAddonsMap.size > 0;
 
-  const handleMultiToggle = (value: string) => {
-    setMultiSelected(prev => {
-      const next = new Set(prev);
-      next.has(value) ? next.delete(value) : next.add(value);
-      return next;
-    });
+  const handleMultiToggle = (option: OptionWithDetails) => {
+    const next = new Set(multiSelected);
+    if (next.delete(option.value)) {
+      const linked = new Set(linkedAddonsMap.get(option.id)?.map(o => o.value));
+      setAddonSelected(prev => new Set([...prev].filter(v => !linked.has(v))));
+    } else {
+      next.add(option.value);
+    }
+    setMultiSelected(next);
   };
 
   const handleAddonToggle = (value: string) => {
@@ -421,13 +434,15 @@ export default function QuestionRenderer({
     }
   };
 
-  const choiceNeedsSubmit = (question.type === 'boolean' || question.type === 'choice') && hasLinkedAddons && pendingChoice != null;
+  const savedChoice = mainOptions.find(o => o.value === parsedSavedChoice.mainValue) ?? null;
+  const currentChoice = pendingChoice ?? savedChoice;
+  const choiceNeedsSubmit = (question.type === 'boolean' || question.type === 'choice') && currentChoice != null;
   const needsExplicitSubmit = question.type === 'numeric' || question.type === 'text' || question.type === 'multi_choice' || question.type === 'counter' || choiceNeedsSubmit;
 
   const handleContinue = () => {
-    if (choiceNeedsSubmit && pendingChoice) {
+    if (choiceNeedsSubmit) {
       const selectedAddons = question.options.filter(o => o.is_addon && addonSelected.has(o.value));
-      onAnswerWithOption(pendingChoice, selectedAddons.length > 0 ? selectedAddons : undefined);
+      onAnswerWithOption(currentChoice, selectedAddons.length > 0 ? selectedAddons : undefined);
     } else if (question.type === 'counter') {
       onAnswerCounter(counterCounts);
     } else if (question.type === 'numeric') {
@@ -470,7 +485,7 @@ export default function QuestionRenderer({
             display: 'block', width: 5, height: 5, borderRadius: '50%',
             background: 'var(--clay)', flexShrink: 0,
           }} />
-          <span className="q-label" style={{ color: 'var(--stone)' }}>{categoryLabel}</span>
+          <span className="q-label" style={{ color: 'var(--stone)' }}>{tc(categoryLabel)}</span>
         </div>
 
         {/* Texto da pergunta */}
@@ -483,7 +498,7 @@ export default function QuestionRenderer({
           color: 'var(--ink)',
           marginBottom: question.help_text ? 'var(--space-4)' : 'var(--space-8)',
         }}>
-          {question.text}
+          {tc(question.text)}
         </h2>
 
         {/* Texto de ajuda */}
@@ -495,7 +510,7 @@ export default function QuestionRenderer({
             color: 'var(--stone)',
             marginBottom: 'var(--space-6)',
           }}>
-            {renderMarkdown(question.help_text)}
+            {renderMarkdown(tc(question.help_text))}
           </div>
         )}
 
@@ -507,7 +522,7 @@ export default function QuestionRenderer({
                 <OptionButton
                   key={opt.id}
                   option={opt}
-                  isSelected={(pendingChoice?.value ?? parsedSavedChoice.mainValue) === opt.value}
+                  isSelected={currentChoice?.value === opt.value}
                   linkedAddons={linkedAddonsMap.get(opt.id) ?? []}
                   addonSelected={addonSelected}
                   onSelect={handleOptionSelect}
@@ -518,7 +533,7 @@ export default function QuestionRenderer({
             {globalAddonOptions.length > 0 && (
               <div style={{ marginTop: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>
-                  Extras opcionais
+                  {t('Extras opcionais')}
                 </p>
                 {globalAddonOptions.map(opt => (
                   <AddonCheckbox
@@ -538,18 +553,28 @@ export default function QuestionRenderer({
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {mainOptions.map(opt => (
-                <CheckboxOption
-                  key={opt.id}
-                  option={opt}
-                  checked={multiSelected.has(opt.value)}
-                  onToggle={() => handleMultiToggle(opt.value)}
-                />
+                <Fragment key={opt.id}>
+                  <CheckboxOption
+                    option={opt}
+                    checked={multiSelected.has(opt.value)}
+                    onToggle={() => handleMultiToggle(opt)}
+                  />
+                  {multiSelected.has(opt.value) && linkedAddonsMap.get(opt.id)?.map(addon => (
+                    <AddonCheckbox
+                      key={addon.id}
+                      option={addon}
+                      checked={addonSelected.has(addon.value)}
+                      onToggle={() => handleAddonToggle(addon.value)}
+                      indent
+                    />
+                  ))}
+                </Fragment>
               ))}
             </div>
             {globalAddonOptions.length > 0 && (
               <div style={{ marginTop: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>
-                  Extras opcionais
+                  {t('Extras opcionais')}
                 </p>
                 {globalAddonOptions.map(opt => (
                   <AddonCheckbox
@@ -574,54 +599,36 @@ export default function QuestionRenderer({
               return (
                 <div key={opt.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
+                    display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px',
                     padding: '12px 16px',
-                    background: qty > 0 ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'var(--parchment)',
+                    background: qty > 0 ? 'color-mix(in srgb, var(--clay) 8%, white)' : 'var(--paper)',
                     border: `1.5px solid ${qty > 0 ? 'var(--clay)' : 'var(--line-2)'}`,
-                    borderRadius: 10,
+                    borderRadius: 'var(--radius)',
                     transition: 'border-color 0.15s, background 0.15s',
                   }}>
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: '1 1 100px', minWidth: 0 }}>
                       <span style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: 'var(--ink)' }}>
-                        {opt.label}
+                        {tc(opt.label)}
                       </span>
                       {unitCost > 0 && (
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--stone)', marginLeft: 8 }}>
-                          ~{unitCost.toLocaleString('pt-PT')}€/un
+                          ~{unitCost.toLocaleString('pt-PT')}{t('€/un')}
                         </span>
                       )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <button
-                        onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: Math.max(0, (prev[opt.value] ?? 0) - 1) }))}
-                        disabled={qty === 0}
-                        style={{
-                          width: 32, height: 32, borderRadius: '6px 0 0 6px',
-                          border: '1px solid var(--line-2)', borderRight: 'none',
-                          background: qty === 0 ? 'rgba(0,0,0,0.03)' : '#fff',
-                          fontSize: 17, lineHeight: 1, cursor: qty === 0 ? 'not-allowed' : 'pointer',
-                          color: qty === 0 ? 'var(--line-2)' : 'var(--ink)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                      >−</button>
-                      <div style={{
-                        width: 40, height: 32,
-                        border: '1px solid var(--line-2)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600, color: 'var(--ink)',
-                        background: '#fff',
-                      }}>{qty}</div>
-                      <button
-                        onClick={() => setCounterCounts(prev => ({ ...prev, [opt.value]: (prev[opt.value] ?? 0) + 1 }))}
-                        style={{
-                          width: 32, height: 32, borderRadius: '0 6px 6px 0',
-                          border: '1px solid var(--line-2)', borderLeft: 'none',
-                          background: '#fff', fontSize: 17, lineHeight: 1, cursor: 'pointer',
-                          color: 'var(--ink)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                      >+</button>
-                    </div>
+                    <QuantityStepper
+                      label={tc(opt.label)}
+                      value={qty}
+                      integer
+                      live
+                      onChange={n => setCounterCounts(prev => {
+                        const next = { ...prev, [opt.value]: n };
+                        for (const addon of linkedAddons) {
+                          if (next[addon.value] > 0) next[addon.value] = n;
+                        }
+                        return next;
+                      })}
+                    />
                   </div>
                   {qty > 0 && linkedAddons.map(addon => {
                     const addonCost = addon.costs.reduce((s, c) => s + Number(c.value), 0);
@@ -635,7 +642,7 @@ export default function QuestionRenderer({
                           padding: '9px 14px', marginLeft: 16,
                           background: checked ? 'color-mix(in srgb, var(--clay) 6%, white)' : 'rgba(0,0,0,0.02)',
                           border: `1px solid ${checked ? 'var(--clay)' : 'var(--line-2)'}`,
-                          borderRadius: 8, cursor: 'pointer', userSelect: 'none',
+                          borderRadius: 'var(--radius)', cursor: 'pointer', userSelect: 'none',
                         }}
                       >
                         <div style={{
@@ -647,11 +654,11 @@ export default function QuestionRenderer({
                           {checked && <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                         </div>
                         <span style={{ flex: 1, fontFamily: 'var(--font-body)', fontSize: 13, color: 'var(--ink)' }}>
-                          {addon.label}
+                          {tc(addon.label)}
                         </span>
                         {addonCost > 0 && (
                           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--stone)' }}>
-                            +{addonCost.toLocaleString('pt-PT')}€/un
+                            +{addonCost.toLocaleString('pt-PT')}{t('€/un')}
                           </span>
                         )}
                       </div>
@@ -695,7 +702,7 @@ export default function QuestionRenderer({
               value={textValue}
               onChange={e => setTextValue(e.target.value)}
               rows={3}
-              placeholder="Introduza a sua resposta"
+              placeholder={t('Introduza a sua resposta')}
               autoFocus
               style={{ fontSize: 16 }}
             />
@@ -705,16 +712,16 @@ export default function QuestionRenderer({
         {/* Navegação — sempre no fundo do card, posição estável entre questões */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 'var(--space-6)' }}>
           {canGoBack
-            ? <button className="btn btn-ghost btn--sm" onClick={onBack} style={{ color: 'var(--stone)', padding: '6px 0' }}>← Voltar</button>
+            ? <button className="btn btn-ghost" onClick={onBack} style={{ paddingInline: 0 }}>{t('← Voltar')}</button>
             : <span />
           }
           {needsExplicitSubmit
             ? <button
-                className="btn btn-primary btn--sm"
+                className="btn btn-primary"
                 onClick={handleContinue}
                 disabled={isContinueDisabled}
               >
-                Continuar →
+                {t('Continuar →')}
               </button>
             : <span />
           }
@@ -730,8 +737,8 @@ export default function QuestionRenderer({
             <line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
           <div className="q-tip-card__body">
-            <span className="q-tip-card__label">Nota</span>
-            <p className="q-tip-card__text">{question.tip}</p>
+            <span className="q-tip-card__label">{t('Nota')}</span>
+            <p className="q-tip-card__text">{tc(question.tip)}</p>
           </div>
         </div>
       )}

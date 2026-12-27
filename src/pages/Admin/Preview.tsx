@@ -1,5 +1,6 @@
-import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import ConsolidatedBudgetView from '../../components/Budget/ConsolidatedBudgetView';
+import AdminBar from '../../components/Admin/AdminBar';
 import { ICON_PATHS } from '../../config/divisionIcons';
 import { useDivisions } from '../../hooks/useDivisions';
 import SupabaseQuestionnaire from '../SupabaseQuestionnaire';
@@ -10,12 +11,11 @@ const useProject = () => (useLocation().state as { project?: Project } | null)?.
 export function PreviewLayout() {
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--color-bg-page)' }}>
-      <div className="navbar" style={{ background: 'var(--ink)', color: '#fff', gap: 16 }}>
-        <span style={{ fontSize: 13.5, lineHeight: 1.35 }}>
-          <strong>Pré-visualização do rascunho.</strong> Nada é guardado.
-        </span>
-        <Link to="/admin" style={{ color: '#fff', fontSize: 13.5, whiteSpace: 'nowrap' }}>Voltar ao admin</Link>
-      </div>
+      <AdminBar
+        backTo="/admin"
+        backLabel="Voltar ao admin"
+        title={<>Pré-visualização do rascunho. <span style={{ fontWeight: 400 }}>Nada é guardado.</span></>}
+      />
       <Outlet />
     </div>
   );
@@ -45,11 +45,11 @@ export function PreviewHome() {
             })}
             style={{
               display: 'flex', alignItems: 'center', gap: 14, padding: 16, textAlign: 'left',
-              background: '#fff', border: '1px solid var(--line-2)', borderRadius: 10,
+              background: '#fff', border: '1px solid var(--line-2)', borderRadius: 'var(--radius)',
               fontFamily: 'inherit', cursor: div.prefix ? 'pointer' : 'default', opacity: div.prefix ? 1 : 0.55,
             }}
           >
-            <span style={{ width: 40, height: 40, borderRadius: 9, flexShrink: 0, background: div.bg_color, display: 'grid', placeItems: 'center' }}>
+            <span style={{ width: 40, height: 40, borderRadius: 'var(--radius)', flexShrink: 0, background: div.bg_color, display: 'grid', placeItems: 'center' }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={div.icon_color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 {ICON_PATHS[div.icon_type] ?? ICON_PATHS['outros']}
               </svg>

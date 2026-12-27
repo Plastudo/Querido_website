@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { BudgetOverrides, ProjectDivision, Region, SavedDivision } from '../types';
 import type { ClientBudget, ClientBudgetWithDivisions } from '../types/questionnaire';
+import { t } from '../i18n';
 
 export interface DivisionToSave {
   workType: string; // corresponds to divisions.prefix
@@ -70,7 +71,7 @@ export async function createClientBudget(
   targetBudget?: number | null,
 ): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Utilizador não autenticado.');
+  if (!user) throw new Error(t('Utilizador não autenticado.'));
 
   const prefixes = divisions.map(d => d.workType).filter(Boolean);
   const idMap = await resolveDivisionIds(prefixes);

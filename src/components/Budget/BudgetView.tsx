@@ -252,7 +252,7 @@ export default function BudgetView({
         {/* Total */}
         <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{
-            width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+            width: 40, height: 40, borderRadius: 'var(--radius)', flexShrink: 0,
             background: 'var(--color-primary)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -276,7 +276,7 @@ export default function BudgetView({
         {/* Materials */}
         <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{
-            width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+            width: 40, height: 40, borderRadius: 'var(--radius)', flexShrink: 0,
             background: 'var(--cat-eletricidade-bg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -300,7 +300,7 @@ export default function BudgetView({
         {/* Labor */}
         <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{
-            width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+            width: 40, height: 40, borderRadius: 'var(--radius)', flexShrink: 0,
             background: 'var(--cat-casabanho-bg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -310,7 +310,7 @@ export default function BudgetView({
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--color-text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-              Mão-de-obra
+              Mão de obra
             </div>
             <div style={{ fontSize: 22, fontWeight: 500, letterSpacing: -0.4, color: 'var(--color-text-primary)', lineHeight: 1 }}>
               {fmt(laborTotal)}
@@ -346,7 +346,7 @@ export default function BudgetView({
               >
                 {/* Icon */}
                 <div style={{
-                  width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                  width: 36, height: 36, borderRadius: 'var(--radius)', flexShrink: 0,
                   background: iconBg,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
@@ -488,7 +488,7 @@ export default function BudgetView({
                               title="Eliminar linha"
                               className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded"
                               style={{ color: 'var(--color-text-tertiary)', background: 'none', border: 'none', cursor: 'pointer', transition: 'color var(--transition-base)' }}
-                              onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')}
+                              onMouseEnter={e => (e.currentTarget.style.color = 'var(--danger)')}
                               onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
                             >
                               <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isEnglish, t, tc } from '../../i18n';
 
 interface Props {
   themes: string[];
@@ -15,6 +16,7 @@ export default function TapeProgress({ themes, current, percent }: Props) {
   const rulerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; labels: number[] }>({ width: 0, labels: [] });
 
+  const english = isEnglish();
   useEffect(() => {
     const root = rootRef.current;
     const ruler = rulerRef.current;
@@ -26,7 +28,7 @@ export default function TapeProgress({ themes, current, percent }: Props) {
     observer.observe(root);
     observer.observe(ruler);
     return () => observer.disconnect();
-  }, [themes]);
+  }, [themes, english]);
 
   const { width, labels } = size;
   const count = themes.length;
@@ -46,14 +48,16 @@ export default function TapeProgress({ themes, current, percent }: Props) {
       ref={rootRef}
       className={`qt${compact ? ' is-compact' : ''}`}
       role="progressbar"
-      aria-label="Progresso do questionário"
+      aria-label={t('Progresso do questionário')}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
-      aria-valuetext={`${percent}%, ${themes[current] ?? ''}`}
+      aria-valuetext={`${percent}%, ${tc(themes[current] ?? '')}`}
     >
-      <div ref={rulerRef} className="qt__ruler" aria-hidden="true">
-        {themes.map((name, i) => <span key={i}>{name}</span>)}
+      <div className="qt__clip" aria-hidden="true">
+        <div ref={rulerRef} className="qt__ruler">
+          {themes.map((name, i) => <span key={i}>{tc(name)}</span>)}
+        </div>
       </div>
 
       {width > 0 && (
@@ -68,10 +72,10 @@ export default function TapeProgress({ themes, current, percent }: Props) {
           </div>
           <div className="qt__names" aria-hidden="true">
             {compact
-              ? <span className="is-current">{themes[current]}</span>
+              ? <span className="is-current">{tc(themes[current] ?? '')}</span>
               : themes.map((name, i) => (
                   <span key={i} className={i === current ? 'is-current' : undefined} style={{ width: labels[i] + spare }}>
-                    {name}
+                    {tc(name)}
                   </span>
                 ))}
           </div>

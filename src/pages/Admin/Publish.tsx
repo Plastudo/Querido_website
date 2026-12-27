@@ -3,21 +3,23 @@ import { Link } from 'react-router-dom';
 import {
   discardDrafts, fetchContent, fetchVersions, publishDrafts, restoreVersion, type ContentVersion,
 } from '../../services/publishService';
+import AdminBar from '../../components/Admin/AdminBar';
+import { C, RADIUS, RADIUS_SM } from './theme';
 import { brokenLinks, diffContent, type BrokenLink, type ContentChange } from '../../utils/contentDiff';
 
 const KIND = {
-  novo: { color: 'rgb(35, 110, 50)', background: 'rgba(35, 110, 50, 0.09)' },
-  alterado: { color: 'rgb(83, 74, 183)', background: 'rgba(83, 74, 183, 0.1)' },
-  removido: { color: 'rgb(180, 45, 45)', background: 'rgba(180, 45, 45, 0.08)' },
+  novo: { color: C.success, background: C.successBg },
+  alterado: { color: C.primary, background: C.primaryBg },
+  removido: { color: C.danger, background: C.dangerBg },
 };
 
 const plural = (n: number) => `${n} ${n === 1 ? 'alteração' : 'alterações'}`;
 const dateFmt = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'long', timeStyle: 'short' });
 
-const card: React.CSSProperties = { background: '#fff', border: '1px solid rgba(29,29,31,0.1)', borderRadius: 12, padding: '16px 18px' };
+const card: React.CSSProperties = { background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: RADIUS, padding: '16px 18px' };
 const secondary: React.CSSProperties = {
-  fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, background: '#fff', color: 'rgb(29,29,31)',
-  border: '1px solid rgba(29,29,31,0.2)', borderRadius: 9, padding: '10px 16px', cursor: 'pointer',
+  fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, background: C.bgCard, color: C.text,
+  border: `1px solid ${C.borderMid}`, borderRadius: RADIUS, padding: '10px 16px', cursor: 'pointer',
 };
 
 const fetchAll = () => Promise.all([fetchContent('live'), fetchContent('draft'), fetchVersions()]);
@@ -62,14 +64,12 @@ export default function Publish() {
   const areas = [...new Set(changes?.map(c => c.area))];
 
   return (
-    <div style={{ minHeight: '100vh', background: 'rgb(248, 247, 245)', color: 'rgb(29,29,31)', fontFamily: 'var(--font-family)' }}>
-      <div style={{ background: 'rgb(22, 22, 24)', padding: '0 24px', height: 54, display: 'flex', alignItems: 'center' }}>
-        <Link to="/admin" style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13.5, textDecoration: 'none' }}>← Voltar ao admin</Link>
-      </div>
+    <div style={{ minHeight: '100vh', background: C.bg, color: C.text, fontFamily: 'var(--font-family)' }}>
+      <AdminBar backTo="/admin" backLabel="Voltar ao admin" title="Publicar" />
 
       <main style={{ maxWidth: 800, margin: '0 auto', padding: '36px 20px 90px' }}>
-        <h1 style={{ margin: '0 0 6px', fontSize: 22 }}>Publicar no site</h1>
-        <p style={{ margin: '0 0 22px', fontSize: 14, color: 'rgba(29,29,31,0.65)' }}>
+        <h1 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 700 }}>Publicar no site</h1>
+        <p style={{ margin: '0 0 22px', fontSize: 14, color: C.textSec }}>
           {changes === null ? (error ? '' : 'A carregar…')
             : count ? `${plural(count)} por publicar. Os orçamentos já guardados pelos clientes não mudam.`
             : 'O rascunho está igual ao site. Não há nada para publicar.'}
@@ -92,7 +92,7 @@ export default function Publish() {
               {changes!.filter(c => c.area === area).map((c, i) => (
                 <div key={i} style={card}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                    <span style={{ ...KIND[c.kind], fontSize: 11.5, fontWeight: 600, padding: '2px 8px', borderRadius: 99, flexShrink: 0 }}>{c.kind}</span>
+                    <span style={{ ...KIND[c.kind], fontSize: 11.5, fontWeight: 600, padding: '2px 8px', borderRadius: RADIUS_SM, flexShrink: 0 }}>{c.kind}</span>
                     <span style={{ fontSize: 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{c.title}</span>
                   </div>
                   {c.details.length > 0 && (
@@ -114,7 +114,7 @@ export default function Publish() {
                 `Publicar ${plural(count)}? Os clientes passam a ver já.`,
                 publishDrafts, 'Publicado. O site já está atualizado.',
               )}
-              style={{ ...secondary, background: 'rgb(83, 74, 183)', color: '#fff', borderColor: 'transparent', opacity: isBusy ? 0.6 : 1 }}
+              style={{ ...secondary, background: C.primary, color: '#fff', borderColor: 'transparent', opacity: isBusy ? 0.6 : 1 }}
             >
               {isBusy ? 'Um momento…' : `Publicar ${plural(count)}`}
             </button>
@@ -122,7 +122,7 @@ export default function Publish() {
             <button
               disabled={isBusy}
               onClick={() => run(`Descartar o rascunho e voltar ao que está no site?${pending}`, discardDrafts, 'Rascunho descartado.')}
-              style={{ ...secondary, color: 'rgb(180, 45, 45)' }}
+              style={{ ...secondary, color: C.danger }}
             >
               Descartar rascunho
             </button>
@@ -130,7 +130,7 @@ export default function Publish() {
         )}
 
         <h2 style={{ fontSize: 17, margin: '44px 0 6px' }}>Versões anteriores</h2>
-        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: 'rgba(29,29,31,0.65)' }}>
+        <p style={{ margin: '0 0 12px', fontSize: 13.5, color: C.textSec }}>
           {versions.length ? 'Se algo correr mal, pode repor o que estava no site antes.' : 'A primeira cópia é guardada quando publicar.'}
         </p>
         <div style={{ display: 'grid', gap: 8 }}>
@@ -140,7 +140,7 @@ export default function Publish() {
               <div key={v.id} style={{ ...card, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
                 <div style={{ flex: '1 1 260px', fontSize: 14 }}>
                   No site até {until}
-                  <div style={{ fontSize: 12.5, color: 'rgba(29,29,31,0.6)', overflowWrap: 'anywhere' }}>
+                  <div style={{ fontSize: 12.5, color: C.textTert, overflowWrap: 'anywhere' }}>
                     Substituída por uma {v.reason === 'publish' ? 'publicação' : 'reposição'}{v.replaced_by ? ` de ${v.replaced_by}` : ''}
                   </div>
                 </div>

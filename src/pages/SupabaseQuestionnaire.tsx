@@ -7,8 +7,9 @@ import LiveBudgetBar from '../components/Questionnaire/LiveBudgetBar';
 import TapeProgress from '../components/Questionnaire/TapeProgress';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { toDivisionsToSave, updateClientBudget } from '../services/clientBudgetService';
-import { projectName } from '../utils/projectName';
+import { storedProjectName } from '../utils/projectName';
 import type { Region, Project } from '../types';
+import { t } from '../i18n';
 
 const COMPLETE_PAUSE_MS = 650;
 
@@ -40,6 +41,7 @@ export default function SupabaseQuestionnaire({
   const {
     currentQuestion,
     answers,
+    savedAnswer,
     budget,
     progress,
     themes,
@@ -86,7 +88,7 @@ export default function SupabaseQuestionnaire({
         try {
           await updateClientBudget(
             savedBudgetId,
-            projectName(updatedProject),
+            storedProjectName(updatedProject),
             toDivisionsToSave(updatedProject.divisions),
             updatedProject.targetBudget ?? null,
           );
@@ -113,7 +115,7 @@ export default function SupabaseQuestionnaire({
           borderRadius: '50%',
           animation: 'btn-spin 0.8s linear infinite',
         }} />
-        <span className="q-label">A carregar…</span>
+        <span className="q-label">{t('A carregar…')}</span>
       </div>
     );
   }
@@ -126,10 +128,10 @@ export default function SupabaseQuestionnaire({
         height: 'calc(100vh - 70px)', flexDirection: 'column', gap: 'var(--space-5)',
       }}>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 15, color: 'var(--stone)', maxWidth: 360, textAlign: 'center' }}>
-          Não foi possível carregar o questionário.
+          {t('Não foi possível carregar o questionário.')}
         </p>
-        <button className="btn btn-primary btn--sm" onClick={() => window.location.reload()}>
-          Tentar novamente
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>
+          {t('Tentar novamente')}
         </button>
       </div>
     );
@@ -149,7 +151,7 @@ export default function SupabaseQuestionnaire({
             <QuestionRenderer
               key={currentQuestion.id}
               question={currentQuestion}
-              savedAnswer={isComplete ? undefined : answers[currentQuestion.index]}
+              savedAnswer={savedAnswer}
               categoryLabel={categoryLabel}
               minCardHeight={maxCardHeightRef.current}
               onCardMeasured={(h) => { if (h > (maxCardHeightRef.current ?? 0)) maxCardHeightRef.current = h; }}

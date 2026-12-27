@@ -1,5 +1,6 @@
 import type { BudgetSection, Region } from '../types';
-import { UNIT_LABEL } from './units';
+import { dateLocale, t } from '../i18n';
+import { unitLabel } from './units';
 
 export interface PDFData {
   sections: BudgetSection[];
@@ -25,7 +26,7 @@ export const M = {
 M.cols[1] = M.pageW - 2 * M.side - 2 - M.cols.reduce((a, b) => a + b, 0);
 
 export const COLOR = {
-  clay: '#d97742', clayDeep: '#bd5f2f', ink: '#1a1a18', stone: '#665e54', stoneSoft: '#736a5f',
+  clay: '#d97742', ink: '#1a1a18', stone: '#665e54', stoneSoft: '#736a5f',
   warm: '#faf7f2', line: '#e4e4e3', lineStrong: '#cdcdcc', white: '#ffffff', onDark: '#a3a3a2',
 };
 
@@ -35,7 +36,6 @@ export interface DocRow {
   id: string;
   index: number;
   name: string[];
-  dot: string;
   unit: string;
   quantity: string;
   price: string;
@@ -63,7 +63,7 @@ export interface BudgetDocument {
   reference: string;
   date: string;
   time: string;
-  summary: { label: string; value: string; color: string; dot: string }[];
+  summary: { label: string; value: string }[];
   grandTotal: string;
   note: string[];
   pages: DocPage[];
@@ -111,15 +111,15 @@ const tableHeight = (t: Pick<DocTable, 'title' | 'rows' | 'subtotal'>) =>
 export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure): BudgetDocument {
   const { multiplier, materialTotal, laborTotal, overheadTotal = 0, grandTotal } = data;
   const width = M.pageW - 2 * M.side;
-  const nameWidth = M.cols[1] - 34;
+  const nameWidth = M.cols[1] - 22;
 
   const title = wrap(clean(data.title), width - 160, s => measure(s, 'display600', 21, -0.4));
-  const note = wrap(NOTE, width, s => measure(s, 'body400', 10));
+  const note = wrap(t(NOTE), width, s => measure(s, 'body400', 10));
   const summary = [
-    { label: 'Materiais', value: money(materialTotal), color: COLOR.clayDeep, dot: COLOR.clayDeep },
-    { label: 'Mão-de-obra', value: money(laborTotal), color: COLOR.clay, dot: COLOR.clay },
+    { label: t('Materiais'), value: money(materialTotal) },
+    { label: t('Mão de obra'), value: money(laborTotal) },
     ...(overheadTotal > 0
-      ? [{ label: 'Custos indiretos', value: money(overheadTotal), color: COLOR.ink, dot: COLOR.stone }]
+      ? [{ label: t('Custos indiretos'), value: money(overheadTotal) }]
       : []),
   ];
 
@@ -153,8 +153,7 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
         id: item.id,
         index: i + 1,
         name,
-        dot: item.category === 'material' ? COLOR.clayDeep : COLOR.clay,
-        unit: UNIT_LABEL[item.unit] ?? item.unit,
+        unit: unitLabel(item.unit),
         quantity: (item.quantity % 1 === 0 ? String(item.quantity) : item.quantity.toFixed(2)).replace('.', ','),
         price: money(item.unitPrice * multiplier),
         total: money(item.totalPrice * multiplier),
@@ -189,8 +188,8 @@ export function buildBudgetDocument(data: PDFData, now: Date, measure: Measure):
     title,
     plainTitle: title.join(' '),
     reference: referenceFor(now),
-    date: now.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' }),
-    time: now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+    date: now.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' }),
+    time: now.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }),
     summary,
     grandTotal: money(grandTotal),
     note,

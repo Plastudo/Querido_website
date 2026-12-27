@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from '../i18n';
 
 export default function HouseModel() {
   const ref = useRef<HTMLDivElement>(null);
@@ -32,7 +33,7 @@ export default function HouseModel() {
       ref={ref}
       className="house-model"
       role="img"
-      aria-label="Maquete de um apartamento de dois pisos que se abre e fecha, mostrando as divisões por dentro."
+      aria-label={t('Maquete de um apartamento de dois pisos que se abre e fecha, mostrando as divisões por dentro.')}
     />
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import type { Project, Region } from '../types';
 import ConsolidatedBudgetView from '../components/Budget/ConsolidatedBudgetView';
 import { fetchBudgetWithDivisions, freezeDivision } from '../services/clientBudgetService';
@@ -8,6 +9,7 @@ import { buildBudget, answersToHistory } from '../hooks/useSupabaseQuestionnaire
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { applyOverrides } from '../utils/budgetOverrides';
 import { customProjectName } from '../utils/projectName';
+import { t } from '../i18n';
 
 // ── Hook: load and reconstruct a saved budget from Supabase ──────────────────
 
@@ -22,7 +24,7 @@ function useLoadedBudget(savedBudgetId: string) {
     async function load() {
       try {
         const saved = await fetchBudgetWithDivisions(savedBudgetId);
-        if (!saved) { setError('Orçamento não encontrado.'); return; }
+        if (!saved) { setError(t('Orçamento não encontrado.')); return; }
 
         const divisionData = saved.client_budget_divisions ?? [];
         const divisions = await Promise.all(
@@ -54,7 +56,7 @@ function useLoadedBudget(savedBudgetId: string) {
           });
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Erro ao carregar orçamento.');
+        if (!cancelled) setError(e instanceof Error ? e.message : t('Erro ao carregar orçamento.'));
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -95,8 +97,13 @@ export default function ProjectBudget() {
     return <LoadedBudgetView savedBudgetId={savedBudgetId} />;
   }
 
-  navigate('/', { replace: true });
-  return null;
+  return <NoProject />;
+}
+
+function NoProject() {
+  const { isAuthenticated, isInitializing } = useAuth();
+  if (isInitializing) return null;
+  return <Navigate to={isAuthenticated ? '/area-cliente' : '/'} replace />;
 }
 
 function LoadedBudgetView({ savedBudgetId }: { savedBudgetId: string }) {
@@ -106,7 +113,7 @@ function LoadedBudgetView({ savedBudgetId }: { savedBudgetId: string }) {
   if (isLoading) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 64px)' }}>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: 15 }}>A carregar orçamento…</p>
+        <p style={{ color: 'var(--color-text-muted)', fontSize: 15 }}>{t('A carregar orçamento…')}</p>
       </div>
     );
   }
@@ -114,8 +121,8 @@ function LoadedBudgetView({ savedBudgetId }: { savedBudgetId: string }) {
   if (error || !project) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 64px)', gap: 16 }}>
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: 15 }}>{error ?? 'Orçamento não encontrado.'}</p>
-        <button className="btn btn-primary" onClick={() => navigate('/')}>Voltar ao início</button>
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 15 }}>{error ?? t('Orçamento não encontrado.')}</p>
+        <button className="btn btn-primary" onClick={() => navigate('/')}>{t('Voltar ao início')}</button>
       </div>
     );
   }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import Footer from './Footer';
 
 interface Props {
@@ -9,7 +10,8 @@ interface Props {
 }
 
 export default function InfoPage({ label, title, intro, children }: Props) {
-  useEffect(() => { window.scrollTo(0, 0); }, [title]);
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
     <>

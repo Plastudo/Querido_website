@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import { COLOR, M, type BudgetDocument, type DocFont, type DocTable } from './budgetDocument';
 import type { FontFiles } from './documentFonts';
+import { t } from '../i18n';
 
 const toBinary = (file: ArrayBuffer) => {
   let out = '';
@@ -42,10 +43,6 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
     doc.rect(x * k, y * k, w * k, h * k, 'F');
   };
   const rule = (x1: number, x2: number, y: number) => fill(x1, y - 1, x2 - x1, 1, COLOR.line);
-  const dot = (x: number, y: number, size: number, color: string) => {
-    doc.setFillColor(color);
-    doc.circle(x * k, y * k, (size / 2) * k, 'F');
-  };
   const box = (y: number, height: number, radius: number, border: string, draw: () => void) => {
     const path = (inset: number, style: 'S' | null) => doc.roundedRect(
       (left + inset) * k, (y + inset) * k, (right - left - 2 * inset) * k, (height - 2 * inset) * k,
@@ -78,11 +75,11 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
       const head = (label: string, x: number, align: TextOptions['align']) =>
         text(label, x, y + (M.th - 1) / 2, { font: 'body700', size: 9.5, color: COLOR.stoneSoft, align, spacing: 0.66 });
       head('#', edges[0] + 19, 'center');
-      head('DESCRIÇÃO', edges[1] + 10, 'left');
-      head('UNID.', (edges[2] + edges[3]) / 2, 'center');
-      head('QUANT.', edges[4] - 10, 'right');
-      head('PREÇO UN.', edges[5] - 10, 'right');
-      head('TOTAL', edges[6] - 14, 'right');
+      head(t('DESCRIÇÃO'), edges[1] + 10, 'left');
+      head(t('UNID.'), (edges[2] + edges[3]) / 2, 'center');
+      head(t('QUANT.'), edges[4] - 10, 'right');
+      head(t('PREÇO UN.'), edges[5] - 10, 'right');
+      head(t('TOTAL'), edges[6] - 14, 'right');
       y += M.th;
       rule(left, right, y);
 
@@ -90,9 +87,8 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
         const isLast = i === table.rows.length - 1 && !table.subtotal;
         const middle = y + (row.height - (isLast ? 0 : 1)) / 2;
         text(String(row.index), edges[0] + 19, middle, { size: 10, color: COLOR.stoneSoft, align: 'center' });
-        dot(edges[1] + 12.5, middle, 5, row.dot);
         row.name.forEach((line, n) =>
-          text(line, edges[1] + 22, middle + (n - (row.name.length - 1) / 2) * M.rowLine, { size: 12, color: COLOR.ink }));
+          text(line, edges[1] + 10, middle + (n - (row.name.length - 1) / 2) * M.rowLine, { size: 12, color: COLOR.ink }));
         text(row.unit, (edges[2] + edges[3]) / 2, middle, { size: 12, color: COLOR.stone, align: 'center' });
         text(row.quantity, edges[4] - 10, middle, { size: 12, color: COLOR.stone, align: 'right' });
         text(row.price, edges[5] - 10, middle, { size: 12, color: COLOR.stone, align: 'right' });
@@ -103,7 +99,7 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
 
       if (table.subtotal) {
         fill(left, y, right - left, M.subtotal + 1, COLOR.warm);
-        text('SUBTOTAL', edges[5] - 10, y + M.subtotal / 2, { font: 'body600', size: 10.5, color: COLOR.stoneSoft, align: 'right', spacing: 0.63 });
+        text(t('SUBTOTAL'), edges[5] - 10, y + M.subtotal / 2, { font: 'body600', size: 10.5, color: COLOR.stoneSoft, align: 'right', spacing: 0.63 });
         text(table.subtotal, edges[6] - 14, y + M.subtotal / 2, { font: 'body700', size: 13, color: COLOR.clay, align: 'right' });
       }
     });
@@ -115,15 +111,14 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
       let y = top + 1;
       for (const row of content.summary) {
         const middle = y + (M.sumRow - 1) / 2;
-        dot(left + 23, middle, 8, row.dot);
-        text(row.label, left + 36, middle, { size: 13, color: COLOR.stone });
-        text(row.value, right - 19, middle, { font: 'display600', size: 14, color: row.color, align: 'right' });
+        text(row.label, left + 19, middle, { size: 13, color: COLOR.stone });
+        text(row.value, right - 19, middle, { font: 'display600', size: 14, color: COLOR.ink, align: 'right' });
         y += M.sumRow;
         rule(left, right, y);
       }
       fill(left, y, right - left, M.sumTotal + 1, COLOR.ink);
-      text('Total geral', left + 19, y + 27, { font: 'body600', size: 13.5, color: COLOR.white });
-      text('Valores estimados, sem IVA', left + 19, y + 47, { size: 11, color: COLOR.onDark });
+      text(t('Total geral'), left + 19, y + 27, { font: 'body600', size: 13.5, color: COLOR.white });
+      text(t('Valores estimados, sem IVA'), left + 19, y + 47, { size: 11, color: COLOR.onDark });
       text(content.grandTotal, right - 19, y + M.sumTotal / 2, { font: 'display700', size: 22, color: COLOR.white, align: 'right', spacing: -0.5 });
     });
     content.note.forEach((line, i) =>
@@ -135,7 +130,7 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
     let y = 0;
 
     if (index === 0) {
-      text('ORÇAMENTO', left, 36, { font: 'body700', size: 10, color: COLOR.clay, spacing: 0.9 });
+      text(t('ORÇAMENTO'), left, 36, { font: 'body700', size: 10, color: COLOR.clay, spacing: 0.9 });
       text(content.reference, left, 55, { size: 12, color: COLOR.stoneSoft, spacing: 0.3 });
       content.title.forEach((line, i) =>
         text(line, left, 72 + (i + 0.5) * M.titleLine, { font: 'display600', size: 21, color: COLOR.ink, spacing: -0.4 }));
@@ -143,7 +138,7 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
       y = M.headBase + content.title.length * M.titleLine;
       rule(0, M.pageW, y);
       fill(0, y, M.pageW, M.info, COLOR.warm);
-      text('DATA', left, y + 21, { font: 'body600', size: 9.5, color: COLOR.stoneSoft, spacing: 0.66 });
+      text(t('DATA'), left, y + 21, { font: 'body600', size: 9.5, color: COLOR.stoneSoft, spacing: 0.66 });
       text(content.date, left, y + 41, { size: 12.5, color: COLOR.ink });
       y += M.info;
       rule(0, M.pageW, y);
@@ -157,8 +152,8 @@ export function exportPDF(content: BudgetDocument, fonts: FontFiles, filename: s
 
     const footTop = M.pageH - M.foot;
     rule(0, M.pageW, footTop + 1);
-    text(`Documento gerado em ${content.date} às ${content.time}`, left, footTop + 21.5, { size: 10, color: COLOR.stoneSoft });
-    text(`Página ${index + 1} de ${content.pages.length} · Pato + Bravo`, right, footTop + 21.5, { size: 10, color: COLOR.stoneSoft, align: 'right' });
+    text(t('Documento gerado em {{date}} às {{time}}', { date: content.date, time: content.time }), left, footTop + 21.5, { size: 10, color: COLOR.stoneSoft });
+    text(`${t('Página {{n}} de {{total}}', { n: index + 1, total: content.pages.length })} · Pato + Bravo`, right, footTop + 21.5, { size: 10, color: COLOR.stoneSoft, align: 'right' });
   });
 
   doc.save(filename);

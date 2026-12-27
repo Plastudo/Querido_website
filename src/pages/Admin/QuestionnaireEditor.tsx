@@ -1,30 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
   fetchAdminQuestions, saveQuestion, deleteQuestion,
   type AdminQuestion, type AdminOption,
 } from '../../services/adminService';
 import { brokenLinks } from '../../utils/contentDiff';
+import AdminBar from '../../components/Admin/AdminBar';
+import { C, RADIUS, RADIUS_SM } from './theme';
 import { UNIT_OPTIONS } from '../../utils/units';
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 
-const C = {
-  bg: 'rgb(248, 247, 245)',
-  bgCard: '#fff',
-  border: 'rgba(29,29,31,0.09)',
-  borderMid: 'rgba(29,29,31,0.14)',
-  text: 'rgb(29, 29, 31)',
-  textSec: 'rgba(29,29,31,0.72)',
-  textTert: 'rgba(29,29,31,0.62)',
-  primary: 'rgb(83, 74, 183)',
-  primaryBg: 'rgba(83, 74, 183, 0.1)',
-  danger: 'rgb(180, 45, 45)',
-  dangerBg: 'rgba(180, 45, 45, 0.08)',
-  success: 'rgb(35, 110, 50)',
-  successBg: 'rgba(35, 110, 50, 0.09)',
-  header: 'rgb(22, 22, 24)',
-};
 
 const TYPE_LABEL: Record<string, string> = {
   boolean: 'Sim/Não', choice: 'Escolha única', multi_choice: 'Escolha múltipla',
@@ -48,7 +34,7 @@ const ANSWER_UNITS = [
 
 const inputCss: React.CSSProperties = {
   padding: '7px 10px', fontSize: 13.5, color: C.text,
-  border: `1px solid ${C.borderMid}`, borderRadius: 8,
+  border: `1px solid ${C.borderMid}`, borderRadius: RADIUS,
   background: '#fff', fontFamily: 'inherit',
   width: '100%', boxSizing: 'border-box',
 };
@@ -100,7 +86,7 @@ function OptionRow({
 
   return (
     <div style={{
-      border: `1px solid ${C.border}`, borderRadius: 10,
+      border: `1px solid ${C.border}`, borderRadius: RADIUS,
       overflow: 'hidden', background: C.bgCard,
     }}>
       {/* Header row */}
@@ -111,7 +97,7 @@ function OptionRow({
       }} onClick={onToggle}>
         <span style={{
           width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
-          background: 'rgba(29,29,31,0.08)',
+          background: C.neutralBg,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 10, fontWeight: 700, color: C.textTert,
         }}>{idx + 1}</span>
@@ -119,14 +105,14 @@ function OptionRow({
           {summary}
         </span>
         {opt.is_final_answer && (
-          <span style={{ fontSize: 10, color: C.success, background: C.successBg, padding: '2px 7px', borderRadius: 99, flexShrink: 0 }}>
+          <span style={{ fontSize: 10, color: C.success, background: C.successBg, padding: '2px 7px', borderRadius: RADIUS_SM, flexShrink: 0 }}>
             Final
           </span>
         )}
         <span style={{ fontSize: 14, color: expanded ? C.primary : C.textTert, flexShrink: 0 }}>
           {expanded ? '▲' : '▼'}
         </span>
-        <button onClick={e => { e.stopPropagation(); onRemove(); }} style={{
+        <button onClick={e => { e.stopPropagation(); onRemove(); }} aria-label="Remover opção" className="tap-area" style={{
           background: 'none', border: 'none', cursor: 'pointer',
           color: C.danger, fontSize: 16, padding: '0 2px', flexShrink: 0,
         }}>×</button>
@@ -137,7 +123,7 @@ function OptionRow({
         <div style={{ padding: '14px 14px 16px', borderTop: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', gap: 14 }}>
 
           {/* Row 1: Label + Value */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={labelCss}>Label *</label>
               <input style={inputCss} value={opt.label}
@@ -153,7 +139,7 @@ function OptionRow({
           </div>
 
           {/* Row 2: Next question + flags */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 12, alignItems: 'end' }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 12, alignItems: 'end' }}>
             <div>
               <label style={labelCss}>Próxima pergunta (skip logic)</label>
               <input style={inputCss} value={opt.next_question_index}
@@ -213,7 +199,7 @@ function OptionRow({
               {(['material', 'labor', 'overhead'] as const).map(type => (
                 <div key={type}>
                   <label style={{ ...labelCss, textTransform: 'none', fontSize: 11.5 }}>
-                    {type === 'material' ? 'Material' : type === 'labor' ? 'Mão-de-obra' : 'Overhead'}
+                    {type === 'material' ? 'Material' : type === 'labor' ? 'Mão de obra' : 'Overhead'}
                   </label>
                   <input type="number" step="0.01" style={inputCss} value={opt.costs[type] || ''}
                     onChange={e => onChange({ costs: { ...opt.costs, [type]: parseFloat(e.target.value) || 0 } })}
@@ -226,7 +212,7 @@ function OptionRow({
           {/* Row 4: Formula + Budget item */}
           <div>
             <label style={{ ...labelCss, marginBottom: 8 }}>Orçamento</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
                 <label style={{ ...labelCss, textTransform: 'none', fontSize: 11.5 }}>Fórmula de quantidade</label>
                 <input style={inputCss} value={opt.quantity_formula}
@@ -267,7 +253,7 @@ function OptionRow({
 // ── Question Detail Panel ──────────────────────────────────────────────────────
 
 function QuestionPanel({
-  editQ, deletedOptionIds, isSaving, saveState, onSave, onDelete,
+  editQ, deletedOptionIds, isSaving, saveState, onSave, onDelete, onClose,
   onQuestionChange, onAddOption, onRemoveOption, onOptionChange, saveError,
 }: {
   editQ: AdminQuestion;
@@ -277,6 +263,7 @@ function QuestionPanel({
   saveError: string;
   onSave: () => void;
   onDelete: () => void;
+  onClose: () => void;
   onQuestionChange: (changes: Partial<AdminQuestion>) => void;
   onAddOption: () => void;
   onRemoveOption: (idx: number) => void;
@@ -307,16 +294,17 @@ function QuestionPanel({
         flexShrink: 0,
         display: 'flex', alignItems: 'center', gap: 10,
       }}>
-        <span style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: 'monospace' }}>{editQ.index || '—'}</span>
+        <button className="adm-editor__close" onClick={onClose} style={{ color: C.primary }}>← Perguntas</button>
+        <span style={{ fontSize: 14, fontWeight: 700, color: C.text, fontFamily: 'var(--font-mono)' }}>{editQ.index || '—'}</span>
         <span style={{
           fontSize: 11, fontWeight: 600, color: C.textTert,
-          background: TYPE_COLOR[editQ.type] ?? 'rgba(29,29,31,0.08)',
-          padding: '2px 9px', borderRadius: 99,
+          background: TYPE_COLOR[editQ.type] ?? C.neutralBg,
+          padding: '2px 9px', borderRadius: RADIUS_SM,
         }}>
           {TYPE_LABEL[editQ.type]}
         </span>
         {!editQ.id && (
-          <span style={{ fontSize: 11, color: C.primary, background: C.primaryBg, padding: '2px 8px', borderRadius: 99 }}>
+          <span style={{ fontSize: 11, color: C.primary, background: C.primaryBg, padding: '2px 8px', borderRadius: RADIUS_SM }}>
             Nova
           </span>
         )}
@@ -341,7 +329,7 @@ function QuestionPanel({
           </div>
 
           {/* Type + Index + Required */}
-          <div style={{ display: 'grid', gridTemplateColumns: '160px 80px 120px 1fr', gap: 12, marginBottom: 12, alignItems: 'end' }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '160px 80px 120px 1fr', gap: 12, marginBottom: 12, alignItems: 'end' }}>
             <div>
               <label style={labelCss}>Tipo *</label>
               <select
@@ -384,7 +372,7 @@ function QuestionPanel({
           </div>
 
           {/* Parent + Next (for numeric/text) */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+          <div className="adm-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
             <div>
               <label style={labelCss}>Índice pai</label>
               <input style={inputCss} value={editQ.parent_index}
@@ -437,7 +425,7 @@ function QuestionPanel({
               </p>
               <button onClick={handleAddOption} style={{
                 fontSize: 12.5, fontWeight: 600, color: C.primary,
-                background: C.primaryBg, border: 'none', borderRadius: 7,
+                background: C.primaryBg, border: 'none', borderRadius: RADIUS,
                 padding: '5px 12px', cursor: 'pointer',
               }}>
                 + Opção
@@ -447,7 +435,7 @@ function QuestionPanel({
             {editQ.options.length === 0 ? (
               <div style={{
                 padding: '24px', textAlign: 'center',
-                border: `1px dashed ${C.border}`, borderRadius: 10,
+                border: `1px dashed ${C.border}`, borderRadius: RADIUS,
                 color: C.textTert, fontSize: 13,
               }}>
                 Sem opções — clique "+ Opção" para adicionar
@@ -473,8 +461,8 @@ function QuestionPanel({
 
         {!showOptions && (
           <div style={{
-            padding: '14px', background: 'rgba(29,29,31,0.04)',
-            borderRadius: 10, fontSize: 13, color: C.textSec,
+            padding: '14px', background: C.neutralBg,
+            borderRadius: RADIUS, fontSize: 13, color: C.textSec,
           }}>
             Este tipo de pergunta não tem opções. Use o campo <strong>Próxima pergunta</strong> acima para definir o fluxo.
           </div>
@@ -487,13 +475,13 @@ function QuestionPanel({
       <div style={{
         flexShrink: 0, padding: '14px 24px',
         borderTop: `1px solid ${C.border}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between',
         background: '#fff',
       }}>
         <button onClick={onDelete} disabled={!editQ.id || isSaving} style={{
           fontSize: 13, color: editQ.id ? C.danger : C.textTert,
           background: editQ.id ? C.dangerBg : 'transparent',
-          border: 'none', borderRadius: 8, padding: '8px 14px', cursor: editQ.id ? 'pointer' : 'not-allowed',
+          border: 'none', borderRadius: RADIUS, padding: '8px 14px', cursor: editQ.id ? 'pointer' : 'not-allowed',
         }}>
           Eliminar pergunta
         </button>
@@ -511,7 +499,7 @@ function QuestionPanel({
           <button onClick={onSave} disabled={isSaving} style={{
             fontSize: 13.5, fontWeight: 600, color: '#fff',
             background: isSaving ? 'rgba(83,74,183,0.5)' : C.primary,
-            border: 'none', borderRadius: 8, padding: '9px 22px', cursor: isSaving ? 'not-allowed' : 'pointer',
+            border: 'none', borderRadius: RADIUS, padding: '9px 22px', cursor: isSaving ? 'not-allowed' : 'pointer',
           }}>
             {isSaving ? 'A guardar…' : 'Guardar alterações'}
           </button>
@@ -535,7 +523,7 @@ function QuestionListItem({ q, isSelected, onClick }: {
       display: 'flex', alignItems: 'center', gap: 10,
     }}>
       <span style={{
-        fontSize: 11, fontFamily: 'monospace', fontWeight: 600,
+        fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600,
         color: isSelected ? C.primary : C.textTert,
         flexShrink: 0, minWidth: 36,
       }}>
@@ -550,8 +538,8 @@ function QuestionListItem({ q, isSelected, onClick }: {
       <span style={{
         fontSize: 9.5, fontWeight: 600,
         color: C.textTert,
-        background: TYPE_COLOR[q.type] ?? 'rgba(29,29,31,0.07)',
-        padding: '2px 7px', borderRadius: 99, flexShrink: 0,
+        background: TYPE_COLOR[q.type] ?? C.neutralBg,
+        padding: '2px 7px', borderRadius: RADIUS_SM, flexShrink: 0,
         letterSpacing: '0.04em',
       }}>
         {q.type === 'boolean' ? 'S/N' : q.type === 'choice' ? '1×' : q.type === 'multi_choice' ? 'N×' : q.type === 'numeric' ? 'NM' : 'TX'}
@@ -564,7 +552,6 @@ function QuestionListItem({ q, isSelected, onClick }: {
 
 export default function QuestionnaireEditor() {
   const { prefix = '' } = useParams<{ prefix: string }>();
-  const navigate = useNavigate();
 
   const [questions, setQuestions] = useState<AdminQuestion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -684,42 +671,39 @@ export default function QuestionnaireEditor() {
     setEditQ({ ...editQ, options: editQ.options.map((o, i) => i === idx ? { ...o, ...changes } : o) });
   };
 
+  const handleClose = () => {
+    const original = questions.find(q => q.id === editQ?.id);
+    const isDirty = !original || JSON.stringify(original) !== JSON.stringify(editQ);
+    if (isDirty && !confirm('Voltar à lista sem guardar esta pergunta?')) return;
+    setEditQ(null);
+    setSelectedIndex(null);
+  };
+
   const broken = brokenLinks(questions);
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-family)' }}>
-      {/* Header */}
-      <div style={{
-        background: C.header, color: '#fff',
-        display: 'flex', alignItems: 'center', padding: '0 20px',
-        height: 50, gap: 14, flexShrink: 0,
-      }}>
-        <button onClick={() => navigate('/admin')} style={{
-          background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)',
-          fontSize: 13, cursor: 'pointer',
-        }}>
-          ← Dashboard
-        </button>
-        <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
-        <span style={{ fontSize: 13.5, fontWeight: 600 }}>Prefixo {prefix}</span>
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
+    <div className={`adm-editor${editQ ? ' is-editing' : ''}`} style={{ height: '100dvh', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-family)', accentColor: C.primary }}>
+      <AdminBar
+        backTo="/admin"
+        backLabel="Voltar ao admin"
+        title={<>Prefixo {prefix} <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 400, color: 'rgba(255,255,255,0.6)' }}>
           {isLoading ? '…' : `${questions.length} perguntas`}
-        </span>
-        <div style={{ flex: 1 }} />
+        </span></>}
+      >
         <a href={`/admin/preview/${prefix}`} target="_blank" rel="noreferrer" style={{
           fontSize: 12.5, color: 'rgba(255,255,255,0.75)', textDecoration: 'none',
-          border: '1px solid rgba(255,255,255,0.25)', borderRadius: 7, padding: '5px 12px',
+          border: '1px solid rgba(255,255,255,0.25)', borderRadius: RADIUS, padding: '6px 14px',
         }}>
           Pré-visualizar rascunho
         </a>
         <button onClick={handleNewQuestion} style={{
           fontSize: 12.5, fontWeight: 600, color: '#fff',
-          background: C.primary, border: 'none', borderRadius: 7,
-          padding: '6px 14px', cursor: 'pointer',
+          background: C.primary, border: 'none', borderRadius: RADIUS,
+          padding: '7px 14px', cursor: 'pointer',
         }}>
           + Nova Pergunta
         </button>
-      </div>
+      </AdminBar>
 
       {broken.length > 0 && (
         <div role="status" style={{ background: C.dangerBg, color: C.danger, fontSize: 13, padding: '9px 20px', flexShrink: 0 }}>
@@ -731,7 +715,7 @@ export default function QuestionnaireEditor() {
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
         {/* Left: Question List */}
-        <div style={{
+        <div className="adm-editor__list" style={{
           width: 300, flexShrink: 0,
           background: C.bgCard,
           borderRight: `1px solid ${C.border}`,
@@ -765,7 +749,7 @@ export default function QuestionnaireEditor() {
                 padding: '11px 16px', borderLeft: `3px solid ${C.primary}`,
                 background: C.primaryBg, display: 'flex', alignItems: 'center', gap: 8,
               }}>
-                <span style={{ fontSize: 11, fontFamily: 'monospace', fontWeight: 600, color: C.primary }}>nova</span>
+                <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600, color: C.primary }}>nova</span>
                 <span style={{ fontSize: 13, color: C.text }}>Nova pergunta</span>
               </div>
             )}
@@ -773,7 +757,7 @@ export default function QuestionnaireEditor() {
         </div>
 
         {/* Right: Detail Panel */}
-        <div style={{ flex: 1, overflow: 'hidden', background: C.bg }}>
+        <div className="adm-editor__panel" style={{ flex: 1, minWidth: 0, overflow: 'hidden', background: C.bg }}>
           {editQ ? (
             <QuestionPanel
               editQ={editQ}
@@ -783,6 +767,7 @@ export default function QuestionnaireEditor() {
               saveError={saveError}
               onSave={handleSave}
               onDelete={handleDelete}
+              onClose={handleClose}
               onQuestionChange={changes => setEditQ(q => q ? { ...q, ...changes } : q)}
               onAddOption={handleAddOption}
               onRemoveOption={handleRemoveOption}
@@ -800,7 +785,7 @@ export default function QuestionnaireEditor() {
               <span style={{ fontSize: 14 }}>Selecione uma pergunta para editar</span>
               <button onClick={handleNewQuestion} style={{
                 fontSize: 13, color: C.primary, background: C.primaryBg,
-                border: 'none', borderRadius: 8, padding: '8px 16px', cursor: 'pointer', marginTop: 4,
+                border: 'none', borderRadius: RADIUS, padding: '8px 16px', cursor: 'pointer', marginTop: 4,
               }}>
                 + Nova Pergunta
               </button>

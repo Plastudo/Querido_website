@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ContractorItemInput } from '../../services/contractorBudgetService';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
+import { t } from '../../i18n';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -112,17 +113,17 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!contractorName.trim()) { setError('Indique o nome do empreiteiro.'); return; }
-    if (!division) { setError('Escolha a divisão.'); return; }
+    if (!contractorName.trim()) { setError(t('Indique o nome do empreiteiro.')); return; }
+    if (!division) { setError(t('Escolha a divisão.')); return; }
 
     const itemInputs = rows.map(rowToInput).filter((it): it is ContractorItemInput => it !== null);
-    if (itemInputs.length === 0) { setError('Introduza pelo menos um valor.'); return; }
+    if (itemInputs.length === 0) { setError(t('Introduza pelo menos um valor.')); return; }
 
     try {
       setIsSaving(true);
       await onSave(division.id, contractorName.trim(), itemInputs);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro ao guardar a proposta.');
+      setError(e instanceof Error ? e.message : t('Erro ao guardar a proposta.'));
     } finally {
       setIsSaving(false);
     }
@@ -142,12 +143,12 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
         {/* Cabeçalho */}
         <div className="cf__head">
           <h2>
-            {existing ? 'Editar proposta de empreiteiro' : 'Nova proposta de empreiteiro'}
+            {existing ? t('Editar proposta de empreiteiro') : t('Nova proposta de empreiteiro')}
           </h2>
           <p>
             {divisions.length === 1
-              ? <>Divisão: <strong style={{ color: 'var(--ink)' }}>{divisions[0].label}</strong> · introduza o valor recebido para cada alínea já prevista no orçamento do sistema.</>
-              : 'Escolha a divisão e introduza o valor recebido para cada alínea.'}
+              ? <>{t('Divisão:')} <strong style={{ color: 'var(--ink)' }}>{divisions[0].label}</strong> {t('· introduza o valor recebido para cada alínea já prevista no orçamento do sistema.')}</>
+              : t('Escolha a divisão e introduza o valor recebido para cada alínea.')}
           </p>
         </div>
 
@@ -155,7 +156,7 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
           {/* Corpo scrollável */}
           <div className="cf__body">
             <label className="cf__label" htmlFor="cf-name">
-              Nome do empreiteiro
+              {t('Nome do empreiteiro')}
             </label>
             <input
               id="cf-name"
@@ -164,13 +165,13 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
               type="text"
               value={contractorName}
               onChange={e => setContractorName(e.target.value)}
-              placeholder="Ex.: Construções Silva & Filhos"
+              placeholder={t('Ex.: Construções Silva & Filhos')}
             />
 
             {divisions.length > 1 && (
               <div role="group" aria-labelledby="cf-division">
                 <div id="cf-division" className="cf__label">
-                  Divisão
+                  {t('Divisão')}
                 </div>
                 <div className="cf__divisions">
                   {divisions.map(d => (
@@ -189,31 +190,31 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
                   <div key={row.optionId} className="cf__row">
                     <div>
                       <div>{row.name}</div>
-                      <small>sistema: {fmt(row.systemTotal)}</small>
+                      <small>{t('sistema:')} {fmt(row.systemTotal)}</small>
                     </div>
                     <div className="cf__fields">
                       {row.mode === 'detail' ? (
                         <>
                           <label>
-                            <span>Quantidade</span>
+                            <span>{t('Quantidade')}</span>
                             <input type="number" min={0} step={0.01} value={row.quantity}
                               onChange={e => updateRow(row.optionId, { quantity: e.target.value })} />
                           </label>
                           <label>
-                            <span>Preço unit. (€)</span>
+                            <span>{t('Preço unit. (€)')}</span>
                             <input type="number" min={0} step={0.01} value={row.unitPrice}
                               onChange={e => updateRow(row.optionId, { unitPrice: e.target.value })} />
                           </label>
                         </>
                       ) : (
                         <label>
-                          <span>Valor total (€)</span>
+                          <span>{t('Valor total (€)')}</span>
                           <input type="number" min={0} step={0.01} value={row.total}
                             onChange={e => updateRow(row.optionId, { total: e.target.value })} />
                         </label>
                       )}
                       <button type="button" onClick={() => toggleMode(row.optionId)}>
-                        {row.mode === 'detail' ? 'usar total' : 'usar qtd. × preço'}
+                        {row.mode === 'detail' ? t('usar total') : t('usar qtd. × preço')}
                       </button>
                     </div>
                   </div>
@@ -225,15 +226,15 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
           {/* Rodapé */}
           <div className="cf__foot">
             <div className="cf__total">
-              <span>Total </span>
+              <span>{t('Total')} </span>
               <strong>{fmt(grandTotal)}</strong>
             </div>
-            {error && <span style={{ fontSize: 12, color: '#dc2626' }}>{error}</span>}
+            {error && <span style={{ fontSize: 12, color: 'var(--danger)' }}>{error}</span>}
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
-              Cancelar
+              {t('Cancelar')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={isSaving}>
-              {isSaving ? 'A guardar…' : 'Guardar'}
+              {isSaving ? t('A guardar…') : t('Guardar')}
             </button>
           </div>
         </form>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import InfoPage from '../components/InfoPage';
+import { t } from '../i18n';
 
 const POINTS = [
   {
@@ -19,21 +20,21 @@ const POINTS = [
 export default function About() {
   return (
     <InfoPage
-      label="Sobre"
-      title="Números claros antes de começar a obra."
-      intro="Trazemos o know-how de profissionais da área para o ajudar a decompor a sua obra e a tomar decisões informadas."
+      label={t('Sobre')}
+      title={t('Números claros antes de começar a obra.')}
+      intro={t('Trazemos o know-how de profissionais da área para o ajudar a decompor a sua obra e a tomar decisões informadas.')}
     >
       <div className="info-page__points">
         {POINTS.map(p => (
           <section key={p.title}>
-            <h2>{p.title}</h2>
-            <p>{p.text}</p>
+            <h2>{t(p.title)}</h2>
+            <p>{t(p.text)}</p>
           </section>
         ))}
       </div>
       <div className="info-page__actions">
-        <Link to="/#divisoes" className="q-btn q-btn--lg">Criar orçamento <span className="q-btn__arrow">→</span></Link>
-        <Link to="/contacto" className="q-btn q-btn--ghost q-btn--lg">Contactar</Link>
+        <Link to="/#divisoes" className="q-btn">{t('Criar orçamento')} <span className="q-btn__arrow">→</span></Link>
+        <Link to="/contacto" className="q-btn q-btn--ghost">{t('Contactar')}</Link>
       </div>
     </InfoPage>
   );
