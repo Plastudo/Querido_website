@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from './useAuth';
 import { supabase } from '../lib/supabase';
 
 /** Quem é admin decide-se na base de dados (tabela `admins`), a mesma regra que

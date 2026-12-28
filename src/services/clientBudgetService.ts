@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { BudgetOverrides, ProjectDivision, Region, SavedDivision } from '../types';
+import type { BudgetOverrides, BudgetSection, ProjectDivision, Region, SavedDivision } from '../types';
 import type { ClientBudget, ClientBudgetWithDivisions } from '../types/questionnaire';
 import { sectionsTotal } from '../utils/budgetTotal';
 import { t } from '../i18n';
@@ -23,6 +23,12 @@ export interface ClientBudgetSummary extends ClientBudget {
   divisions: { label: string; icon?: string }[];
   /** null se alguma divisão ainda não tiver os preços guardados */
   total: number | null;
+}
+
+interface DivisionSummaryRow {
+  label: string | null;
+  sections: BudgetSection[] | null;
+  divisions: { label: string; icon_type: string } | null;
 }
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
@@ -54,8 +60,8 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
 
   if (error) throw new Error(error.message);
 
-  return (data ?? []).map((b: any) => {
-    const rows: any[] = b.client_budget_divisions ?? [];
+  return (data ?? []).map(b => {
+    const rows: DivisionSummaryRow[] = b.client_budget_divisions ?? [];
     return {
       id: b.id,
       user_id: b.user_id,
@@ -65,10 +71,10 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
       created_at: b.created_at,
       updated_at: b.updated_at,
       divisions: rows
-        .map(d => ({ label: d.label ?? d.divisions?.label, icon: d.divisions?.icon_type }))
+        .map(d => ({ label: d.label ?? d.divisions?.label ?? '', icon: d.divisions?.icon_type }))
         .filter(d => d.label),
       total: rows.length > 0 && rows.every(d => d.sections)
-        ? rows.reduce((sum, d) => sum + sectionsTotal(d.sections), 0)
+        ? rows.reduce((sum, d) => sum + sectionsTotal(d.sections ?? []), 0)
         : null,
     };
   });

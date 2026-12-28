@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import type { DivisionAlinea } from './contractorBudgetTypes';
 import Money from './Money';
@@ -316,7 +316,6 @@ function ComparisonTable({ items, baseline, compared }: { items: DivisionAlinea[
     borderBottom: part !== 'bottom' ? `1px solid ${ROW_DIVIDER}` : undefined,
   });
 
-  let lastSection: string | null = null;
 
   return (
     // Sem overflow-x:auto nem minWidth em px — a tabela nunca é mais larga do
@@ -363,8 +362,7 @@ function ComparisonTable({ items, baseline, compared }: { items: DivisionAlinea[
             const baseVal = baseline.valueFor(item);
             const cmpVal = compared.valueFor(item);
             const dev = baseVal != null && cmpVal != null ? deviation(baseVal, cmpVal) : null;
-            const showSection = item.sectionTitle !== lastSection;
-            lastSection = item.sectionTitle;
+            const showSection = item.sectionTitle !== items[idx - 1]?.sectionTitle;
             return (
               <Fragment key={item.optionId}>
                 {showSection && (
@@ -425,15 +423,16 @@ export default function BudgetComparisonView({ divisionLabel, items, contractorB
   // Default: Sistema + first-added contractor budget. Kept in sync when budgets
   // are added/removed; a manual choice only survives while it's still valid AND
   // there's an actual choice to make (otherwise the pair is forced).
-  useEffect(() => {
+  const [syncedWith, setSyncedWith] = useState<ContractorBudgetWithItems[] | null>(null);
+  if (syncedWith !== contractorBudgets) {
+    setSyncedWith(contractorBudgets);
     const availableIds = [SYSTEM_ID, ...contractorBudgets.map(cb => cb.id)];
     setSelectedIds(prev => {
       const stillValid = prev.filter(id => availableIds.includes(id));
       if (interactive && stillValid.length === 2) return stillValid;
       return availableIds.slice(0, 2);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contractorBudgets, interactive]);
+  }
 
   const toggleSelect = (id: string) => {
     if (!interactive) return;

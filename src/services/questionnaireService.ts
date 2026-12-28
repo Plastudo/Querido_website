@@ -1,7 +1,18 @@
 import { supabase } from '../lib/supabase';
-import type { QuestionWithOptions, OptionWithDetails } from '../types/questionnaire';
+import type { DBBudgetItem, DBCost, DBOption, DBQuestion, DBQuestionRule, OptionWithDetails, QuestionWithOptions } from '../types/questionnaire';
 
 export type ContentSource = 'live' | 'draft';
+
+interface OptionRow extends DBOption {
+  deleted?: boolean;
+  question_rules: DBQuestionRule[] | null;
+  costs: DBCost[] | null;
+  budget_items: DBBudgetItem[] | null;
+}
+
+interface QuestionRow extends DBQuestion {
+  options: OptionRow[] | null;
+}
 
 /**
  * Fetches all questions (with nested options, rules, costs, budget_items)
@@ -51,9 +62,9 @@ export async function fetchQuestionnaire(
   if (error) throw new Error(error.message);
   if (!data) return [];
 
-  return (data as any[]).map(q => ({
+  return (data as QuestionRow[]).map(q => ({
     ...q,
-    options: ((q.options ?? []) as any[])
+    options: (q.options ?? [])
       .filter(o => !o.deleted)
       .sort((a, b) => a.order_index - b.order_index)
       .map(o => ({

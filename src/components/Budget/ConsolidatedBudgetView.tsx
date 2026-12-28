@@ -123,7 +123,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   } | null>(null);
 
   useEffect(() => {
-    if (!activeBudgetId) { setDivisionIdMap({}); setContractorBudgets([]); return; }
+    if (!activeBudgetId) return;
     let cancelled = false;
     (async () => {
       try {

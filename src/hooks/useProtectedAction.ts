@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import { useAuth } from '../context/AuthContext';
-import type { AuthMode } from '../context/AuthContext';
+import { useAuth } from './useAuth';
+import type { AuthMode } from './useAuth';
 
 /**
  * Hook que interceta acções que requerem autenticação.
