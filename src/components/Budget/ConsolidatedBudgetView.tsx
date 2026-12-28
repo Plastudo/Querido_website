@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { customProjectName, projectName, storedProjectName } from '../../utils/projectName';
 import { divisionNames, itemKey, MAX_DIVISION_NAME, withNewIds } from '../../utils/divisions';
@@ -17,16 +17,23 @@ import {
   createContractorBudget,
   updateContractorBudget,
   deleteContractorBudget,
-  type ContractorItemInput,
+  type ContractorBudgetInput,
 } from '../../services/contractorBudgetService';
 import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
+import { fetchQuoteRequests } from '../../services/quoteRequestService';
+import { deleteQuoteResponses, downloadAttachment, fetchQuoteResponses } from '../../services/quoteResponseService';
+import type { QuoteRequest, QuoteResponse } from '../../types/quoteRequest';
+import { readFilledRequest, type FilledRequest } from '../../utils/filledRequest';
+import { buildProposals } from '../../utils/proposals';
+import FilledRequestDialog from '../QuoteRequest/FilledRequestDialog';
 import QuoteRequestDialog from '../QuoteRequest/QuoteRequestDialog';
+import QuoteResponseDialog from '../QuoteRequest/QuoteResponseDialog';
 import ContractorBudgetForm from './ContractorBudgetForm';
 import BudgetPreview from './BudgetPreview';
-import BudgetWorkspace, { type ContractorProposal } from './BudgetWorkspace';
+import BudgetWorkspace from './BudgetWorkspace';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
-import { dateLocale, isEnglish, t, tc } from '../../i18n';
+import { isEnglish, t, tc } from '../../i18n';
 
 const REGION_MULTIPLIER = {
   Norte:     1.000,
@@ -125,8 +132,23 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const [contractorBudgets, setContractorBudgets] = useState<ContractorBudgetWithItems[]>([]);
   const [contractorForm, setContractorForm] = useState<{
     divisions: ProposalDivision[];
+    canBeWholeProject: boolean;
     existing?: ContractorBudgetWithItems;
   } | null>(null);
+  const [responses, setResponses] = useState<QuoteResponse[]>([]);
+  const [requests, setRequests] = useState<QuoteRequest[]>([]);
+  const [shownResponses, setShownResponses] = useState<QuoteResponse[] | null>(null);
+  const [filledPdf, setFilledPdf] = useState<{ file: File; filled: FilledRequest<QuoteRequest> } | null>(null);
+
+  const loadResponses = useCallback((budgetId: string) =>
+    Promise.all([fetchQuoteResponses(budgetId), fetchQuoteRequests(budgetId)]).then(([received, sent]) => {
+      setResponses(received);
+      setRequests(sent);
+    }), []);
+
+  useEffect(() => {
+    if (activeBudgetId) loadResponses(activeBudgetId).catch(() => {});
+  }, [activeBudgetId, loadResponses]);
 
   useEffect(() => {
     if (!activeBudgetId) return;
@@ -276,12 +298,12 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
       systemTotal: item.totalPrice * multiplier,
     })));
 
-  const handleSaveContractorBudget = async (divisionId: string, name: string, items: ContractorItemInput[]) => {
+  const handleSaveContractorBudget = async (divisionId: string | null, input: ContractorBudgetInput) => {
     if (!activeBudgetId || !contractorForm) return;
     if (contractorForm.existing) {
-      await updateContractorBudget(contractorForm.existing.id, name, items);
+      await updateContractorBudget(contractorForm.existing, input);
     } else {
-      await createContractorBudget(activeBudgetId, divisionId, name, items);
+      await createContractorBudget(activeBudgetId, divisionId, input);
     }
     setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
     setContractorForm(null);
@@ -301,37 +323,56 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     if (!activeBudgetId) { showNotice(t('Guarde o orçamento antes de adicionar propostas.')); return; }
     const options = divisions.filter(d => originalDivisions.some(o => o.id === d.id) && (!divisionId || d.id === divisionId));
     if (options.length === 0) { showNotice(t('Guarde o orçamento antes de adicionar propostas.')); return; }
-    withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision) }));
+    withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision), canBeWholeProject: !divisionId && divisions.length > 1 }));
+  };
+
+  /** Se for um pedido preenchido, abre-o para confirmar; se não, devolve o motivo. */
+  const handleReadPdf = async (file: File): Promise<string | null> => {
+    const result = await readFilledRequest(await file.arrayBuffer(), requests);
+    if (result.status === 'filled') {
+      setContractorForm(null);
+      setFilledPdf({ file, filled: result });
+      return null;
+    }
+    return {
+      none: t('Este PDF não tem os campos do pedido: pode ter sido digitalizado, impresso ou ser um documento do empreiteiro. Ficou anexado; introduza os valores abaixo.'),
+      empty: t('Os campos deste PDF estão vazios. Se foi preenchido à mão, introduza os valores abaixo. O ficheiro ficou anexado.'),
+      other: t('Este PDF é de um pedido de outra obra. Confirme o ficheiro ou introduza os valores abaixo.'),
+    }[result.status];
   };
 
   const handleEditProposal = (id: string) => {
     const cb = contractorBudgets.find(c => c.id === id);
     if (!cb) return;
     const division = divisions.find(d => d.id === cb.client_budget_division_id);
-    if (!division) return;
-    setContractorForm({ divisions: [toProposalDivision(division)], existing: cb });
+    if (!division && cb.client_budget_division_id) return;
+    setContractorForm({ divisions: division ? [toProposalDivision(division)] : [], canBeWholeProject: false, existing: cb });
   };
 
   const handleDeleteProposal = async (id: string) => {
+    const received = proposals.find(p => p.id === id)?.responses;
     const cb = contractorBudgets.find(c => c.id === id);
-    if (!cb) return;
-    if (!confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return;
-    await deleteContractorBudget(id);
-    setContractorBudgets(prev => prev.filter(c => c.id !== id));
+    try {
+      if (received) {
+        if (!confirm(t('Eliminar a proposta de "{{name}}", com todas as divisões e versões? Esta ação não pode ser desfeita.', { name: received[0].content.name }))) return;
+        await deleteQuoteResponses(received);
+        setResponses(prev => prev.filter(r => !received.includes(r)));
+      } else if (cb) {
+        if (!confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return;
+        await deleteContractorBudget(cb);
+        setContractorBudgets(prev => prev.filter(c => c.id !== id));
+      }
+    } catch {
+      showNotice(t('Não foi possível eliminar a proposta. Tente novamente.'));
+    }
+  };
+
+  const handleDownloadAttachment = (id: string) => {
+    const attachment = proposals.find(p => p.id === id)?.attachment;
+    if (attachment) downloadAttachment(attachment).catch(() => showNotice(t('Não foi possível descarregar o ficheiro. Tente novamente.')));
   };
 
   const divisionCount = divisions.length;
-
-  // ── Propostas de empreiteiros, no formato do BudgetWorkspace ────────────────
-
-  const proposals: ContractorProposal[] = contractorBudgets.map(cb => ({
-    id: cb.id,
-    divisionId: cb.client_budget_division_id,
-    contractorName: cb.contractor_name,
-    total: cb.contractor_budget_items.reduce((sum, it) => sum + it.total_price, 0),
-    itemTotals: Object.fromEntries(cb.contractor_budget_items.map(it => [String(it.option_id), it.total_price])),
-    meta: `${t('recebido')} ${new Date(cb.created_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}`,
-  }));
 
   // ── Divisões ajustadas ao preço regional, para o BudgetWorkspace desenhar ───
   // (o estado `divisions` mantém-se sempre em preço base; só a apresentação e a
@@ -358,6 +399,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
   })), [divisions, multiplier, english]);
+
+  const proposals = buildProposals(displayDivisions, contractorBudgets, responses, requests[0]?.version ?? 0);
 
   // ── Callbacks ────────────────────────────────────────────────────────────────
 
@@ -485,6 +528,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           onAddProposal={handleAddProposal}
           onEditProposal={handleEditProposal}
           onDeleteProposal={handleDeleteProposal}
+          onShowProposal={id => setShownResponses(proposals.find(p => p.id === id)?.responses ?? null)}
+          onDownloadAttachment={handleDownloadAttachment}
         />
       </div>
 
@@ -564,7 +609,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           divisions={divisions}
           hasPendingChanges={pendingCount > 0}
           onSave={activeBudgetId ? handleUpdate : createSaved}
-          onClose={() => setShowRequests(false)}
+          onClose={() => {
+            setShowRequests(false);
+            if (activeBudgetId) loadResponses(activeBudgetId).catch(() => {});
+          }}
         />
       )}
 
@@ -572,10 +620,25 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
         <ContractorBudgetForm
           divisions={contractorForm.divisions}
           existing={contractorForm.existing}
+          canBeWholeProject={contractorForm.canBeWholeProject}
+          onReadPdf={!contractorForm.existing && requests.length > 0 ? handleReadPdf : undefined}
           onSave={handleSaveContractorBudget}
           onClose={() => setContractorForm(null)}
         />
       )}
+
+      {filledPdf && (
+        <FilledRequestDialog
+          {...filledPdf}
+          onSaved={async () => {
+            await loadResponses(activeBudgetId!);
+            setFilledPdf(null);
+          }}
+          onClose={() => setFilledPdf(null)}
+        />
+      )}
+
+      {shownResponses && <QuoteResponseDialog responses={shownResponses} onClose={() => setShownResponses(null)} />}
     </>
   );
 }

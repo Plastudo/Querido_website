@@ -10,7 +10,7 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
 export async function fetchQuoteRequests(budgetId: string): Promise<QuoteRequest[]> {
   const { data, error } = await supabase
     .from('quote_requests')
-    .select('id, version, content, pdf_downloaded_at, created_at, links:quote_request_links ( * )')
+    .select('id, version, content, pdf_downloaded_at, created_at, links:quote_request_links ( *, responses:quote_responses ( created_at ) )')
     .eq('budget_id', budgetId)
     .order('version', { ascending: false })
     .order('created_at', { referencedTable: 'quote_request_links' });

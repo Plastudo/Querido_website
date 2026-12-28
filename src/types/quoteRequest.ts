@@ -45,6 +45,7 @@ export interface QuoteLink {
   expires_at: string;
   opened_at: string | null;
   disabled_at: string | null;
+  responses: { created_at: string }[];
 }
 
 export interface QuoteRequest {
@@ -65,4 +66,54 @@ export type PublicQuoteRequest =
     version: number;
     created_at: string;
     content: QuoteContent;
+    /** A última resposta enviada por este link */
+    response: SubmittedResponse | null;
   };
+
+/** Resposta do empreiteiro, já validada no servidor. Os valores estão como ele os escreveu, com ou sem IVA. */
+export interface QuoteResponseContent {
+  /** `total` é um preço único para tudo o que está no pedido */
+  mode: 'lines' | 'divisions' | 'total';
+  name: string;
+  contact?: string;
+  /** Sem valor quando o cliente carregou um PDF e não sabe */
+  vatIncluded?: boolean;
+  /** Em percentagem */
+  vatRate?: number;
+  /** As alíneas e divisões que faltam são as que não estão incluídas */
+  items?: { id: string; total: number; unitPrice?: number; quantity?: number; note?: string }[];
+  /** Trabalhos que faltavam no pedido */
+  extras?: { divisionId: string; name: string; total: number }[];
+  divisions?: { id: string; total: number }[];
+  total: number;
+  duration?: string;
+  start?: string;
+  validity?: string;
+  exclusions?: string;
+  notes?: string;
+}
+
+/** O que se envia ao servidor, que calcula os totais das linhas */
+export type QuoteResponseInput = Omit<QuoteResponseContent, 'items' | 'total'> & {
+  items?: { id: string; total?: number; unitPrice?: number; quantity?: number; note?: string }[];
+  total?: number;
+};
+
+export interface QuoteAttachment {
+  path: string;
+  name: string;
+}
+
+export interface QuoteResponse {
+  id: string;
+  /** Vazio quando foi o cliente a carregar o PDF preenchido */
+  link_id: string | null;
+  version: number;
+  content: QuoteResponseContent;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  created_at: string;
+  request: Pick<QuoteRequest, 'id' | 'version' | 'content'>;
+}
+
+export type SubmittedResponse = Pick<QuoteResponse, 'version' | 'content' | 'attachment_path' | 'attachment_name' | 'created_at'>;

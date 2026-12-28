@@ -65,9 +65,10 @@ export const numberedDivisions = (content: Pick<QuoteContent, 'divisions'>) =>
     };
   });
 
-export type LinkStatus = 'disabled' | 'expired' | 'opened' | 'created';
+export type LinkStatus = 'answered' | 'disabled' | 'expired' | 'opened' | 'created';
 
 export const linkStatus = (link: QuoteLink): LinkStatus => {
+  if (link.responses.length > 0 && !link.disabled_at) return 'answered';
   if (link.disabled_at) return 'disabled';
   if (new Date(link.expires_at) <= new Date()) return 'expired';
   return link.opened_at ? 'opened' : 'created';

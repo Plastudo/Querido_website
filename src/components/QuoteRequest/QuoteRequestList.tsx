@@ -116,9 +116,10 @@ function LinkRow({ link, isBusy, onDisable }: { link: QuoteLink; isBusy: boolean
   const [copied, setCopied] = useState(false);
   const status = linkStatus(link);
   const url = quoteLinkUrl(link.token);
-  const isActive = status === 'created' || status === 'opened';
+  const isActive = status !== 'disabled' && new Date(link.expires_at) > new Date();
 
   const statusText = {
+    answered: () => t('Respondeu a {{date}}', { date: shortDate(link.responses.map(r => r.created_at).sort().at(-1)!) }),
     created: () => t('Por abrir · válido até {{date}}', { date: shortDate(link.expires_at) }),
     opened: () => t('Aberto a {{date}}', { date: shortDate(link.opened_at!) }),
     disabled: () => t('Desativado'),

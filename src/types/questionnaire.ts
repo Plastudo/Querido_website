@@ -110,10 +110,18 @@ export interface ClientBudgetWithDivisions extends ClientBudget {
 export interface ContractorBudget {
   id: string;
   budget_id: string;
-  division_id: number;
-  client_budget_division_id: string;
+  /** Vazios quando a proposta é um preço único para a obra */
+  division_id: number | null;
+  client_budget_division_id: string | null;
   user_id: string;
   contractor_name: string;
+  /** Preço global; vazio quando há um valor por alínea */
+  total_price: number | null;
+  /** Vazio quando não se sabe */
+  vat_included: boolean | null;
+  vat_rate: number | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
   created_at: string;
   updated_at: string;
 }

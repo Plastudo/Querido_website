@@ -4,3 +4,16 @@ export const parseNum = (s: string) => {
   const p = parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
   return Number.isFinite(p) ? p : 0;
 };
+
+/** Lê um valor escrito à mão: "1 250,50 €", "1.250,50", "1250.5" ou "23 %". Devolve null se não for um número. */
+export function parseAmount(text: string): number | null {
+  const s = text.replace(/[\s\u00a0\u202f€%]|eur(os?)?/gi, '');
+  if (!/^\d[\d.,]*$/.test(s)) return null;
+  const decimal = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+  const separators = s.replace(/\d/g, '');
+  const isGrouping = (separators.length > 1 && new Set(separators).size === 1) || /^[1-9]\d{0,2}[.,]\d{3}$/.test(s);
+  const n = decimal === -1 || isGrouping
+    ? Number(s.replace(/[.,]/g, ''))
+    : Number(`${s.slice(0, decimal).replace(/[.,]/g, '')}.${s.slice(decimal + 1)}`);
+  return Number.isFinite(n) ? n : null;
+}

@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import type { ContractorItemInput } from '../../services/contractorBudgetService';
+import type { ContractorBudgetInput, ContractorItemInput } from '../../services/contractorBudgetService';
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
+import type { QuoteAttachment } from '../../types/quoteRequest';
 import { t } from '../../i18n';
+import { draftRate, rateDraft, type ResponseDraft } from '../../utils/quoteResponse';
+import AttachmentField from '../QuoteRequest/AttachmentField';
+import VatFields from '../QuoteRequest/VatFields';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -74,22 +78,42 @@ interface Props {
   /** com mais do que uma, o formulário pergunta para qual é a proposta */
   divisions: ProposalDivision[];
   existing?: ContractorBudgetWithItems;
-  onSave: (divisionId: string, contractorName: string, items: ContractorItemInput[]) => Promise<void>;
+  /** pode ser um preço único para todas as divisões */
+  canBeWholeProject: boolean;
+  /** Tenta ler o PDF do pedido preenchido; se não conseguir, devolve a explicação */
+  onReadPdf?: (file: File) => Promise<string | null>;
+  onSave: (divisionId: string | null, input: ContractorBudgetInput) => Promise<void>;
   onClose: () => void;
 }
 
-export default function ContractorBudgetForm({ divisions, existing, onSave, onClose }: Props) {
+const WHOLE = 'whole';
+
+export default function ContractorBudgetForm({ divisions, existing, canBeWholeProject, onReadPdf, onSave, onClose }: Props) {
   const [contractorName, setContractorName] = useState(existing?.contractor_name ?? '');
-  const [division, setDivision] = useState<ProposalDivision | null>(divisions.length === 1 ? divisions[0] : null);
+  const [division, setDivision] = useState<ProposalDivision | typeof WHOLE | null>(
+    existing && !existing.client_budget_division_id ? WHOLE : divisions.length === 1 ? divisions[0] : null,
+  );
+  const [prefersGlobal, setPrefersGlobal] = useState(existing?.total_price != null);
+  const [globalPrice, setGlobalPrice] = useState(existing?.total_price != null ? String(existing.total_price) : '');
+  const [vat, setVat] = useState<Pick<ResponseDraft, 'vat' | 'rate' | 'otherRate'>>(() => {
+    const included = existing?.vat_included;
+    if (!existing) return { vat: null, rate: null, otherRate: '' };
+    return { vat: included == null ? 'unknown' : included ? 'included' : 'excluded', ...rateDraft(existing.vat_rate) };
+  });
+  const [attachment, setAttachment] = useState<File | QuoteAttachment | null>(
+    existing?.attachment_path ? { path: existing.attachment_path, name: existing.attachment_name ?? '' } : null,
+  );
+  const [notice, setNotice] = useState<string | null>(null);
+  const isGlobal = prefersGlobal || division === WHOLE;
   const [rowsByDivision, setRowsByDivision] = useState<Record<string, RowState[]>>(
     () => Object.fromEntries(divisions.map(d => [d.id, buildInitialRows(d.items, existing)])),
   );
-  const rows = division ? rowsByDivision[division.id] : [];
+  const rows = division && division !== WHOLE && !isGlobal ? rowsByDivision[division.id] : [];
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const setRows = (update: (rows: RowState[]) => RowState[]) => {
-    if (division) setRowsByDivision(prev => ({ ...prev, [division.id]: update(prev[division.id]) }));
+    if (division && division !== WHOLE) setRowsByDivision(prev => ({ ...prev, [division.id]: update(prev[division.id]) }));
   };
 
   const updateRow = (optionId: number, patch: Partial<RowState>) =>
@@ -100,7 +124,7 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
       ? { ...r, mode: r.mode === 'detail' ? 'total' : 'detail', quantity: '', unitPrice: '', total: '' }
       : r)));
 
-  const grandTotal = rows.reduce((sum, r) => sum + (rowTotal(r) ?? 0), 0);
+  const grandTotal = isGlobal ? parseNum(globalPrice) ?? 0 : rows.reduce((sum, r) => sum + (rowTotal(r) ?? 0), 0);
 
   // Group rows by section, mirroring how the system budget itself is laid out.
   const sections: Array<{ title: string; rows: RowState[] }> = [];
@@ -110,6 +134,13 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
     section.rows.push(row);
   }
 
+  const handlePdf = async (file: File) => {
+    const problem = await onReadPdf!(file);
+    if (!problem) return;
+    setNotice(problem);
+    setAttachment(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -117,11 +148,22 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
     if (!division) { setError(t('Escolha a divisão.')); return; }
 
     const itemInputs = rows.map(rowToInput).filter((it): it is ContractorItemInput => it !== null);
-    if (itemInputs.length === 0) { setError(t('Introduza pelo menos um valor.')); return; }
+    if (isGlobal ? grandTotal <= 0 : itemInputs.length === 0) { setError(t('Introduza pelo menos um valor.')); return; }
+    if (!vat.vat) { setError(t('Indique se os preços incluem IVA.')); return; }
+    const vatRate = vat.vat === 'unknown' ? null : draftRate(vat);
+    if (vat.vat === 'included' && vatRate === null) { setError(t('Para comparar preços com IVA é preciso saber a taxa.')); return; }
+    if (vat.vat !== 'unknown' && vat.rate === 'other' && (vatRate === null || vatRate > 30)) { setError(t('Escreva a taxa de IVA, entre 0 e 30.')); return; }
 
     try {
       setIsSaving(true);
-      await onSave(division.id, contractorName.trim(), itemInputs);
+      await onSave(division === WHOLE ? null : division.id, {
+        contractorName: contractorName.trim(),
+        items: isGlobal ? [] : itemInputs,
+        totalPrice: isGlobal ? grandTotal : null,
+        vatIncluded: vat.vat === 'unknown' ? null : vat.vat === 'included',
+        vatRate,
+        attachment,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Erro ao guardar a proposta.'));
     } finally {
@@ -146,7 +188,9 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
             {existing ? t('Editar proposta de empreiteiro') : t('Nova proposta de empreiteiro')}
           </h2>
           <p>
-            {divisions.length === 1
+            {existing && !existing.client_budget_division_id
+              ? t('Preço único para a obra completa.')
+              : divisions.length === 1
               ? <>{t('Divisão:')} <strong style={{ color: 'var(--ink)' }}>{divisions[0].label}</strong> {t('· introduza o valor recebido para cada alínea já prevista no orçamento do sistema.')}</>
               : t('Escolha a divisão e introduza o valor recebido para cada alínea.')}
           </p>
@@ -155,6 +199,14 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           {/* Corpo scrollável */}
           <div className="cf__body">
+            {onReadPdf && (
+              <div className="cf__pdf">
+                <p>{t('O empreiteiro devolveu o PDF do pedido preenchido? Escolha-o e os valores entram sozinhos.')}</p>
+                <AttachmentField label="" attachment={null} onChange={file => { if (file) void handlePdf(file); }} />
+              </div>
+            )}
+            {notice && <p className="qr-warning" role="status">{notice}</p>}
+
             <label className="cf__label" htmlFor="cf-name">
               {t('Nome do empreiteiro')}
             </label>
@@ -168,18 +220,37 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
               placeholder={t('Ex.: Construções Silva & Filhos')}
             />
 
-            {divisions.length > 1 && (
+            {(divisions.length > 1 || (canBeWholeProject && !existing)) && (
               <div role="group" aria-labelledby="cf-division">
                 <div id="cf-division" className="cf__label">
                   {t('Divisão')}
                 </div>
                 <div className="cf__divisions">
                   {divisions.map(d => (
-                    <button key={d.id} type="button" className="bw-pill" aria-pressed={division?.id === d.id} onClick={() => { setError(null); setDivision(d); }}>
+                    <button key={d.id} type="button" className="bw-pill" aria-pressed={division === d} onClick={() => { setError(null); setDivision(d); }}>
                       {d.label}
                     </button>
                   ))}
+                  {canBeWholeProject && (
+                    <button type="button" className="bw-pill" aria-pressed={division === WHOLE} onClick={() => { setError(null); setDivision(WHOLE); }}>
+                      {t('Obra completa')}
+                    </button>
+                  )}
                 </div>
+              </div>
+            )}
+
+            {division && division !== WHOLE && (
+              <div role="group" aria-label={t('Tipo de preço')} className="cf__divisions">
+                <button type="button" className="bw-pill" aria-pressed={!isGlobal} onClick={() => setPrefersGlobal(false)}>{t('Preço por alínea')}</button>
+                <button type="button" className="bw-pill" aria-pressed={isGlobal} onClick={() => setPrefersGlobal(true)}>{t('Preço global')}</button>
+              </div>
+            )}
+
+            {division && isGlobal && (
+              <div className="cf__global">
+                <label className="cf__label" htmlFor="cf-global">{division === WHOLE ? t('Preço para a obra toda (€)') : t('Preço para a divisão (€)')}</label>
+                <input id="cf-global" className="cf__name" type="number" min={0} step={0.01} value={globalPrice} onChange={e => setGlobalPrice(e.target.value)} />
               </div>
             )}
 
@@ -221,6 +292,13 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
                 ))}
               </div>
             ))}
+
+            {division && (
+              <div className="cf__more">
+                <VatFields draft={vat} onChange={patch => { setError(null); setVat(v => ({ ...v, ...patch })); }} canBeUnknown />
+                <AttachmentField label={t('Orçamento do empreiteiro (PDF, opcional)')} attachment={attachment} onChange={setAttachment} />
+              </div>
+            )}
           </div>
 
           {/* Rodapé */}
