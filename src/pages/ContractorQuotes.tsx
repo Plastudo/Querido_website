@@ -37,7 +37,7 @@ export default function ContractorQuotes() {
               return (
                 <li key={q.id}>
                   <div className="cq-what">
-                    <h2>{tc(q.content.title)}</h2>
+                    <h2>{tc(q.content.title)}{q.has_update && <span className="q-new">{t('Pedido atualizado')}</span>}</h2>
                     <p>{q.content.divisions.map(divisionTitle).join(' · ')}</p>
                     <p>
                       {t('Enviada a {{date}}', { date: shortDate(sentAt) })}{version > 1 && ` · ${t('Versão')} ${version}`}
@@ -50,7 +50,7 @@ export default function ContractorQuotes() {
                   </div>
                   <div className="cq-actions">
                     <button type="button" className="btn btn-secondary btn--sm" onClick={() => setShown(q)}>{t('Ver proposta')}</button>
-                    {q.token && <Link className="qr-link" to={`/pedido/${q.token}`}>{t('Abrir pedido')}</Link>}
+                    {q.token && <Link className="qr-link" to={`/pedido/${q.token}`}>{q.has_update ? t('Rever a proposta') : t('Abrir pedido')}</Link>}
                   </div>
                 </li>
               );

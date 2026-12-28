@@ -5,6 +5,7 @@ import {
   deleteClientBudget,
   type ClientBudgetSummary,
 } from '../services/clientBudgetService';
+import { useNotifications } from '../hooks/useNotifications';
 import FloorPlan from '../components/FloorPlan';
 import { dateLocale, t } from '../i18n';
 import { customProjectName, projectName } from '../utils/projectName';
@@ -22,12 +23,13 @@ const eur = (n: number) =>
 const MAX_PLANS = 3;
 
 interface CardProps {
+  newProposals: number;
   budget: ClientBudgetSummary;
   onOpen: () => void;
   onDelete: () => void;
 }
 
-function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
+function BudgetCard({ budget, newProposals, onOpen, onDelete }: CardProps) {
   const [confirming, setConfirming] = useState(false);
   const { divisions, total } = budget;
   const name = projectName({ name: customProjectName(budget.name, divisions), divisions });
@@ -44,6 +46,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
 
       <h2 className="ca-card__name">
         <button type="button" onClick={onOpen}>{name}</button>
+        {newProposals > 0 && <span className="q-new">{newProposals === 1 ? t('1 proposta nova') : t('{{n}} propostas novas', { n: newProposals })}</span>}
       </h2>
       <p className="ca-card__divisions">{divisionNames(divisions).join(' · ')}</p>
 
@@ -82,6 +85,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
 
 export default function ClientArea() {
   const navigate = useNavigate();
+  const { notifications } = useNotifications();
   const [budgets, setBudgets] = useState<ClientBudgetSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -156,6 +160,7 @@ export default function ClientArea() {
           <BudgetCard
             key={budget.id}
             budget={budget}
+            newProposals={notifications.filter(n => n.kind === 'response' && !n.is_read && n.budget_id === budget.id).length}
             onOpen={() => handleOpen(budget)}
             onDelete={() => handleDelete(budget.id)}
           />

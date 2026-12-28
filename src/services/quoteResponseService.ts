@@ -52,7 +52,7 @@ export async function submitQuoteResponse(
 export async function fetchQuoteResponses(budgetId: string): Promise<QuoteResponse[]> {
   const { data, error } = await supabase
     .from('quote_responses')
-    .select('id, link_id, version, content, attachment_path, attachment_name, created_at, request:quote_requests ( id, version, content )')
+    .select('id, link_id, version, content, attachment_path, attachment_name, created_at, link:quote_request_links ( thread_id ), request:quote_requests ( id, version, content )')
     .eq('budget_id', budgetId)
     .order('created_at');
   if (error) throw new Error(error.message);

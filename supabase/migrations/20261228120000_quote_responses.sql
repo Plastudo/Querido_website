@@ -2,6 +2,7 @@
 -- O empreiteiro responde pelo link, sem conta; tudo o que envia é validado aqui contra o pedido.
 
 -- Uma linha por versão da resposta: corrigir cria uma nova e a anterior fica visível ao cliente.
+-- A numeração continua quando o empreiteiro responde a uma versão nova do pedido.
 CREATE TABLE public.quote_responses (
   id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   budget_id       UUID        NOT NULL REFERENCES public.client_budgets(id) ON DELETE CASCADE,
@@ -213,7 +214,8 @@ AS $$
   END;
 $$;
 
-/* O pedido e, se já respondeu por este link, a última resposta dele. */
+/* O pedido e, se já respondeu por este link, a última resposta dele. Num link de uma versão nova por
+   responder, vai a proposta que o mesmo empreiteiro fez à anterior, para não começar do zero. */
 CREATE OR REPLACE FUNCTION public.get_quote_request(p_token TEXT)
 RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
@@ -240,6 +242,18 @@ BEGIN
         'attachment_path', r.attachment_path, 'attachment_name', r.attachment_name
       )
       FROM quote_responses r WHERE r.link_id = v_link.id ORDER BY r.version DESC LIMIT 1
+    ),
+    'previous', (
+      SELECT jsonb_build_object('content', a.content, 'has_attachment', a.attachment_path IS NOT NULL, 'divisions', r.content->'divisions')
+      FROM quote_responses a
+      JOIN quote_request_links l ON l.id = a.link_id
+      JOIN quote_requests r ON r.id = l.request_id
+      WHERE l.thread_id = v_link.thread_id AND r.version < v_request.version
+      ORDER BY r.version DESC, a.version DESC LIMIT 1
+    ),
+    'is_replaced', EXISTS (
+      SELECT 1 FROM quote_request_links l JOIN quote_requests r ON r.id = l.request_id
+      WHERE l.thread_id = v_link.thread_id AND r.version > v_request.version AND _quote_link_status(l) = 'active'
     )
   );
 END;
@@ -319,7 +333,10 @@ BEGIN
   END IF;
 
   INSERT INTO quote_responses (budget_id, user_id, request_id, link_id, version, content, attachment_path, attachment_name)
-  VALUES (v_request.budget_id, v_request.user_id, v_request.id, v_link.id, coalesce(v_last.version, 0) + 1, v_content,
+  VALUES (v_request.budget_id, v_request.user_id, v_request.id, v_link.id, (
+      SELECT coalesce(max(a.version), 0) + 1 FROM quote_responses a JOIN quote_request_links l ON l.id = a.link_id
+      WHERE l.thread_id = v_link.thread_id
+    ), v_content,
     v_path, CASE WHEN v_path IS NOT NULL THEN coalesce(_quote_text(p_attachment->>'name', 120), 'orcamento.pdf') END);
   RETURN jsonb_build_object('status', 'sent');
 END;

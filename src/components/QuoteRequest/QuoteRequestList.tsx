@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { QuoteLink, QuoteRequest } from '../../types/quoteRequest';
 import { t, tc } from '../../i18n';
-import { createQuoteLink, disableQuoteLink, markQuotePdfDownloaded } from '../../services/quoteRequestService';
+import { createQuoteLink, disableQuoteLink, markQuotePdfDownloaded, renewQuoteLinks } from '../../services/quoteRequestService';
 import { downloadQuoteRequest } from '../../utils/downloadQuoteRequest';
-import { linkStatus, longDate, shortDate } from '../../utils/quoteRequest';
+import { linksToRenew, linkStatus, longDate, needsReminder, shortDate, type ShareReason } from '../../utils/quoteRequest';
 import ShareLink from './ShareLink';
 
 interface Props {
@@ -16,7 +16,7 @@ export default function QuoteRequestList({ requests, onChanged, onOpen }: Props)
   const [latest, ...older] = requests;
   return (
     <>
-      <RequestCard key={latest.id} request={latest} isLatest onChanged={onChanged} onOpen={onOpen} />
+      <RequestCard key={latest.id} request={latest} isLatest renewable={linksToRenew(requests)} renewedThreads={older.flatMap(r => r.links.map(l => l.thread_id))} onChanged={onChanged} onOpen={onOpen} />
       {older.length > 0 && (
         <details className="qr-older">
           <summary>{t('Versões anteriores')} ({older.length})</summary>
@@ -29,7 +29,16 @@ export default function QuoteRequestList({ requests, onChanged, onOpen }: Props)
 
 const showWarning = (box: HTMLElement | null) => box?.scrollIntoView({ block: 'nearest' });
 
-function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request: QuoteRequest; isLatest?: boolean } & Omit<Props, 'requests'>) {
+interface CardProps extends Omit<Props, 'requests'> {
+  request: QuoteRequest;
+  isLatest?: boolean;
+  /** Links de versões anteriores que ainda não passaram para esta */
+  renewable?: QuoteLink[];
+  renewedThreads?: string[];
+}
+
+function RequestCard({ request, isLatest = false, renewable = [], renewedThreads = [], onChanged, onOpen }: CardProps) {
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [contractor, setContractor] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +66,13 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
       setContractor('');
     }, t('Não foi possível criar o link. Tente novamente.'));
   };
+
+  const chosen = renewable.filter(l => !skipped.includes(l.thread_id));
+
+  const handleRenew = () => run(
+    () => renewQuoteLinks(request.id, chosen.map(l => l.thread_id)),
+    t('Não foi possível criar os links. Tente novamente.'),
+  );
 
   const handleDisable = (link: QuoteLink) => {
     if (!confirm(t('Desativar o link de "{{name}}"? Deixa de abrir e não pode ser reativado.', { name: link.contractor_name }))) return;
@@ -88,6 +104,7 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
               key={link.id}
               link={link}
               title={tc(request.content.title)}
+              reason={needsReminder(link) ? 'reminder' : renewedThreads.includes(link.thread_id) ? 'update' : 'new'}
               isBusy={isBusy}
               isSharing={sharedId === link.id}
               onShare={() => setSharedId(id => (id === link.id ? null : link.id))}
@@ -97,13 +114,33 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
         </ul>
       )}
 
+      {renewable.length > 0 && (
+        <fieldset className="qr-renew">
+          <legend>{t('Já pediu orçamento a estes empreiteiros. A quem quer enviar esta versão?')}</legend>
+          {renewable.map(l => (
+            <label key={l.thread_id}>
+              <input
+                type="checkbox"
+                checked={!skipped.includes(l.thread_id)}
+                onChange={e => setSkipped(ids => (e.target.checked ? ids.filter(id => id !== l.thread_id) : [...ids, l.thread_id]))}
+              />
+              {l.contractor_name}
+            </label>
+          ))}
+          <button type="button" className="btn btn-primary btn--sm" disabled={isBusy || chosen.length === 0} onClick={handleRenew}>
+            {chosen.length === 0 ? t('Criar links') : chosen.length === 1 ? t('Criar 1 link') : t('Criar {{n}} links', { n: chosen.length })}
+          </button>
+          <p className="qr-hint">{t('A seguir, envie cada link por WhatsApp ou email. O link anterior continua a mostrar a versão antiga.')}</p>
+        </fieldset>
+      )}
+
       {isLatest && (
         <form className="qr-new" onSubmit={handleCreateLink}>
           <label className="qr-field">
             <span>{t('A que empreiteiro vai pedir orçamento?')}</span>
             <input type="text" value={contractor} maxLength={80} placeholder={t('Ex.: Construções Silva & Filhos')} onChange={e => setContractor(e.target.value)} />
           </label>
-          <button className="btn btn-primary btn--sm" disabled={isBusy}>{t('Criar link')}</button>
+          <button className={`btn ${renewable.length > 0 ? 'btn-secondary' : 'btn-primary'} btn--sm`} disabled={isBusy}>{t('Criar link')}</button>
           <p className="qr-hint">{t('O nome serve para saber de quem é cada link. O empreiteiro não precisa de ter conta.')}</p>
         </form>
       )}
@@ -130,13 +167,14 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
 interface LinkRowProps {
   link: QuoteLink;
   title: string;
+  reason: ShareReason;
   isBusy: boolean;
   isSharing: boolean;
   onShare: () => void;
   onDisable: () => void;
 }
 
-function LinkRow({ link, title, isBusy, isSharing, onShare, onDisable }: LinkRowProps) {
+function LinkRow({ link, title, reason, isBusy, isSharing, onShare, onDisable }: LinkRowProps) {
   const status = linkStatus(link);
   const isActive = status !== 'disabled' && new Date(link.expires_at) > new Date();
 
@@ -160,7 +198,7 @@ function LinkRow({ link, title, isBusy, isSharing, onShare, onDisable }: LinkRow
           <button type="button" className="qr-link qr-link--danger" disabled={isBusy} aria-label={t('Desativar o link de {{name}}', { name: link.contractor_name })} onClick={onDisable}>{t('Desativar')}</button>
         </div>
       )}
-      {isActive && isSharing && <ShareLink link={link} title={title} />}
+      {isActive && isSharing && <ShareLink link={link} title={title} reason={reason} />}
     </li>
   );
 }

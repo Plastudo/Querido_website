@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { QuoteLink } from '../../types/quoteRequest';
 import { t } from '../../i18n';
-import { quoteLinkUrl, shareTargets } from '../../utils/quoteRequest';
+import { quoteLinkUrl, shareTargets, type ShareReason } from '../../utils/quoteRequest';
 
 const ICONS = {
   whatsapp: <><path d="M3.5 20.5l1.3-4.4a8.4 8.4 0 1 1 3.2 3.1z" /><path d="M9 8.4c-.6 3.4 3.2 7 6.500 6.400l.6-1.700-2.100-1.100-.9 1c-1.300-.5-2.200-1.400-2.700-2.700l1-.9L10.400 7.800z" /></>,
@@ -15,11 +15,11 @@ const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 );
 
 /** Formas de fazer chegar o link ao empreiteiro, com a mensagem já escrita. */
-export default function ShareLink({ link, title }: { link: QuoteLink; title: string }) {
+export default function ShareLink({ link, title, reason }: { link: QuoteLink; title: string; reason: ShareReason }) {
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const url = quoteLinkUrl(link.token);
-  const { message, whatsapp, email } = shareTargets(link, title);
+  const { message, whatsapp, email } = shareTargets(link, title, reason);
 
   useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest' }); }, []);
 

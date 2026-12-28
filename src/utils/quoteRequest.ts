@@ -1,5 +1,5 @@
 import type { ProjectDivision } from '../types';
-import type { QuoteContent, QuoteContext, QuoteDivision, QuoteLink } from '../types/quoteRequest';
+import type { QuoteContent, QuoteContext, QuoteDivision, QuoteLink, QuoteRequest } from '../types/quoteRequest';
 import { dateLocale, t, tc } from '../i18n';
 
 export const YES_NO = [{ value: 'yes', label: 'Sim' }, { value: 'no', label: 'Não' }] as const;
@@ -101,11 +101,30 @@ export const linkStatus = (link: QuoteLink): LinkStatus => {
   return link.opened_at ? 'opened' : 'created';
 };
 
+/** Passou uma semana sem resposta */
+export const needsReminder = (link: QuoteLink) =>
+  ['created', 'opened'].includes(linkStatus(link)) && Date.now() - new Date(link.created_at).getTime() > 7 * 24 * 3600_000;
+
+/** Empreiteiros a quem se pediu numa versão anterior e que ainda não têm link da mais recente */
+export function linksToRenew([latest, ...older]: QuoteRequest[]): QuoteLink[] {
+  const last = new Map<string, QuoteLink>();
+  for (const link of older.flatMap(r => r.links)) if (!last.has(link.thread_id)) last.set(link.thread_id, link);
+  return [...last.values()].filter(l => !l.disabled_at && !latest.links.some(n => n.thread_id === l.thread_id));
+}
+
 export const quoteLinkUrl = (token: string) => `${window.location.origin}/pedido/${token}`;
 
 /** A mensagem e as ligações que abrem cada aplicação com ela já escrita */
-export function shareTargets(link: Pick<QuoteLink, 'token' | 'expires_at'>, title: string) {
-  const message = t('Olá! Estou a pedir orçamentos para "{{title}}". Pode ver os trabalhos e responder com os seus preços aqui, sem criar conta, até {{date}}: {{url}}', {
+export type ShareReason = 'new' | 'update' | 'reminder';
+
+const MESSAGES: Record<ShareReason, string> = {
+  new: 'Olá! Estou a pedir orçamentos para "{{title}}". Pode ver os trabalhos e responder com os seus preços aqui, sem criar conta, até {{date}}: {{url}}',
+  update: 'Olá! Atualizei o pedido de orçamento "{{title}}". Pode ver a versão nova e responder com os seus preços aqui, até {{date}}: {{url}}',
+  reminder: 'Olá! Pedi-lhe há dias um orçamento para "{{title}}". Ainda pode ver os trabalhos e responder com os seus preços aqui, até {{date}}: {{url}}',
+};
+
+export function shareTargets(link: Pick<QuoteLink, 'token' | 'expires_at'>, title: string, reason: ShareReason) {
+  const message = t(MESSAGES[reason], {
     title, date: longDate(link.expires_at), url: quoteLinkUrl(link.token),
   });
   const text = encodeURIComponent(message);

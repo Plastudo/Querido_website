@@ -48,7 +48,11 @@ import { countProposals, type ContractorProposal } from '../../utils/proposals';
 
 // ─── Tipos públicos ──────────────────────────────────────────────────────────
 
+export type BudgetTab = 'simulacoes' | 'orcamentos';
+
 export interface BudgetWorkspaceProps {
+  tab: BudgetTab;
+  onTabChange: (tab: BudgetTab) => void;
   projectTitle: string;
   onProjectTitleChange: (title: string) => void;
   divisions: ProjectDivision[];
@@ -196,11 +200,10 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const {
     projectTitle, onProjectTitleChange, divisions, targetBudget, proposals = [], editedItemIds = [],
     pendingCount = 0, isSaved, savedTotal, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
-    onDownloadPdf, onRequestQuotes, onBack, onAddProposal, onEditProposal, onDeleteProposal,
+    tab, onTabChange: setTab, onDownloadPdf, onRequestQuotes, onBack, onAddProposal, onEditProposal, onDeleteProposal,
   onShowProposal, onDownloadAttachment,
   } = props;
 
-  const [tab, setTab] = useState<'simulacoes' | 'orcamentos'>('simulacoes');
   const [openDivision, setOpenDivision] = useState<number | null>(0);
   const [showComposition, setShowComposition] = useState(false);
 

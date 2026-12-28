@@ -946,6 +946,12 @@ p { margin: 0; }
   border: 1px solid var(--line-2);
 }
 
+.navbar__menu > .navbar__tiny { display: none; }
+
+@media (max-width: 360px) {
+  .navbar__actions > .navbar__home { display: none !important; }
+  .navbar__menu > .navbar__tiny { display: block; }
+}
 @media (max-width: 430px) {
   .navbar__actions { gap: 0; }
   .navbar__user { padding: 0 4px; }
@@ -3460,6 +3466,44 @@ body:has(.cf) .feedback-widget { display: none !important; }
   .qz-jump { display: flex; margin-bottom: 26px; }
   .qz-pitch > p { margin-bottom: 20px; }
 }
+
+/* Notificações */
+.nt { position: relative; }
+.nt-bell { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: var(--radius-sm); background: none; color: var(--ink); cursor: pointer; }
+.nt-bell:is(:hover, [aria-expanded='true']) { background: var(--paper-warm2); }
+.nt-bell:focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; }
+.nt-bell > span { position: absolute; top: 5px; right: 4px; min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--clay); box-shadow: 0 0 0 2px var(--paper); font: 700 11px/17px var(--font-body); color: #fff; text-align: center; }
+.nt-panel { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; width: 400px; max-height: min(600px, calc(100dvh - 90px)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: 0 16px 36px -10px rgba(26, 26, 24, .35); }
+.nt-head { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 4px 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.nt-head > h2 { margin: 0; font: 600 17px var(--font-display); }
+.nt-panel > ul { margin: 0; padding: 0; list-style: none; }
+.nt-panel li + li { border-top: 1px solid var(--line); }
+.nt-panel li > button { position: relative; display: block; width: 100%; padding: 14px 18px 14px 34px; border: none; background: none; font: 400 14px/1.45 var(--font-body); color: var(--stone); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.nt-panel li > button.is-new { background: var(--paper-warm); }
+.nt-panel li > button.is-new::before { content: ''; position: absolute; top: 21px; left: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--clay); }
+.nt-panel li > button:hover { background: var(--paper-warm2); }
+.nt-panel li > button:focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; }
+.nt-panel li strong { display: block; font: 500 15px/1.35 var(--font-body); color: var(--ink); }
+.nt-panel li .is-new strong { font-weight: 600; }
+.nt-panel li span:not(.sr-only, .bw-pill), .nt-panel li time { display: block; margin-top: 2px; }
+.nt-panel li time { font-size: 13px; }
+.nt-panel li .bw-pill { display: inline-flex; align-items: center; margin-top: 10px; }
+.nt-empty { margin: 0; padding: 32px 28px; font-size: 15px; line-height: 1.5; color: var(--stone); text-align: center; }
+.nt-empty > strong { display: block; margin-bottom: 4px; font: 600 16px var(--font-display); color: var(--ink); }
+.q-new { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 4px; background: var(--clay-soft); font: 600 13px/1.5 var(--font-body); letter-spacing: 0; color: var(--ink); vertical-align: 2px; }
+
+@media (max-width: 600px) {
+  .nt-bell { width: 42px; }
+  .nt-panel { position: fixed; top: 70px; right: 0; left: 0; width: auto; height: calc(100dvh - 70px); max-height: none; border: none; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+}
+
+/* Versão nova do pedido */
+.qr-renew { min-width: 0; margin: 14px 0; padding: 14px; border: none; border-radius: var(--radius); background: var(--paper-warm); }
+.qr-renew > legend { float: left; width: 100%; padding: 0; margin-bottom: 6px; font: 600 15px/1.4 var(--font-body); }
+.qr-renew > label { clear: both; display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; overflow-wrap: anywhere; cursor: pointer; }
+.qr-renew input { flex: none; width: 18px; height: 18px; accent-color: var(--clay); }
+.qr-renew > .btn { margin-top: 6px; }
+.qr-renew > .qr-hint { margin: 10px 0 0; }
 
 /* Resposta do empreiteiro */
 .qa > section { margin-bottom: 34px; }

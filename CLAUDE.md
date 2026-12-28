@@ -41,7 +41,11 @@ Tipos de pergunta: `choice`, `multi_choice`, `boolean`, `numeric`, `text`.
 
 Respostas dos empreiteiros: `quote_responses` (uma linha por versão; sem `link_id` quando vem de um PDF carregado pelo cliente) e `quote_uploads`. O servidor valida e recalcula tudo em `_quote_response_content`. As propostas mostradas ao cliente juntam estas respostas e as `contractor_budgets` manuais em `utils/proposals.ts`, sempre sem IVA. Os PDFs ficam no bucket privado `quote-files`, que só o dono da obra lê.
 
-Contas de empreiteiros: `contractor_quotes` liga um link respondido à conta de quem respondeu, só pelas funções `*_contractor_quote*`. A conta é igual às outras, com `user_metadata.contractor` só para a navegação. Página: `/propostas-enviadas`.
+Contas de empreiteiros: `contractor_quotes` liga a conversa (`thread_id`) de um link respondido à conta de quem respondeu, só pelas funções `*_contractor_quote*`. A conta é igual às outras, com `user_metadata.contractor` só para a navegação. Página: `/propostas-enviadas`.
+
+Versões do pedido: os links do mesmo empreiteiro em versões diferentes partilham o `thread_id` (`renew_quote_links`), e as respostas juntam-se numa só proposta.
+
+Notificações: calculadas em `_notifications` a partir dos pedidos e das respostas; `notification_reads` só guarda o que já foi lido. No site, `useNotifications` e `NotificationBell`. Não há envio de emails.
 
 ## Admin Editor
 

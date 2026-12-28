@@ -16,16 +16,20 @@ CREATE TABLE public.quote_request_links (
   id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   request_id      UUID        NOT NULL REFERENCES public.quote_requests(id) ON DELETE CASCADE,
   contractor_name TEXT        NOT NULL,
+  -- O mesmo em todas as versões do pedido enviadas ao mesmo empreiteiro
+  thread_id       UUID        NOT NULL DEFAULT gen_random_uuid(),
   token           TEXT        NOT NULL UNIQUE
                   DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   expires_at      TIMESTAMPTZ NOT NULL DEFAULT now() + interval '60 days',
   opened_at       TIMESTAMPTZ,
-  disabled_at     TIMESTAMPTZ
+  disabled_at     TIMESTAMPTZ,
+  UNIQUE (request_id, thread_id)
 );
 
 CREATE INDEX idx_quote_requests_user ON public.quote_requests (user_id);
 CREATE INDEX idx_quote_request_links_request ON public.quote_request_links (request_id);
+CREATE INDEX idx_quote_request_links_thread ON public.quote_request_links (thread_id);
 
 -- O dono lê os seus pedidos; escrever só pelas funções abaixo. O público não acede às tabelas.
 ALTER TABLE public.quote_requests      ENABLE ROW LEVEL SECURITY;
@@ -172,6 +176,35 @@ BEGIN
 END;
 $$;
 
+/* Links da versão nova para empreiteiros a quem já se pediu. Repetir não cria links a mais. */
+CREATE FUNCTION public.renew_quote_links(p_request_id UUID, p_thread_ids UUID[])
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_request quote_requests;
+BEGIN
+  SELECT * INTO v_request FROM quote_requests WHERE id = p_request_id AND user_id = auth.uid() FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Pedido não encontrado' USING ERRCODE = 'P0002';
+  END IF;
+
+  INSERT INTO quote_request_links (request_id, contractor_name, thread_id)
+  SELECT p_request_id, last.contractor_name, last.thread_id
+  FROM (
+    SELECT DISTINCT ON (l.thread_id) l.thread_id, l.contractor_name, l.disabled_at
+    FROM quote_request_links l JOIN quote_requests r ON r.id = l.request_id
+    WHERE r.budget_id = v_request.budget_id AND r.version < v_request.version AND l.thread_id = ANY (p_thread_ids)
+    ORDER BY l.thread_id, r.version DESC
+  ) last
+  WHERE last.disabled_at IS NULL
+  ON CONFLICT (request_id, thread_id) DO NOTHING;
+
+  IF (SELECT count(*) FROM quote_request_links WHERE request_id = p_request_id) > 50 THEN
+    RAISE EXCEPTION 'Demasiados links neste pedido' USING ERRCODE = '54000';
+  END IF;
+END;
+$$;
+
 CREATE FUNCTION public.disable_quote_link(p_link_id UUID)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
@@ -226,14 +259,16 @@ $$;
 REVOKE EXECUTE ON FUNCTION
   public._quote_request_divisions(UUID), public._quote_request_context(JSONB),
   public.preview_quote_request(UUID), public.create_quote_request(UUID, TEXT, JSONB),
-  public.create_quote_link(UUID, TEXT), public.disable_quote_link(UUID),
+  public.create_quote_link(UUID, TEXT), public.renew_quote_links(UUID, UUID[]),
+  public.disable_quote_link(UUID),
   public.mark_quote_pdf_downloaded(UUID),
   public.get_quote_request(TEXT), public.mark_quote_link_opened(TEXT)
 FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION
   public.preview_quote_request(UUID), public.create_quote_request(UUID, TEXT, JSONB),
-  public.create_quote_link(UUID, TEXT), public.disable_quote_link(UUID),
+  public.create_quote_link(UUID, TEXT), public.renew_quote_links(UUID, UUID[]),
+  public.disable_quote_link(UUID),
   public.mark_quote_pdf_downloaded(UUID)
 TO authenticated;
 

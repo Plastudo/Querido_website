@@ -162,8 +162,8 @@ export function buildProposals(
   latestRequest: number,
 ): ContractorProposal[] {
   const threads = new Map<string, QuoteResponse[]>();
-  for (const r of [...responses].sort((a, b) => b.version - a.version)) {
-    const key = r.link_id ?? r.id;
+  for (const r of [...responses].sort((a, b) => b.request.version - a.request.version || b.version - a.version)) {
+    const key = r.link?.thread_id ?? r.id;
     threads.set(key, [...(threads.get(key) ?? []), r]);
   }
   return [

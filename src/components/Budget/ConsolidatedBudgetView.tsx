@@ -31,7 +31,8 @@ import QuoteRequestDialog from '../QuoteRequest/QuoteRequestDialog';
 import QuoteResponseDialog from '../QuoteRequest/QuoteResponseDialog';
 import ContractorBudgetForm from './ContractorBudgetForm';
 import BudgetPreview from './BudgetPreview';
-import BudgetWorkspace from './BudgetWorkspace';
+import BudgetWorkspace, { type BudgetTab } from './BudgetWorkspace';
+import { useNotifications } from '../../hooks/useNotifications';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
 import { isEnglish, t, tc } from '../../i18n';
 
@@ -118,7 +119,15 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
 
   const [saveMode, setSaveMode] = useState<'idle' | 'choosing' | 'saved'>('idle');
   const [isSaving, setIsSaving] = useState(false);
-  const [showRequests, setShowRequests] = useState(false);
+  const { view, viewId } = (location.state ?? {}) as { view?: 'proposals' | 'requests'; viewId?: number };
+  const [openedView, setOpenedView] = useState(viewId);
+  const [tab, setTab] = useState<BudgetTab>(view === 'proposals' ? 'orcamentos' : 'simulacoes');
+  const [showRequests, setShowRequests] = useState(view === 'requests');
+  if (viewId !== openedView) {
+    setOpenedView(viewId);
+    if (view === 'proposals') { setTab('orcamentos'); setShowRequests(false); }
+    if (view === 'requests') setShowRequests(true);
+  }
   const [saveError, setSaveError] = useState<string | null>(
     unsavedDivisionId ? t('A divisão nova ainda não está guardada. Clique em "Guardar alterações" para tentar novamente.') : null,
   );
@@ -149,6 +158,14 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   useEffect(() => {
     if (activeBudgetId) loadResponses(activeBudgetId).catch(() => {});
   }, [activeBudgetId, loadResponses]);
+
+  // Uma proposta que chega com a obra aberta aparece logo; vê-la no separador conta como lida
+  const { notifications, markRead } = useNotifications();
+  const newResponses = notifications.filter(n => n.kind === 'response' && !n.is_read && n.budget_id === activeBudgetId).map(n => n.key).join(' ');
+  useEffect(() => {
+    if (!activeBudgetId || !newResponses) return;
+    loadResponses(activeBudgetId).then(() => { if (tab === 'orcamentos') markRead(newResponses.split(' ')); }, () => {});
+  }, [activeBudgetId, newResponses, tab, loadResponses, markRead]);
 
   useEffect(() => {
     if (!activeBudgetId) return;
@@ -522,6 +539,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           onSave={() => withAuth(handleSaveClick)}
           onDiscard={handleDiscard}
           onAddDivision={() => onAddDivision?.(editedProject, activeBudgetId)}
+          tab={tab}
+          onTabChange={setTab}
           onDownloadPdf={() => navigate({ search: '?pdf' }, { state: location.state })}
           onRequestQuotes={handleRequestQuotes}
           onBack={() => onBack?.(editedProject, activeBudgetId)}

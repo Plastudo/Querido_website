@@ -11,7 +11,7 @@ import type { PublicQuoteRequest, QuoteAttachment } from '../types/quoteRequest'
 import { downloadQuoteRequest } from '../utils/downloadQuoteRequest';
 import { loadDraft, saveDraft } from '../utils/quoteDraft';
 import { longDate } from '../utils/quoteRequest';
-import { draftErrors, draftTotal, emptyDraft, euros, toDraft, toResponseContent, toResponseInput, type DraftError, type ResponseDraft } from '../utils/quoteResponse';
+import { draftErrors, draftTotal, emptyDraft, euros, renewedDraft, toDraft, toResponseContent, toResponseInput, type DraftError, type ResponseDraft } from '../utils/quoteResponse';
 
 const UNAVAILABLE = {
   invalid: { title: 'Este link não é válido', text: 'Confirme se o endereço está completo ou peça um novo link a quem lho enviou.' },
@@ -75,7 +75,8 @@ export default function QuoteRequestPage() {
 type Step = 'request' | 'form' | 'review' | 'sent';
 
 function Respond({ token, request, onChanged }: { token: string; request: ActiveRequest; onChanged: (request: PublicQuoteRequest) => void }) {
-  const { content, response } = request;
+  const { content, response, previous } = request;
+  const isRenewed = !response && !!previous;
   const [step, setStep] = useState<Step>('request');
   const [draft, setDraft] = useState<ResponseDraft | null>(() => loadDraft(token));
   const [isDraftSaved, setIsDraftSaved] = useState(true);
@@ -109,7 +110,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
   };
 
   const startForm = () => {
-    if (!draft) setDraft(response ? toDraft(response.content, content, !!sentAttachment) : emptyDraft(request.contractor_name));
+    if (!draft) setDraft(response ? toDraft(response.content, content, !!sentAttachment) : previous ? renewedDraft(previous, content) : emptyDraft(request.contractor_name));
     if (!attachment) setAttachment(sentAttachment);
     go('form');
   };
@@ -180,17 +181,20 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
         {step === 'request' && (
           <p>{t('Para {{name}}', { name: request.contractor_name })} · {longDate(request.created_at)} · {t('Versão')} {request.version}</p>
         )}
+        {step === 'form' && isRenewed && <p className="qr-notice">{t('Partimos da sua proposta anterior. Falta o preço do que é novo ou mudou.')}</p>}
         {step === 'form' && <p>{t('Só quem lhe enviou o pedido vê a sua proposta.')}</p>}
         {step === 'review' && <p>{t('É isto que o cliente vai receber.')}</p>}
 
         {step === 'request' && (
           <>
+            {request.is_replaced && <p className="qr-notice">{t('O cliente já fez uma versão mais recente deste pedido. Responda pelo link novo que ele lhe enviou.')}</p>}
+            {isRenewed && <p className="qr-notice">{t('O cliente atualizou o pedido depois da sua proposta. O que não mudou já vai preenchido com os seus preços.')}</p>}
             {response && (
               <p className="qr-notice">{t('Enviou a sua proposta a {{date}}. Versão {{n}}.', { date: longDate(response.created_at), n: response.version })}</p>
             )}
             <div className="qr-page__actions">
               <button className="btn btn-primary" onClick={startForm}>
-                {draft ? t('Continuar a proposta') : response ? t('Corrigir a proposta') : t('Responder com preço')}
+                {draft ? t('Continuar a proposta') : response ? t('Corrigir a proposta') : isRenewed ? t('Rever a proposta') : t('Responder com preço')}
               </button>
               {response && <button className="btn btn-secondary" onClick={() => go('sent')}>{t('Ver a proposta enviada')}</button>}
             </div>
@@ -208,7 +212,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
           <QuoteRequestContent content={content} />
           <p className="qr-hint">{t('Este link é válido até {{date}}.', { date: longDate(request.expires_at) })}</p>
           <button className="btn btn-primary" onClick={startForm}>
-            {draft ? t('Continuar a proposta') : response ? t('Corrigir a proposta') : t('Responder com preço')}
+            {draft ? t('Continuar a proposta') : response ? t('Corrigir a proposta') : isRenewed ? t('Rever a proposta') : t('Responder com preço')}
           </button>
         </>
       )}

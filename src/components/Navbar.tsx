@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import i18n, { isEnglish, t } from '../i18n';
+import NotificationBell from './NotificationBell';
 import { useAuth } from '../hooks/useAuth';
 import { useAdmin } from '../hooks/useAdmin';
 import { getSavedBudgets } from '../utils/storage';
@@ -40,7 +41,7 @@ export default function Navbar() {
         {isAuthenticated ? (
           <Link
             to={user!.isContractor ? '/propostas-enviadas' : '/area-cliente'}
-            className="btn btn-ghost btn--sm"
+            className="btn btn-ghost btn--sm navbar__home"
             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
           >
             <svg className="navbar__folder" width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -64,7 +65,10 @@ export default function Navbar() {
         ) : null}
 
         {isAuthenticated ? (
+          <>
+          <NotificationBell isContractor={user!.isContractor} />
           <UserMenu name={user!.name} initials={initials} isAdmin={isAdmin} isContractor={user!.isContractor} onLogout={logout} />
+          </>
         ) : (
           <button
             className="btn btn-secondary btn--sm"
@@ -132,7 +136,8 @@ function UserMenu({ name, initials, isAdmin, isContractor, onLogout }: UserMenuP
       {isOpen && (
         <div className="navbar__menu">
           <span>{name}</span>
-          {isContractor && <Link to="/area-cliente">{t('Os meus orçamentos')}</Link>}
+          {isContractor && <Link className="navbar__tiny" to="/propostas-enviadas">{t('Propostas enviadas')}</Link>}
+          <Link className={isContractor ? undefined : 'navbar__tiny'} to="/area-cliente">{t('Os meus orçamentos')}</Link>
           {isAdmin && <Link to="/admin">Admin</Link>}
           <button type="button" onClick={onLogout}>{t('Sair')}</button>
         </div>

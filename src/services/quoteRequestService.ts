@@ -13,7 +13,8 @@ export async function fetchQuoteRequests(budgetId: string): Promise<QuoteRequest
     .select('id, version, content, pdf_downloaded_at, created_at, links:quote_request_links ( *, responses:quote_responses ( created_at ) )')
     .eq('budget_id', budgetId)
     .order('version', { ascending: false })
-    .order('created_at', { referencedTable: 'quote_request_links' });
+    .order('created_at', { referencedTable: 'quote_request_links' })
+    .order('contractor_name', { referencedTable: 'quote_request_links' });
   if (error) throw new Error(error.message);
   return data as QuoteRequest[];
 }
@@ -27,6 +28,10 @@ export const createQuoteRequest = (budgetId: string, title: string, context: Quo
 
 export const createQuoteLink = (requestId: string, contractorName: string) =>
   call<string>('create_quote_link', { p_request_id: requestId, p_contractor_name: contractorName });
+
+/** Cria links da versão nova para empreiteiros a quem já se pediu. */
+export const renewQuoteLinks = (requestId: string, threadIds: string[]) =>
+  call<void>('renew_quote_links', { p_request_id: requestId, p_thread_ids: threadIds });
 
 export const disableQuoteLink = (linkId: string) =>
   call<void>('disable_quote_link', { p_link_id: linkId });

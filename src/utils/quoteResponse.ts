@@ -1,4 +1,4 @@
-import type { QuoteContent, QuoteItem, QuoteResponseContent, QuoteResponseInput } from '../types/quoteRequest';
+import type { QuoteContent, QuoteDivision, QuoteItem, QuoteResponseContent, QuoteResponseInput } from '../types/quoteRequest';
 import { parseAmount, qtyFmt } from './numbers';
 
 /** Linha por preencher: ou se escreve o preço por unidade, ou o total. */
@@ -199,6 +199,31 @@ export function toDraft(r: QuoteResponseContent, content: QuoteContent, hasAttac
     ...rateDraft(r.vatRate),
     contact: r.contact ?? '', duration: r.duration ?? '', start: r.start ?? '',
     validity: r.validity ?? '', exclusions: r.exclusions ?? '', notes: r.notes ?? '',
+  };
+}
+
+/** As alíneas e divisões que não estavam no pedido anterior ou mudaram de quantidade */
+export function changedWork(before: QuoteDivision[], content: QuoteContent): { items: Set<string>; divisions: Set<string>; any: boolean } {
+  const quantities = new Map(requestItems({ divisions: before }).map(i => [i.id, i.quantity]));
+  const items = new Set(requestItems(content).filter(i => quantities.get(i.id) !== i.quantity).map(i => i.id));
+  const size = (d?: QuoteDivision) => d?.sections.flatMap(s => s.items).length ?? 0;
+  const divisions = new Set(content.divisions
+    .filter(d => size(d) !== size(before.find(b => b.id === d.id)) || d.sections.some(s => s.items.some(i => items.has(i.id))))
+    .map(d => d.id));
+  return { items, divisions, any: divisions.size > 0 || before.length !== content.divisions.length };
+}
+
+/** Parte da proposta à versão anterior do pedido, sem os preços do que mudou */
+export function renewedDraft(previous: { content: QuoteResponseContent; has_attachment: boolean; divisions: QuoteDivision[] }, content: QuoteContent): ResponseDraft {
+  const draft = toDraft(previous.content, content, previous.has_attachment);
+  const changed = changedWork(previous.divisions, content);
+  const ids = new Set(content.divisions.map(d => d.id));
+  return {
+    ...draft,
+    lines: Object.fromEntries(Object.entries(draft.lines).filter(([id]) => !changed.items.has(id))),
+    divisions: Object.fromEntries(Object.entries(draft.divisions).filter(([id]) => ids.has(id) && !changed.divisions.has(id))),
+    extras: draft.extras.filter(e => ids.has(e.divisionId)),
+    total: changed.any ? '' : draft.total,
   };
 }
 
