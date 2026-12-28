@@ -119,7 +119,7 @@ const CARD_RADIUS = 'var(--radius)';
 // ─── Formatação ──────────────────────────────────────────────────────────────
 
 const grouper = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
-const eur = (n: number) => `${grouper.format(Math.round(n)).replace(/ | /g, ' ')} €`;
+const eur = (n: number) => `${grouper.format(Math.round(n)).replace(/\u00a0|\u202f/g, ' ')} €`;
 const dec2 = (n: number) => n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Em euros, "30.000" são trinta mil. */
@@ -830,32 +830,24 @@ export function LineItemComparison({ division, offers, selection, onSelect, onCl
   const mA = valuesOf(A.key);
   const mB = valuesOf(B.key);
 
-  let totalA = 0, totalB = 0, winsA = 0, winsB = 0, gaps = 0;
-  const rows = division.budget.sections.map(s => ({
-    title: s.title,
-    items: s.items.map(it => {
-      const va = mA[it.id] ?? null;
-      const vb = mB[it.id] ?? null;
-      if (va != null) totalA += va;
-      if (vb != null) totalB += vb;
-      const both = va != null && vb != null;
-      let diffLabel = '', diffColor: string = STONE, tag = '';
-      if (both) {
-        const diff = (va as number) - (vb as number);
-        if (Math.abs(diff) < 0.5) diffLabel = t('igual');
-        else {
-          diffLabel = `− ${eur(Math.abs(diff))}`;
-          diffColor = GREEN;
-          tag = diff > 0 ? B.initials : A.initials;
-          if (diff > 0) winsB++; else winsA++;
-        }
-      } else {
-        gaps++;
-        diffLabel = `${t('só')} ${va != null ? A.initials : B.initials}`;
-      }
-      return { item: it, va, vb, both, diffLabel, diffColor, tag };
-    }),
-  }));
+  const compareItem = (item: BudgetItem) => {
+    const va = mA[item.id] ?? null;
+    const vb = mB[item.id] ?? null;
+    if (va == null || vb == null) {
+      return { item, va, vb, both: false, diffLabel: `${t('só')} ${va != null ? A.initials : B.initials}`, diffColor: STONE, tag: '' };
+    }
+    const diff = va - vb;
+    if (Math.abs(diff) < 0.5) return { item, va, vb, both: true, diffLabel: t('igual'), diffColor: STONE, tag: '' };
+    return { item, va, vb, both: true, diffLabel: `− ${eur(Math.abs(diff))}`, diffColor: GREEN, tag: diff > 0 ? B.initials : A.initials, winner: diff > 0 ? 'b' : 'a' };
+  };
+
+  const rows = division.budget.sections.map(s => ({ title: s.title, items: s.items.map(compareItem) }));
+  const compared = rows.flatMap(s => s.items);
+  const totalA = compared.reduce((sum, r) => sum + (r.va ?? 0), 0);
+  const totalB = compared.reduce((sum, r) => sum + (r.vb ?? 0), 0);
+  const winsA = compared.filter(r => r.winner === 'a').length;
+  const winsB = compared.filter(r => r.winner === 'b').length;
+  const gaps = compared.filter(r => !r.both).length;
 
   const totalDiff = Math.abs(totalA - totalB) < 0.5
     ? t('totais iguais')

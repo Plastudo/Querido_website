@@ -34,7 +34,6 @@ export function evaluateFormula(
   }
 
   try {
-    // eslint-disable-next-line no-new-func
     const result = new Function(`"use strict"; return (${expr})`)() as number;
     return Number.isFinite(result) && result >= 0 ? result : 0;
   } catch {

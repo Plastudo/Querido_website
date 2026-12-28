@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   fetchAdminQuestions, saveQuestion, deleteQuestion,
@@ -275,7 +275,7 @@ function QuestionPanel({
   const toggleOption = (idx: number) =>
     setExpandedOptions(prev => {
       const next = new Set(prev);
-      next.has(idx) ? next.delete(idx) : next.add(idx);
+      if (!next.delete(idx)) next.add(idx);
       return next;
     });
 
@@ -564,17 +564,9 @@ export default function QuestionnaireEditor() {
   const [editQ, setEditQ] = useState<AdminQuestion | null>(null);
   const [deletedOptionIds, setDeletedOptionIds] = useState<number[]>([]);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const qs = await fetchAdminQuestions(prefix);
-      setQuestions(qs);
-    } finally {
-      setIsLoading(false);
-    }
+  useEffect(() => {
+    fetchAdminQuestions(prefix).then(setQuestions).finally(() => setIsLoading(false));
   }, [prefix]);
-
-  useEffect(() => { load(); }, [load]);
 
   const handleSelectQuestion = (q: AdminQuestion) => {
     setSelectedIndex(q.index);

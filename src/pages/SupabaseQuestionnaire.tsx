@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSupabaseQuestionnaire } from '../hooks/useSupabaseQuestionnaire';
 import QuestionRenderer from '../components/Questionnaire/QuestionRenderer';
@@ -34,9 +34,7 @@ export default function SupabaseQuestionnaire({
   const savedBudgetId = preview || !project ? undefined : projectBudgetId;
   const region = (searchParams.get('region') as Region) ?? 'Norte';
 
-  // Must be before any conditional returns — Rules of Hooks.
-  // Persists across HMR resets (unlike a module-level variable).
-  const maxCardHeightRef = useRef<number | null>(null);
+  const [maxCardHeight, setMaxCardHeight] = useState<number | null>(null);
 
   const {
     currentQuestion,
@@ -62,9 +60,7 @@ export default function SupabaseQuestionnaire({
   // route instead of rendering the dashboard inline. That route rebuilds the
   // consolidated view from navigation state, so it survives the PDF preview's
   // back button — staying on this page's URL would lose all answers on remount.
-  useEffect(() => {
-    if (!isComplete) return;
-
+  const finish = useEffectEvent(() => {
     const divisionId = crypto.randomUUID();
     const updatedProject: Project = {
       name: project?.name,
@@ -104,6 +100,10 @@ export default function SupabaseQuestionnaire({
       await pause;
       navigate(preview ? '/admin/preview/orcamento' : '/orcamento/obra', { replace: true, state: { project: updatedProject, savedBudgetId, unsavedDivisionId } });
     })();
+  });
+
+  useEffect(() => {
+    if (isComplete) finish();
   }, [isComplete]);
 
   // ── Loading ─────────────────────────────────────────────────────────────────
@@ -158,8 +158,8 @@ export default function SupabaseQuestionnaire({
               question={currentQuestion}
               savedAnswer={savedAnswer}
               categoryLabel={categoryLabel}
-              minCardHeight={maxCardHeightRef.current}
-              onCardMeasured={(h) => { if (h > (maxCardHeightRef.current ?? 0)) maxCardHeightRef.current = h; }}
+              minCardHeight={maxCardHeight}
+              onCardMeasured={h => setMaxCardHeight(max => Math.max(max ?? 0, h))}
               onAnswerWithOption={answerWithOption}
               onAnswerMulti={answerMulti}
               onAnswerNumeric={answerNumeric}

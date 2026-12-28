@@ -37,7 +37,7 @@ function SupabaseQuestionnairePage() {
   const { prefix = '' } = useParams<{ prefix: string }>();
   const { divisions } = useDivisions();
   const label = divisions.find(d => d.prefix === prefix)?.label ?? 'Questionário';
-  return <SupabaseQuestionnaire questionPrefix={prefix || undefined} categoryLabel={label} />;
+  return <SupabaseQuestionnaire key={prefix} questionPrefix={prefix || undefined} categoryLabel={label} />;
 }
 
 function MainLayout() {
