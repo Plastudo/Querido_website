@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useMatch } from 'react-router-dom';
 import { submitFeedback, type FeedbackType } from '../services/feedbackService';
 
 type Step = 'closed' | 'choose' | 'form' | 'success';
@@ -6,6 +7,11 @@ type Step = 'closed' | 'choose' | 'form' | 'success';
 const EMPTY = { location: '', description: '', expected_behavior: '' };
 
 export default function FeedbackWidget() {
+  const isPublicRequest = useMatch('/pedido/:token');
+  return isPublicRequest ? null : <Widget />;
+}
+
+function Widget() {
   const [step, setStep] = useState<Step>('closed');
   const [type, setType] = useState<FeedbackType>('bug');
   const [fields, setFields] = useState(EMPTY);

@@ -33,6 +33,8 @@ Tabelas principais: `divisions`, `questions`, `options`, `costs`, `question_rule
 
 Obras dos clientes: `client_budgets`, `client_budget_divisions`, `contractor_budgets`, `contractor_budget_items`. Uma obra pode ter várias divisões do mesmo tipo: `client_budget_divisions.id` (`ProjectDivision.id`) identifica a divisão concreta e `workType` só o tipo. As alíneas só são únicas com a divisão (`itemKey`).
 
+Pedidos a empreiteiros: `quote_requests` (cópia fixa da obra, uma linha por versão) e `quote_request_links` (um token por empreiteiro). O conteúdo é montado no servidor sem preços, a página pública é `/pedido/:token`, e só se escreve e lê em público pelas funções `*_quote_*`.
+
 As perguntas usam índices hierárquicos tipo `2.1`, `2.1.1`. O prefixo identifica a divisão (ex: `2` = cozinha).
 
 Tipos de pergunta: `choice`, `multi_choice`, `boolean`, `numeric`, `text`.

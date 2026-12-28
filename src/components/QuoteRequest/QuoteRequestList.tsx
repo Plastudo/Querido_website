@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import type { QuoteLink, QuoteRequest } from '../../types/quoteRequest';
+import { t } from '../../i18n';
+import { createQuoteLink, disableQuoteLink, markQuotePdfDownloaded } from '../../services/quoteRequestService';
+import { downloadQuoteRequest } from '../../utils/downloadQuoteRequest';
+import { linkStatus, longDate, quoteLinkUrl, shortDate } from '../../utils/quoteRequest';
+
+interface Props {
+  requests: QuoteRequest[];
+  onChanged: () => Promise<void>;
+  onOpen: (request: QuoteRequest) => void;
+}
+
+export default function QuoteRequestList({ requests, onChanged, onOpen }: Props) {
+  const [latest, ...older] = requests;
+  return (
+    <>
+      <RequestCard key={latest.id} request={latest} isLatest onChanged={onChanged} onOpen={onOpen} />
+      {older.length > 0 && (
+        <details className="qr-older">
+          <summary>{t('Versões anteriores')} ({older.length})</summary>
+          {older.map(r => <RequestCard key={r.id} request={r} onChanged={onChanged} onOpen={onOpen} />)}
+        </details>
+      )}
+    </>
+  );
+}
+
+function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request: QuoteRequest; isLatest?: boolean } & Omit<Props, 'requests'>) {
+  const [contractor, setContractor] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmsPdf, setConfirmsPdf] = useState(false);
+
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setError(null);
+    setIsBusy(true);
+    try {
+      await action();
+      await onChanged();
+    } catch {
+      setError(message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCreateLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contractor.trim()) { setError(t('Indique o nome do empreiteiro.')); return; }
+    void run(async () => {
+      await createQuoteLink(request.id, contractor.trim());
+      setContractor('');
+    }, t('Não foi possível criar o link. Tente novamente.'));
+  };
+
+  const handleDisable = (link: QuoteLink) => {
+    if (!confirm(t('Desativar o link de "{{name}}"? Deixa de abrir e não pode ser reativado.', { name: link.contractor_name }))) return;
+    void run(() => disableQuoteLink(link.id), t('Não foi possível desativar o link. Tente novamente.'));
+  };
+
+  const handlePdf = () => {
+    setConfirmsPdf(false);
+    void run(async () => {
+      await downloadQuoteRequest({ version: request.version, createdAt: request.created_at, content: request.content });
+      await markQuotePdfDownloaded(request.id).catch(() => {});
+    }, t('Não foi possível descarregar o PDF. Verifique a ligação à internet e tente novamente.'));
+  };
+
+  return (
+    <section className="qr-card" aria-label={`${t('Versão')} ${request.version}`}>
+      <div className="qr-card__head">
+        <div>
+          <strong>{t('Versão')} {request.version}</strong>
+          <span>{longDate(request.created_at)}</span>
+        </div>
+        <button type="button" className="qr-link" onClick={() => onOpen(request)}>{t('Ver pedido')}</button>
+      </div>
+
+      {request.links.length > 0 && (
+        <ul className="qr-links">
+          {request.links.map(link => <LinkRow key={link.id} link={link} isBusy={isBusy} onDisable={() => handleDisable(link)} />)}
+        </ul>
+      )}
+
+      {isLatest && (
+        <form className="qr-new" onSubmit={handleCreateLink}>
+          <label className="qr-field">
+            <span>{t('Novo link: nome do empreiteiro')}</span>
+            <input type="text" value={contractor} maxLength={80} placeholder={t('Ex.: Construções Silva & Filhos')} onChange={e => setContractor(e.target.value)} />
+          </label>
+          <button className="btn btn-primary btn--sm" disabled={isBusy}>{t('Criar link')}</button>
+        </form>
+      )}
+
+      {confirmsPdf ? (
+        <div className="qr-warning" role="alert">
+          <p>{t('Depois de enviado, um PDF não pode ser desativado nem atualizado. Se quiser controlar o acesso, envie um link.')}</p>
+          <button type="button" className="btn btn-primary btn--sm" onClick={handlePdf}>{t('Descarregar mesmo assim')}</button>
+          <button type="button" className="btn btn-secondary btn--sm" onClick={() => setConfirmsPdf(false)}>{t('Cancelar')}</button>
+        </div>
+      ) : (
+        <div className="qr-pdf">
+          <button type="button" className="qr-link" disabled={isBusy} onClick={() => setConfirmsPdf(true)}>{t('Descarregar em PDF')}</button>
+          {request.pdf_downloaded_at && <span>{t('Descarregado a {{date}}', { date: shortDate(request.pdf_downloaded_at) })}</span>}
+        </div>
+      )}
+
+      {error && <p className="qr-error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function LinkRow({ link, isBusy, onDisable }: { link: QuoteLink; isBusy: boolean; onDisable: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const status = linkStatus(link);
+  const url = quoteLinkUrl(link.token);
+  const isActive = status === 'created' || status === 'opened';
+
+  const statusText = {
+    created: () => t('Por abrir · válido até {{date}}', { date: shortDate(link.expires_at) }),
+    opened: () => t('Aberto a {{date}}', { date: shortDate(link.opened_at!) }),
+    disabled: () => t('Desativado'),
+    expired: () => t('Expirado a {{date}}', { date: shortDate(link.expires_at) }),
+  }[status]();
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      prompt(t('Copie o link:'), url);
+    }
+  };
+
+  const share = () => {
+    navigator.share({ title: t('Pedido de orçamento'), url }).catch(() => {});
+  };
+
+  return (
+    <li>
+      <div>
+        <strong>{link.contractor_name}</strong>
+        <span className={`qr-status qr-status--${status}`}>{statusText}</span>
+      </div>
+      {isActive && (
+        <div className="qr-links__actions">
+          <button type="button" className="bw-pill" aria-label={t('Copiar o link de {{name}}', { name: link.contractor_name })} onClick={copy}>
+            <span aria-live="polite">{copied ? t('Copiado') : t('Copiar link')}</span>
+          </button>
+          {'share' in navigator && (
+            <button type="button" className="bw-pill" aria-label={t('Partilhar o link de {{name}}', { name: link.contractor_name })} onClick={share}>{t('Partilhar')}</button>
+          )}
+          <button type="button" className="qr-link qr-link--danger" disabled={isBusy} aria-label={t('Desativar o link de {{name}}', { name: link.contractor_name })} onClick={onDisable}>{t('Desativar')}</button>
+        </div>
+      )}
+    </li>
+  );
+}

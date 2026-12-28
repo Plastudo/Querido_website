@@ -25,6 +25,7 @@
  *     onDiscard={handleDiscard}
  *     onAddDivision={() => onAddDivision(currentProject(), activeBudgetId)}
  *     onDownloadPdf={downloadPdf}
+ *     onRequestQuotes={openQuoteRequests}
  *     onBack={onBack}
  *     onAddProposal={openContractorForm}
  *   />
@@ -82,6 +83,7 @@ export interface BudgetWorkspaceProps {
   onDiscard: () => void;
   onAddDivision: () => void;
   onDownloadPdf: () => void;
+  onRequestQuotes: () => void;
   onBack: () => void;
   /** sem divisão, é o formulário que pergunta para qual é */
   onAddProposal: (divisionId?: string) => void;
@@ -206,7 +208,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const {
     projectTitle, onProjectTitleChange, divisions, targetBudget, proposals = [], editedItemIds = [],
     pendingCount = 0, isSaved, savedTotal, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
-    onDownloadPdf, onBack, onAddProposal, onEditProposal, onDeleteProposal,
+    onDownloadPdf, onRequestQuotes, onBack, onAddProposal, onEditProposal, onDeleteProposal,
   } = props;
 
   const [tab, setTab] = useState<'simulacoes' | 'orcamentos'>('simulacoes');
@@ -304,6 +306,10 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
           </div>
           <TargetBudget target={target} total={grandTotal} onChange={onTargetBudgetChange} />
           <CostSplit divisions={divisions} />
+          <div className="bw-side__block bw-quotes">
+            <button className="btn btn-secondary btn--full" onClick={onRequestQuotes}>{t('Pedir orçamentos')}</button>
+            <p>{t('Envie a obra a empreiteiros, sem os preços.')}</p>
+          </div>
           <div className="bw-side__block bw-actions">
             <button aria-label={t('Adicionar divisão')} onClick={onAddDivision}><span><Icon.StepPlus /></span>{t('Divisão')}</button>
             <button aria-label={t('Adicionar proposta de empreiteiro')} onClick={startProposal}><span><Icon.StepPlus /></span>{t('Proposta de empreiteiro')}</button>

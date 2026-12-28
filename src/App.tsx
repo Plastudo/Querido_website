@@ -13,6 +13,7 @@ import ClientArea from './pages/ClientArea';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import LegalPending from './pages/LegalPending';
+import QuoteRequestPage from './pages/QuoteRequestPage';
 import NotFound from './pages/NotFound';
 import { useDivisions } from './hooks/useDivisions';
 import FeedbackWidget from './components/FeedbackWidget';
@@ -69,6 +70,9 @@ export default function App() {
           <Route path="/privacidade" element={<LegalPending title={t('Política de Privacidade')} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
+
+        {/* ── Página pública do empreiteiro (sem Navbar nem conta) ───────────── */}
+        <Route path="/pedido/:token" element={<QuoteRequestPage />} />
 
         {/* ── Admin (standalone, sem Navbar) ────────────────────────────────── */}
         <Route

@@ -21,6 +21,7 @@ import {
 } from '../../services/contractorBudgetService';
 import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
+import QuoteRequestDialog from '../QuoteRequest/QuoteRequestDialog';
 import ContractorBudgetForm from './ContractorBudgetForm';
 import BudgetPreview from './BudgetPreview';
 import BudgetWorkspace, { type ContractorProposal } from './BudgetWorkspace';
@@ -58,7 +59,7 @@ function cloneDivisions(divisions: ProjectDivision[]): ProjectDivision[] {
       ...d.budget,
       sections: d.budget.sections.map(s => ({
         ...s,
-        items: s.items.map(i => ({ ...i, name: tc(i.name) })),
+        items: s.items.map(i => ({ ...i })),
       })),
     },
   }));
@@ -110,6 +111,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
 
   const [saveMode, setSaveMode] = useState<'idle' | 'choosing' | 'saved'>('idle');
   const [isSaving, setIsSaving] = useState(false);
+  const [showRequests, setShowRequests] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(
     unsavedDivisionId ? t('A divisão nova ainda não está guardada. Clique em "Guardar alterações" para tentar novamente.') : null,
   );
@@ -221,6 +223,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     const original = originalDivisions.find(o => o.id === d.id);
     return !original || original.name !== d.name;
   }).length;
+  const pendingCount = editedItemIds.length + (activeBudgetId ? changedDivisions : 0);
 
   const savedTotal = useMemo(() => originalDivisions
     .flatMap(d => d.budget.sections.flatMap(s => s.items))
@@ -383,35 +386,49 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     setTimeout(() => setSaveMode('idle'), 2500);
   };
 
-  const handleSaveClick = async () => {
-    if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
+  const createSaved = async (): Promise<boolean> => {
     setSaveError(null);
-    if (activeBudgetId) {
-      setSaveMode('choosing');
-      return;
-    }
     try {
       setIsSaving(true);
       const newId = await createClientBudget(storedProjectName({ name, divisions }), region, toDivisionsToSave(divisions), targetBudget ?? null);
       setActiveBudgetId(newId);
       confirmSaved();
       onSaved?.(editedProject, newId);
+      return true;
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : t('Erro ao guardar'));
+      return false;
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleUpdate = async () => {
+  const handleSaveClick = async () => {
+    if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
+    if (activeBudgetId) {
+      setSaveError(null);
+      setSaveMode('choosing');
+      return;
+    }
+    await createSaved();
+  };
+
+  const handleRequestQuotes = () => {
+    if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
+    withAuth(() => setShowRequests(true));
+  };
+
+  const handleUpdate = async (): Promise<boolean> => {
     setSaveError(null);
     try {
       setIsSaving(true);
       await updateClientBudget(activeBudgetId!, storedProjectName({ name, divisions }), toDivisionsToSave(divisions), targetBudget ?? null);
       confirmSaved();
       onSaved?.(editedProject, activeBudgetId!);
+      return true;
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : t('Erro ao guardar'));
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -450,7 +467,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           targetBudget={targetBudget ?? null}
           proposals={proposals}
           editedItemIds={editedItemIds}
-          pendingCount={editedItemIds.length + (activeBudgetId ? changedDivisions : 0)}
+          pendingCount={pendingCount}
           isSaved={!!activeBudgetId}
           savedTotal={savedTotal}
           isSaving={isSaving}
@@ -463,6 +480,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           onDiscard={handleDiscard}
           onAddDivision={() => onAddDivision?.(editedProject, activeBudgetId)}
           onDownloadPdf={() => navigate({ search: '?pdf' }, { state: location.state })}
+          onRequestQuotes={handleRequestQuotes}
           onBack={() => onBack?.(editedProject, activeBudgetId)}
           onAddProposal={handleAddProposal}
           onEditProposal={handleEditProposal}
@@ -537,6 +555,17 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
         }}>
           {t('A guardar…')}
         </div>
+      )}
+
+      {showRequests && (
+        <QuoteRequestDialog
+          budgetId={activeBudgetId}
+          title={name ?? (divisionCount === 1 ? tc(divisions[0].label) : t('Obra completa'))}
+          divisions={divisions}
+          hasPendingChanges={pendingCount > 0}
+          onSave={activeBudgetId ? handleUpdate : createSaved}
+          onClose={() => setShowRequests(false)}
+        />
       )}
 
       {contractorForm && (
