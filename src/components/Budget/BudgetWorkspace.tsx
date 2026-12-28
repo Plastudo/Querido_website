@@ -666,15 +666,6 @@ function ProposalsTab(p: ProposalsTabProps) {
               );
             })}
 
-            {offers.length === 0 && (
-              <div className="bw-stack bw-none">
-                <p>
-                  {t('Ainda sem propostas. Adicione a proposta de um empreiteiro para a comparar, alínea a alínea, com os')} <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> {t('da simulação.')}
-                </p>
-                <button className="btn btn-primary btn--sm" onClick={() => p.onAddProposal(d.id)}>{t('Adicionar proposta')}</button>
-              </div>
-            )}
-
             {open && (
               <LineItemComparison
                 division={d}
@@ -685,12 +676,10 @@ function ProposalsTab(p: ProposalsTabProps) {
               />
             )}
 
-            {offers.length > 0 && (
-              <button className="bw-more" onClick={() => p.onAddProposal(d.id)}>
-                <span><Icon.StepPlus /></span>
-                {t('Adicionar outra proposta')}
-              </button>
-            )}
+            <button className="bw-more" onClick={() => p.onAddProposal(d.id)}>
+              <span><Icon.StepPlus /></span>
+              {offers.length === 0 ? t('Adicionar proposta') : t('Adicionar outra proposta')}
+            </button>
           </div>
         );
       })}
