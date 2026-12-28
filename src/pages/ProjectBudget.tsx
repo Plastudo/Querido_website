@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import type { Project, Region } from '../types';
 import ConsolidatedBudgetView from '../components/Budget/ConsolidatedBudgetView';
 import { fetchBudgetWithDivisions, freezeDivision } from '../services/clientBudgetService';

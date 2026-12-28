@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import {
   fetchAllDivisions, countQuestions, createDivision, updateDivision, deleteDivision,
   type Division, type DivisionInput,
@@ -357,10 +357,8 @@ export default function AdminDashboard() {
   const [changeCount, setChangeCount] = useState(0);
   const [modal, setModal] = useState<(DivisionInput & { id?: number }) | null>(null);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const divs = await fetchAllDivisions();
+  const load = useCallback(() => fetchAllDivisions()
+    .then(async divs => {
       setDivisions(divs);
 
       const prefixes = divs.filter(d => d.prefix).map(d => d.prefix!);
@@ -372,14 +370,16 @@ export default function AdminDashboard() {
       const [live, draft] = await Promise.all([fetchContent('live'), fetchContent('draft')]);
       setChangeCount(diffContent(live, draft).length);
       setLoadError('');
-    } catch (e) {
-      setLoadError(`Não foi possível carregar os rascunhos. ${e instanceof Error ? e.message : ''}`);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    })
+    .catch(e => setLoadError(`Não foi possível carregar os rascunhos. ${e instanceof Error ? e.message : ''}`))
+    .finally(() => setIsLoading(false)), []);
 
   useEffect(() => { load(); }, [load]);
+
+  const reload = () => {
+    setIsLoading(true);
+    return load();
+  };
 
   const suggestedPrefix = String(
     Math.max(0, ...divisions.filter(d => d.prefix).map(d => parseInt(d.prefix!) || 0)) + 1
@@ -392,12 +392,12 @@ export default function AdminDashboard() {
     } else {
       await createDivision(data);
     }
-    await load();
+    await reload();
   };
 
   const handleDelete = async (id: number) => {
     await deleteDivision(id);
-    await load();
+    await reload();
   };
 
   return (

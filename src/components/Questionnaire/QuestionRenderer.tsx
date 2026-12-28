@@ -271,17 +271,6 @@ export default function QuestionRenderer({
 }: Props) {
   // Fixa a resposta com que a pergunta abriu, para o cartão não mudar ao concluir
   const [savedAnswer] = useState(latestAnswer);
-  const [numericValue, setNumericValue] = useState('');
-  const [textValue, setTextValue] = useState('');
-  const [multiSelected, setMultiSelected] = useState<Set<string>>(new Set());
-  const [addonSelected, setAddonSelected] = useState<Set<string>>(new Set());
-  const [pendingChoice, setPendingChoice] = useState<OptionWithDetails | null>(null);
-  const [counterCounts, setCounterCounts] = useState<Record<string, number>>(() => {
-    if (question.type !== 'counter' || savedAnswer === undefined) return {};
-    try { return JSON.parse(String(savedAnswer)); } catch { return {}; }
-  });
-  const containerRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
 
   // Parse savedAnswer — may be JSON array "[mainValue, addon1, ...]" when linked add-ons were selected
   const parsedSavedChoice = (() => {
@@ -292,6 +281,27 @@ export default function QuestionRenderer({
     } catch { /* not JSON */ }
     return { mainValue: String(savedAnswer), addonValues: [] as string[] };
   })();
+
+  const savedText = (type: typeof question.type) =>
+    question.type === type && savedAnswer !== undefined ? String(savedAnswer) : '';
+  const [numericValue, setNumericValue] = useState(() => savedText('numeric'));
+  const [textValue, setTextValue] = useState(() => savedText('text'));
+
+  const savedMulti = (): string[] => {
+    try { return JSON.parse(String(savedAnswer ?? '[]')); } catch { return []; }
+  };
+  const isAddon = (value: string) => question.options.some(o => o.is_addon && o.value === value);
+  const [multiSelected, setMultiSelected] = useState<Set<string>>(() =>
+    new Set(question.type === 'multi_choice' ? savedMulti().filter(v => !isAddon(v)) : []));
+  const [addonSelected, setAddonSelected] = useState<Set<string>>(() =>
+    new Set(question.type === 'multi_choice' ? savedMulti().filter(isAddon) : parsedSavedChoice.addonValues));
+  const [pendingChoice, setPendingChoice] = useState<OptionWithDetails | null>(null);
+  const [counterCounts, setCounterCounts] = useState<Record<string, number>>(() => {
+    if (question.type !== 'counter' || savedAnswer === undefined) return {};
+    try { return JSON.parse(String(savedAnswer)); } catch { return {}; }
+  });
+  const containerRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (cardRef.current) {
@@ -332,30 +342,6 @@ export default function QuestionRenderer({
       cancelAnimationFrame(raf);
     };
   }, []);
-
-  useEffect(() => {
-    setNumericValue(
-      question.type === 'numeric' && savedAnswer !== undefined ? String(savedAnswer) : '',
-    );
-    setTextValue(
-      question.type === 'text' && savedAnswer !== undefined ? String(savedAnswer) : '',
-    );
-    if (question.type === 'multi_choice') {
-      let values: string[] = [];
-      try { values = JSON.parse(String(savedAnswer ?? '[]')); } catch { /* not JSON */ }
-      const isAddon = (value: string) => question.options.some(o => o.is_addon && o.value === value);
-      setMultiSelected(new Set(values.filter(v => !isAddon(v))));
-      setAddonSelected(new Set(values.filter(isAddon)));
-    } else {
-      setMultiSelected(new Set());
-      setAddonSelected(new Set(parsedSavedChoice.addonValues));
-    }
-    setPendingChoice(null);
-    if (question.type === 'counter') {
-      try { setCounterCounts(JSON.parse(String(savedAnswer ?? '{}'))); } catch { setCounterCounts({}); }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question.id, savedAnswer, question.type]);
 
   // Atalhos de teclado A/B/C para opções de escolha
   useEffect(() => {
@@ -413,7 +399,7 @@ export default function QuestionRenderer({
   const handleAddonToggle = (value: string) => {
     setAddonSelected(prev => {
       const next = new Set(prev);
-      next.has(value) ? next.delete(value) : next.add(value);
+      if (!next.delete(value)) next.add(value);
       return next;
     });
   };

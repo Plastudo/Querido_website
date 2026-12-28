@@ -47,7 +47,7 @@ export function buildBudget(
 
     if (question.type === 'multi_choice') {
       // answer is JSON array of selected values (e.g. '["v1","v2"]')
-      let selected: string[] = [];
+      let selected: string[];
       try { selected = JSON.parse(String(answer)); } catch { selected = [String(answer)]; }
       for (const val of selected) {
         const opt = question.options.find(o => o.value === val);
@@ -272,6 +272,8 @@ export interface UseSupabaseQuestionnaireReturn {
 /**
  * Core hook for the Supabase-backed dynamic questionnaire.
  *
+ * As respostas não se limpam quando `prefix` ou `source` mudam: usar uma `key` diferente por questionário.
+ *
  * @param prefix - Optional question index prefix, e.g. '1' for all 1.x questions.
  *                 Pass undefined to load the entire questionnaire.
  */
@@ -293,12 +295,6 @@ export function useSupabaseQuestionnaire(
   );
 
   useEffect(() => {
-    setIsLoading(true);
-    setError(null);
-    setHistory([]);
-    setSavedAnswers({});
-    setIsComplete(false);
-
     fetchQuestionnaire(prefix, source)
       .then(data => {
         setQuestions(data);
@@ -357,7 +353,7 @@ export function useSupabaseQuestionnaire(
   );
 
   const answerMulti = useCallback(
-    (values: string[], _options: OptionWithDetails[]) => advance(JSON.stringify(values), null),
+    (values: string[]) => advance(JSON.stringify(values), null),
     [advance],
   );
 

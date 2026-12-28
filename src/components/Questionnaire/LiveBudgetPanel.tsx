@@ -26,22 +26,23 @@ export function AnimatedNumber({
   const s = useRef({ from: value, to: value, displayed: value, startTime: 0, raf: 0 });
 
   useEffect(() => {
-    if (value === s.current.to) return;
-    s.current.from = s.current.displayed;
-    s.current.to = value;
-    s.current.startTime = 0;
-    cancelAnimationFrame(s.current.raf);
+    const anim = s.current;
+    if (value === anim.to) return;
+    anim.from = anim.displayed;
+    anim.to = value;
+    anim.startTime = 0;
+    cancelAnimationFrame(anim.raf);
 
-    s.current.raf = requestAnimationFrame(function step(t) {
-      if (!s.current.startTime) s.current.startTime = t;
-      const p = Math.min((t - s.current.startTime) / 480, 1);
+    anim.raf = requestAnimationFrame(function step(t) {
+      if (!anim.startTime) anim.startTime = t;
+      const p = Math.min((t - anim.startTime) / 480, 1);
       const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
-      s.current.displayed = Math.round(s.current.from + (s.current.to - s.current.from) * eased);
-      setDisplayed(s.current.displayed);
-      if (p < 1) s.current.raf = requestAnimationFrame(step);
+      anim.displayed = Math.round(anim.from + (anim.to - anim.from) * eased);
+      setDisplayed(anim.displayed);
+      if (p < 1) anim.raf = requestAnimationFrame(step);
     });
 
-    return () => cancelAnimationFrame(s.current.raf);
+    return () => cancelAnimationFrame(anim.raf);
   }, [value]);
 
   return (
