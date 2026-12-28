@@ -2,9 +2,10 @@ import { supabase } from '../lib/supabase';
 import type { BudgetOverrides, ProjectDivision, Region, SavedDivision } from '../types';
 import type { ClientBudget, ClientBudgetWithDivisions } from '../types/questionnaire';
 import { sectionsTotal } from '../utils/budgetTotal';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 
 export interface DivisionToSave {
+  id: string;
   workType: string; // corresponds to divisions.prefix
   answers: Record<string, string | number>;
   overrides: BudgetOverrides;
@@ -13,14 +14,15 @@ export interface DivisionToSave {
 
 export const toDivisionsToSave = (divisions: ProjectDivision[]): DivisionToSave[] =>
   divisions.map(d => ({
+    id: d.id,
     workType: d.workType,
     answers: d.answers ?? {},
     overrides: d.overrides ?? {},
-    snapshot: { label: d.label, budget: d.budget },
+    snapshot: { label: d.label, ...(d.name && { name: d.name }), budget: d.budget },
   }));
 
 export interface ClientBudgetSummary extends ClientBudget {
-  divisions: { label: string; icon?: string }[];
+  divisions: { label: string; name?: string; icon?: string }[];
   /** null se alguma divisão ainda não tiver os preços guardados */
   total: number | null;
 }
@@ -37,6 +39,25 @@ async function resolveDivisionIds(prefixes: string[]): Promise<Record<string, nu
   return Object.fromEntries((data ?? []).map(d => [d.prefix, d.id]));
 }
 
+async function toRows(budgetId: string, divisions: DivisionToSave[]) {
+  const idMap = await resolveDivisionIds([...new Set(divisions.map(d => d.workType))]);
+  return divisions.map((d, position) => {
+    if (idMap[d.workType] === undefined) {
+      throw new Error(t('A divisão "{{label}}" já não está disponível. Nada foi guardado.', { label: tc(d.snapshot.label) }));
+    }
+    return {
+      id:          d.id,
+      budget_id:   budgetId,
+      division_id: idMap[d.workType],
+      position,
+      answers:     d.answers,
+      overrides:   d.overrides,
+      snapshot:    d.snapshot,
+      saved_at:    new Date().toISOString(),
+    };
+  });
+}
+
 // ── Public API ────────────────────────────────────────────────────────────────
 
 export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
@@ -46,11 +67,13 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
       *,
       client_budget_divisions (
         label:snapshot->>label,
+        name:snapshot->>name,
         sections:snapshot->budget->sections,
         divisions ( label, icon_type )
       )
     `)
-    .order('updated_at', { ascending: false });
+    .order('updated_at', { ascending: false })
+    .order('position', { referencedTable: 'client_budget_divisions' });
 
   if (error) throw new Error(error.message);
 
@@ -65,7 +88,7 @@ export async function fetchClientBudgets(): Promise<ClientBudgetSummary[]> {
       created_at: b.created_at,
       updated_at: b.updated_at,
       divisions: rows
-        .map(d => ({ label: d.label ?? d.divisions?.label, icon: d.divisions?.icon_type }))
+        .map(d => ({ label: d.label ?? d.divisions?.label, name: d.name ?? undefined, icon: d.divisions?.icon_type }))
         .filter(d => d.label),
       total: rows.length > 0 && rows.every(d => d.sections)
         ? rows.reduce((sum, d) => sum + sectionsTotal(d.sections), 0)
@@ -83,9 +106,6 @@ export async function createClientBudget(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error(t('Utilizador não autenticado.'));
 
-  const prefixes = divisions.map(d => d.workType).filter(Boolean);
-  const idMap = await resolveDivisionIds(prefixes);
-
   const { data: budget, error: budgetErr } = await supabase
     .from('client_budgets')
     .insert({ name, region, user_id: user.id, target_budget: targetBudget ?? null })
@@ -93,21 +113,14 @@ export async function createClientBudget(
     .single();
   if (budgetErr) throw new Error(budgetErr.message);
 
-  const divRows = divisions
-    .filter(d => d.workType && idMap[d.workType] !== undefined)
-    .map(d => ({
-      budget_id:   budget.id,
-      division_id: idMap[d.workType],
-      answers:     d.answers,
-      overrides:   d.overrides,
-      snapshot:    d.snapshot,
-    }));
-
-  if (divRows.length > 0) {
-    const { error: divErr } = await supabase
+  try {
+    const { error } = await supabase
       .from('client_budget_divisions')
-      .insert(divRows);
-    if (divErr) throw new Error(divErr.message);
+      .insert(await toRows(budget.id, divisions));
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    await deleteClientBudget(budget.id).catch(() => {});
+    throw e;
   }
 
   return budget.id;
@@ -119,26 +132,10 @@ export async function updateClientBudget(
   divisions: DivisionToSave[],
   targetBudget?: number | null,
 ): Promise<void> {
-  const prefixes = divisions.map(d => d.workType).filter(Boolean);
-  const idMap = await resolveDivisionIds(prefixes);
-
-  const divRows = divisions
-    .filter(d => d.workType && idMap[d.workType] !== undefined)
-    .map(d => ({
-      budget_id:   budgetId,
-      division_id: idMap[d.workType],
-      answers:     d.answers,
-      overrides:   d.overrides,
-      snapshot:    d.snapshot,
-      saved_at:    new Date().toISOString(),
-    }));
-
-  if (divRows.length > 0) {
-    const { error } = await supabase
-      .from('client_budget_divisions')
-      .upsert(divRows, { onConflict: 'budget_id,division_id' });
-    if (error) throw new Error(error.message);
-  }
+  const { error } = await supabase
+    .from('client_budget_divisions')
+    .upsert(await toRows(budgetId, divisions));
+  if (error) throw new Error(error.message);
 
   await updateBudgetName(budgetId, name);
   if (targetBudget !== undefined) {
@@ -195,6 +192,7 @@ export async function fetchBudgetWithDivisions(
       )
     `)
     .eq('id', budgetId)
+    .order('position', { referencedTable: 'client_budget_divisions' })
     .single();
 
   if (error) return null;

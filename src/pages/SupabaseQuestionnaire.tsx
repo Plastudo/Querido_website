@@ -8,6 +8,7 @@ import TapeProgress from '../components/Questionnaire/TapeProgress';
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { toDivisionsToSave, updateClientBudget } from '../services/clientBudgetService';
 import { storedProjectName } from '../utils/projectName';
+import { navigationProject } from '../utils/divisions';
 import type { Region, Project } from '../types';
 import { t } from '../i18n';
 
@@ -28,10 +29,9 @@ export default function SupabaseQuestionnaire({
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const locationState = location.state as { project?: Project; categoryLabel?: string; savedBudgetId?: string } | null;
-  const project = locationState?.project ?? null;
-  const categoryLabel = locationState?.categoryLabel ?? labelProp;
-  const savedBudgetId = preview ? undefined : locationState?.savedBudgetId;
+  const { project, savedBudgetId: projectBudgetId } = navigationProject(location.state);
+  const categoryLabel = (location.state as { categoryLabel?: string } | null)?.categoryLabel ?? labelProp;
+  const savedBudgetId = preview || !project ? undefined : projectBudgetId;
   const region = (searchParams.get('region') as Region) ?? 'Norte';
 
   // Must be before any conditional returns — Rules of Hooks.
@@ -65,12 +65,14 @@ export default function SupabaseQuestionnaire({
   useEffect(() => {
     if (!isComplete) return;
 
+    const divisionId = crypto.randomUUID();
     const updatedProject: Project = {
       name: project?.name,
       region,
       divisions: [
         ...(project?.divisions ?? []),
         {
+          id: divisionId,
           workType: questionPrefix ?? 'sala',
           label: categoryLabel,
           budget: liveBudgetToProjectBudget(budget),
@@ -83,7 +85,9 @@ export default function SupabaseQuestionnaire({
     (async () => {
       const pause = new Promise(resolve => setTimeout(resolve, COMPLETE_PAUSE_MS));
       // Se a obra já tinha sido guardada, a divisão nova é gravada automaticamente
-      // — o utilizador não precisa de voltar a clicar em "Guardar".
+      // — o utilizador não precisa de voltar a clicar em "Guardar". Se falhar, a obra
+      // abre com a divisão por guardar.
+      let unsavedDivisionId: string | undefined;
       if (savedBudgetId) {
         try {
           await updateClientBudget(
@@ -94,10 +98,11 @@ export default function SupabaseQuestionnaire({
           );
         } catch (e) {
           console.error('Falha ao guardar automaticamente a nova divisão:', e);
+          unsavedDivisionId = divisionId;
         }
       }
       await pause;
-      navigate(preview ? '/admin/preview/orcamento' : '/orcamento/obra', { replace: true, state: { project: updatedProject, savedBudgetId } });
+      navigate(preview ? '/admin/preview/orcamento' : '/orcamento/obra', { replace: true, state: { project: updatedProject, savedBudgetId, unsavedDivisionId } });
     })();
   }, [isComplete]);
 

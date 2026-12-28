@@ -12,6 +12,7 @@ import { useExampleBudget } from '../hooks/useExampleBudget';
 import { t, tc } from '../i18n';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
+import { divisionNames, navigationProject } from '../utils/divisions';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
@@ -165,9 +166,7 @@ const REVEALED = '.home-sec__head, .home-room, .home-step, .ex, .home-manifesto 
 export default function Home() {
   const mainRef = useRef<HTMLElement>(null);
   const location = useLocation();
-  const locationState = location.state as { project?: Project; savedBudgetId?: string } | null;
-  const project = locationState?.project;
-  const savedBudgetId = locationState?.savedBudgetId;
+  const { project, savedBudgetId } = navigationProject(location.state);
   const [region] = useState<Region>(project?.region ?? 'Norte');
   const navigate = useNavigate();
   const { divisions, isLoading } = useDivisions();
@@ -176,6 +175,7 @@ export default function Home() {
   const activeRegion: Region = hasProject ? project!.region : region;
   const isPhone = useMediaQuery('(max-width: 480px)');
   const example = useExampleBudget(!hasProject);
+  const roomNames = divisionNames(project?.divisions ?? []);
   const projectTotal = project?.divisions.reduce((sum, d) => sum + d.budget.totalPrice, 0) ?? 0;
 
   useEffect(() => {
@@ -499,7 +499,7 @@ export default function Home() {
           <div className="home-bar__wide" style={{ width: 1, height: 32, background: 'var(--line-2)', flexShrink: 0 }} />
           <div className="home-bar__list home-bar__wide">
             {project!.divisions.map((d, i) => (
-              <div key={i} style={{
+              <div key={d.id} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '5px 12px',
                 background: 'rgba(217,119,66,0.08)',
@@ -508,7 +508,7 @@ export default function Home() {
                 whiteSpace: 'nowrap', flexShrink: 0,
               }}>
                 <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--clay)', display: 'inline-block' }} />
-                <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: 'var(--clay)' }}>{tc(d.label)}</span>
+                <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: 'var(--clay)' }}>{roomNames[i]}</span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--clay)', opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
                   {fmt(d.budget.totalPrice)}
                 </span>

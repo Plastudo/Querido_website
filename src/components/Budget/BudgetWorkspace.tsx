@@ -36,6 +36,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
+import { itemKey } from '../../utils/divisions';
 import type { BudgetItem, ProjectDivision } from '../../types';
 import { unitLabel } from '../../utils/units';
 import QuantityStepper, { NumberInput } from '../QuantityStepper';
@@ -47,8 +48,8 @@ import { sectionTotal, sectionsTotal } from '../../utils/budgetTotal';
 
 export interface ContractorProposal {
   id: string;
-  /** workType da divisão a que a proposta diz respeito */
-  workType: string;
+  /** id da divisão a que a proposta diz respeito */
+  divisionId: string;
   contractorName: string;
   total: number;
   /** valor recebido por alínea (BudgetItem.id → €); sem entrada = a proposta não inclui */
@@ -63,7 +64,7 @@ export interface BudgetWorkspaceProps {
   divisions: ProjectDivision[];
   targetBudget: number | null;
   proposals?: ContractorProposal[];
-  /** ids de alíneas com edição por gravar — desenha o botão de reverter */
+  /** itemKey das alíneas com edição por gravar — desenha o botão de reverter */
   editedItemIds?: string[];
   /** nº de alterações pendentes face à última versão gravada */
   pendingCount?: number;
@@ -72,9 +73,10 @@ export interface BudgetWorkspaceProps {
   /** total na última versão gravada */
   savedTotal: number;
   isSaving?: boolean;
-  onQuantityChange: (workType: string, itemId: string, quantity: number) => void;
-  onMaterialChange: (workType: string, itemId: string, materialCost: number) => void;
-  onRevertItem: (workType: string, itemId: string) => void;
+  onDivisionNameChange: (divisionId: string, name: string) => void;
+  onQuantityChange: (divisionId: string, itemId: string, quantity: number) => void;
+  onMaterialChange: (divisionId: string, itemId: string, materialCost: number) => void;
+  onRevertItem: (divisionId: string, itemId: string) => void;
   onTargetBudgetChange: (value: number) => void;
   onSave: () => void;
   onDiscard: () => void;
@@ -82,7 +84,7 @@ export interface BudgetWorkspaceProps {
   onDownloadPdf: () => void;
   onBack: () => void;
   /** sem divisão, é o formulário que pergunta para qual é */
-  onAddProposal: (workType?: string) => void;
+  onAddProposal: (divisionId?: string) => void;
   onEditProposal: (id: string) => void;
   onDeleteProposal: (id: string) => void;
 }
@@ -208,7 +210,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   } = props;
 
   const [tab, setTab] = useState<'simulacoes' | 'orcamentos'>('simulacoes');
-  const [openDivision, setOpenDivision] = useState<string | null>(divisions[0]?.workType ?? null);
+  const [openDivision, setOpenDivision] = useState<number | null>(0);
   const [showComposition, setShowComposition] = useState(false);
 
   const grandTotal = useMemo(() => divisions.reduce((t, d) => t + divisionTotal(d), 0), [divisions]);
@@ -230,7 +232,14 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
           <button className="bw-head__back" onClick={onBack} aria-label={t('Voltar')}>
             <Icon.ChevronLeft />
           </button>
-          <ProjectTitle title={projectTitle} onChange={onProjectTitleChange} />
+          <EditableName
+            as="h1"
+            name={projectTitle}
+            font={TITLE_FONT}
+            editLabel={t('Mudar o nome da obra')}
+            fieldLabel={t('Nome da obra')}
+            onChange={onProjectTitleChange}
+          />
           <span className="bw-head__status" style={{ color: needsSave ? INK : STONE }}>
             {!isSaved
               ? t('Ainda não guardado')
@@ -264,6 +273,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               showComposition={showComposition}
               onShowComposition={setShowComposition}
               editedItemIds={editedItemIds}
+              onDivisionNameChange={props.onDivisionNameChange}
               onQuantityChange={props.onQuantityChange}
               onMaterialChange={props.onMaterialChange}
               onRevertItem={props.onRevertItem}
@@ -319,8 +329,10 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
 
 interface SimulationTabProps {
   divisions: ProjectDivision[];
-  openDivision: string | null;
-  onToggleDivision: (workType: string) => void;
+  /** posição da divisão aberta; os ids mudam ao guardar como novo */
+  openDivision: number | null;
+  onToggleDivision: (index: number) => void;
+  onDivisionNameChange: BudgetWorkspaceProps['onDivisionNameChange'];
   showComposition: boolean;
   onShowComposition: (show: boolean) => void;
   editedItemIds: string[];
@@ -344,21 +356,28 @@ function SimulationTab(p: SimulationTabProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {p.divisions.map((d, di) => {
-        const isOpen = p.openDivision === d.workType;
+        const isOpen = p.openDivision === di;
         const total = divisionTotal(d);
         const split = divisionSplit(d);
-        const nProposals = p.proposals.filter(x => x.workType === d.workType).length;
+        const nProposals = p.proposals.filter(x => x.divisionId === d.id).length;
 
         return (
-          <div key={d.workType} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
-            <button
-              onClick={() => p.onToggleDivision(d.workType)}
+          <div key={d.id} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
+            <div
               className="bw-div"
-              style={{ width: '100%', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', alignItems: 'center', gap: 16, padding: '15px 24px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+              style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', alignItems: 'center', gap: 16, padding: '15px 24px' }}
             >
               <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ font: `600 18px/1.1 ${F_DISPLAY}`, letterSpacing: '-0.025em', color: INK }}>{d.label}</div>
+                <EditableName
+                  name={d.label}
+                  font={DIVISION_FONT}
+                  editLabel={t('Mudar o nome da divisão: {{name}}', { name: d.label })}
+                  fieldLabel={t('Nome da divisão')}
+                  onChange={name => p.onDivisionNameChange(d.id, name)}
+                >
+                  <button type="button" className="bw-div__toggle" aria-expanded={isOpen} onClick={() => p.onToggleDivision(di)}>{d.label}</button>
+                </EditableName>
                 <div style={{ marginTop: 4, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{countItems(d)} {t('alíneas')}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -368,7 +387,7 @@ function SimulationTab(p: SimulationTabProps) {
               <span style={{ display: 'flex', transform: `rotate(${isOpen ? 180 : 0}deg)`, transition: 'transform 0.18s ease' }}>
                 <Icon.ChevronDown />
               </span>
-            </button>
+            </div>
 
             {isOpen && (
               <div style={{ borderTop: `1px solid ${LINE}` }}>
@@ -417,7 +436,7 @@ function SimulationTab(p: SimulationTabProps) {
 
                     {section.items.map(item => {
                       const sp = itemSplit(item);
-                      const edited = p.editedItemIds.includes(item.id);
+                      const edited = p.editedItemIds.includes(itemKey(d.id, item.id));
                       return (
                         <div
                           key={item.id}
@@ -430,7 +449,7 @@ function SimulationTab(p: SimulationTabProps) {
                             <QuantityStepper
                               label={item.name}
                               value={item.quantity}
-                              onChange={v => p.onQuantityChange(d.workType, item.id, v)}
+                              onChange={v => p.onQuantityChange(d.id, item.id, v)}
                             />
                           </div>
 
@@ -440,13 +459,13 @@ function SimulationTab(p: SimulationTabProps) {
                             <>
                               <div className="bw-item__part" data-label={t('Material /un')} style={{ ...bandCell, paddingLeft: 8 }}>
                                 <NumberInput
-                                  key={materialFocus === item.id ? 'focus' : 'idle'}
+                                  key={materialFocus === itemKey(d.id, item.id) ? 'focus' : 'idle'}
                                   className="bw-pill bw-pill--input"
                                   label={t('Preço do material por unidade: {{name}}', { name: item.name })}
-                                  autoFocus={materialFocus === item.id}
+                                  autoFocus={materialFocus === itemKey(d.id, item.id)}
                                   value={dec2(sp.material)}
                                   parse={parseMoney}
-                                  onCommit={v => p.onMaterialChange(d.workType, item.id, v)}
+                                  onCommit={v => p.onMaterialChange(d.id, item.id, v)}
                                 />
                               </div>
                               <div className="bw-item__part" data-label={t('M. de obra /un')} style={{ ...bandCell, justifyContent: 'flex-end', font: `400 13px ${F_DISPLAY}`, color: STONE, fontVariantNumeric: 'tabular-nums' }}>{dec2(sp.labor)}</div>
@@ -459,7 +478,7 @@ function SimulationTab(p: SimulationTabProps) {
                               type="button"
                               className={`bw-pill${p.showComposition ? ' bw-pill--sm' : ''}`}
                               aria-label={t('Mudar o preço de {{name}}: {{price}} € por unidade', { name: item.name, price: dec2(item.unitPrice) })}
-                              onClick={() => { setMaterialFocus(item.id); p.onShowComposition(true); }}
+                              onClick={() => { setMaterialFocus(itemKey(d.id, item.id)); p.onShowComposition(true); }}
                             >
                               {dec2(item.unitPrice)} €
                             </button>
@@ -469,7 +488,7 @@ function SimulationTab(p: SimulationTabProps) {
                           <div className="bw-item__undo" style={{ display: 'flex', justifyContent: 'flex-end' }}>
                             {edited && (
                               <button
-                                onClick={() => p.onRevertItem(d.workType, item.id)}
+                                onClick={() => p.onRevertItem(d.id, item.id)}
                                 title={t('Reverter ao valor Pato + Bravo')}
                                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: STONE_SOFT }}
                               >
@@ -517,13 +536,13 @@ interface ProposalsTabProps {
   proposals: ContractorProposal[];
   targetBudget: number;
   simulationTotal: number;
-  onAddProposal: (workType: string) => void;
+  onAddProposal: (divisionId: string) => void;
   onEditProposal: (id: string) => void;
   onDeleteProposal: (id: string) => void;
 }
 
 function ProposalsTab(p: ProposalsTabProps) {
-  const [comparison, setComparison] = useState<{ workType: string; a: string; b: string } | null>(null);
+  const [comparison, setComparison] = useState<{ divisionId: string; a: string; b: string } | null>(null);
   // Posição do menu "mais opções" em coordenadas de ecrã (não relativas à linha) —
   // o menu é desenhado num portal para `body`, para não ficar cortado pelo
   // `overflow: hidden` do cartão da divisão (usado para arredondar os cantos).
@@ -531,7 +550,7 @@ function ProposalsTab(p: ProposalsTabProps) {
 
   /** melhor combinação: proposta completa mais baixa por divisão, simulação onde não há */
   const best = p.divisions.reduce((sum, d) => {
-    const offers = p.proposals.filter(x => x.workType === d.workType && isComplete(d, x));
+    const offers = p.proposals.filter(x => x.divisionId === d.id && isComplete(d, x));
     const cheapest = offers.length ? Math.min(...offers.map(o => o.total)) : divisionTotal(d);
     return sum + Math.min(cheapest, divisionTotal(d));
   }, 0);
@@ -557,14 +576,14 @@ function ProposalsTab(p: ProposalsTabProps) {
       </div>
 
       {p.divisions.map((d, di) => {
-        const offers = p.proposals.filter(x => x.workType === d.workType);
+        const offers = p.proposals.filter(x => x.divisionId === d.id);
         const simTotal = divisionTotal(d);
         const complete = offers.filter(o => isComplete(d, o));
         const cheapest = complete.length >= 2 ? Math.min(...complete.map(o => o.total)) : null;
-        const open = comparison?.workType === d.workType ? comparison : null;
+        const open = comparison?.divisionId === d.id ? comparison : null;
 
         return (
-          <div key={d.workType} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
+          <div key={d.id} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
             <div className="bw-div" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 16, padding: '15px 24px', borderBottom: `1px solid ${LINE}` }}>
               <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
               <div>
@@ -607,7 +626,7 @@ function ProposalsTab(p: ProposalsTabProps) {
                       className="bw-pill bw-pill--action"
                       onClick={() => {
                         const other = offers.find(x => x.id !== o.id);
-                        setComparison({ workType: d.workType, a: o.id, b: other?.id ?? SIM_KEY });
+                        setComparison({ divisionId: d.id, a: o.id, b: other?.id ?? SIM_KEY });
                       }}
                     >
                       {t('Comparar alíneas')}
@@ -633,7 +652,7 @@ function ProposalsTab(p: ProposalsTabProps) {
                 <p>
                   {t('Ainda sem propostas. Adicione a proposta de um empreiteiro para a comparar, alínea a alínea, com os')} <strong style={{ fontWeight: 600, color: INK_SOFT }}>{eur(simTotal)}</strong> {t('da simulação.')}
                 </p>
-                <button className="btn btn-primary btn--sm" onClick={() => p.onAddProposal(d.workType)}>{t('Adicionar proposta')}</button>
+                <button className="btn btn-primary btn--sm" onClick={() => p.onAddProposal(d.id)}>{t('Adicionar proposta')}</button>
               </div>
             )}
 
@@ -648,7 +667,7 @@ function ProposalsTab(p: ProposalsTabProps) {
             )}
 
             {offers.length > 0 && (
-              <button className="bw-more" onClick={() => p.onAddProposal(d.workType)}>
+              <button className="bw-more" onClick={() => p.onAddProposal(d.id)}>
                 <span><Icon.StepPlus /></span>
                 {t('Adicionar outra proposta')}
               </button>
@@ -688,7 +707,7 @@ const SIM_KEY = '__simulacao';
 interface ComparisonProps {
   division: ProjectDivision;
   offers: ContractorProposal[];
-  selection: { workType: string; a: string; b: string };
+  selection: { divisionId: string; a: string; b: string };
   onSelect: (side: 'a' | 'b', key: string) => void;
   onClose: () => void;
 }
@@ -1028,27 +1047,39 @@ function initials(name: string) {
 }
 
 const TITLE_FONT: React.CSSProperties = { font: `600 25px ${F_DISPLAY}`, letterSpacing: '-0.035em', lineHeight: 1.05, color: INK };
+const DIVISION_FONT: React.CSSProperties = { font: `600 18px/1.1 ${F_DISPLAY}`, letterSpacing: '-0.025em', color: INK };
 
-function ProjectTitle({ title, onChange }: { title: string; onChange: (title: string) => void }) {
+interface EditableNameProps {
+  as?: 'h1' | 'h2';
+  name: string;
+  font: React.CSSProperties;
+  editLabel: string;
+  fieldLabel: string;
+  onChange: (name: string) => void;
+  /** o que mostrar em vez do nome simples */
+  children?: React.ReactNode;
+}
+
+function EditableName({ as: Tag = 'h2', name, font, editLabel, fieldLabel, onChange, children }: EditableNameProps) {
   const [draft, setDraft] = useState<string | null>(null);
 
   if (draft === null) {
     return (
-      <h1 className="bw-title" style={TITLE_FONT}>
-        {title}
-        <button type="button" className="bw-title__edit" onClick={() => setDraft(title)} aria-label={t('Mudar o nome da obra')} title={t('Mudar o nome da obra')}>
+      <Tag className="bw-title" style={font}>
+        {children ?? name}
+        <button type="button" className="bw-title__edit" onClick={() => setDraft(name)} aria-label={editLabel} title={editLabel}>
           <Icon.Rename />
         </button>
-      </h1>
+      </Tag>
     );
   }
 
   return (
     <div className="bw-title" style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
       <div className="bw-title__field">
-        <span aria-hidden style={{ ...TITLE_FONT, whiteSpace: 'pre' }}>{draft}</span>
+        <span aria-hidden style={{ ...font, whiteSpace: 'pre' }}>{draft}</span>
         <input
-          aria-label={t('Nome da obra')}
+          aria-label={fieldLabel}
           autoFocus
           maxLength={MAX_PROJECT_NAME}
           value={draft}
@@ -1059,7 +1090,7 @@ function ProjectTitle({ title, onChange }: { title: string; onChange: (title: st
             if (e.key === 'Enter') e.currentTarget.blur();
             if (e.key === 'Escape') setDraft(null);
           }}
-          style={{ ...TITLE_FONT, lineHeight: 1.25 }}
+          style={{ ...font, lineHeight: 1.25 }}
         />
       </div>
       <span style={{ font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{draft.length}/{MAX_PROJECT_NAME}</span>

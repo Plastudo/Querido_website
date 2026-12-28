@@ -6,8 +6,9 @@ import {
   type ClientBudgetSummary,
 } from '../services/clientBudgetService';
 import FloorPlan from '../components/FloorPlan';
-import { dateLocale, t, tc } from '../i18n';
+import { dateLocale, t } from '../i18n';
 import { customProjectName, projectName } from '../utils/projectName';
+import { divisionNames } from '../utils/divisions';
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(dateLocale(), {
@@ -44,7 +45,7 @@ function BudgetCard({ budget, onOpen, onDelete }: CardProps) {
       <h2 className="ca-card__name">
         <button type="button" onClick={onOpen}>{name}</button>
       </h2>
-      <p className="ca-card__divisions">{divisions.map(d => tc(d.label)).join(' · ')}</p>
+      <p className="ca-card__divisions">{divisionNames(divisions).join(' · ')}</p>
 
       <div className="ca-card__foot">
         {total !== null

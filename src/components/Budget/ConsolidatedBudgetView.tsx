@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { customProjectName, projectName, storedProjectName } from '../../utils/projectName';
+import { divisionNames, itemKey, withNewIds } from '../../utils/divisions';
 import type { Project, ProjectDivision, BudgetItem, ItemOverride } from '../../types';
 import { unitLabel } from '../../utils/units';
 import type { PDFData } from '../../utils/budgetDocument';
@@ -12,7 +13,6 @@ import {
   toDivisionsToSave,
 } from '../../services/clientBudgetService';
 import {
-  fetchDivisionsByPrefix,
   fetchContractorBudgets,
   createContractorBudget,
   updateContractorBudget,
@@ -39,6 +39,8 @@ const REGION_MULTIPLIER = {
 interface Props {
   project: Project;
   savedBudgetId?: string;
+  /** Divisão que não se conseguiu gravar ao terminar o questionário */
+  unsavedDivisionId?: string;
   /** Pré-visualização do admin: mostra tudo, não grava nada */
   preview?: boolean;
   onBack?: (editedProject: Project, savedBudgetId?: string) => void;
@@ -62,9 +64,9 @@ function cloneDivisions(divisions: ProjectDivision[]): ProjectDivision[] {
   }));
 }
 
-/** Localiza uma alínea (workType + itemId) nas divisões dadas. */
-function findItem(divisions: ProjectDivision[], workType: string, itemId: string): BudgetItem | undefined {
-  const division = divisions.find(d => d.workType === workType);
+/** Localiza uma alínea nas divisões dadas. */
+function findItem(divisions: ProjectDivision[], divisionId: string, itemId: string): BudgetItem | undefined {
+  const division = divisions.find(d => d.id === divisionId);
   if (!division) return undefined;
   for (const section of division.budget.sections) {
     const item = section.items.find(it => it.id === itemId);
@@ -74,8 +76,8 @@ function findItem(divisions: ProjectDivision[], workType: string, itemId: string
 }
 
 /** Localiza os índices (divisão/secção/item) de uma alínea, para usar com updateItem. */
-function findItemLocation(divisions: ProjectDivision[], workType: string, itemId: string): { di: number; si: number; ii: number } | null {
-  const di = divisions.findIndex(d => d.workType === workType);
+function findItemLocation(divisions: ProjectDivision[], divisionId: string, itemId: string): { di: number; si: number; ii: number } | null {
+  const di = divisions.findIndex(d => d.id === divisionId);
   if (di === -1) return null;
   const sections = divisions[di].budget.sections;
   for (let si = 0; si < sections.length; si++) {
@@ -89,7 +91,7 @@ const PREVIEW_MESSAGE = 'Isto é uma pré-visualização: nada é guardado.';
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ConsolidatedBudgetView({ project, savedBudgetId, preview = false, onBack, onAddDivision, onSaved }: Props) {
+export default function ConsolidatedBudgetView({ project, savedBudgetId, unsavedDivisionId, preview = false, onBack, onAddDivision, onSaved }: Props) {
   const { region } = project;
   const multiplier = REGION_MULTIPLIER[region] ?? 1;
   const { withAuth } = useProtectedAction();
@@ -103,11 +105,14 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   // Última versão conhecida como "guardada" (ou a carregada inicialmente, se ainda
   // por guardar) — usada para saber que alíneas têm edição pendente e para as
   // poder reverter/descartar.
-  const [originalDivisions, setOriginalDivisions] = useState<ProjectDivision[]>(() => cloneDivisions(project.divisions));
+  const [originalDivisions, setOriginalDivisions] = useState<ProjectDivision[]>(() =>
+    cloneDivisions(project.divisions.filter(d => d.id !== unsavedDivisionId)));
 
   const [saveMode, setSaveMode] = useState<'idle' | 'choosing' | 'saved'>('idle');
   const [isSaving, setIsSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(
+    unsavedDivisionId ? t('A divisão nova ainda não está guardada. Clique em "Guardar alterações" para tentar novamente.') : null,
+  );
   const [activeBudgetId, setActiveBudgetId] = useState<string | undefined>(savedBudgetId);
   const [targetBudget, setTargetBudget] = useState<number | undefined>(project.targetBudget ?? undefined);
   const [name, setName] = useState<string | undefined>(project.name);
@@ -115,7 +120,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   // ── Orçamentos de empreiteiros (comparação) ─────────────────────────────────
 
-  const [divisionIdMap, setDivisionIdMap] = useState<Record<string, number>>({});
   const [contractorBudgets, setContractorBudgets] = useState<ContractorBudgetWithItems[]>([]);
   const [contractorForm, setContractorForm] = useState<{
     divisions: ProposalDivision[];
@@ -123,25 +127,18 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   } | null>(null);
 
   useEffect(() => {
-    if (!activeBudgetId) { setDivisionIdMap({}); setContractorBudgets([]); return; }
+    if (!activeBudgetId) return;
     let cancelled = false;
     (async () => {
       try {
-        const prefixes = divisions.map(d => d.workType);
-        const [divRows, cbs] = await Promise.all([
-          fetchDivisionsByPrefix(prefixes),
-          fetchContractorBudgets(activeBudgetId),
-        ]);
-        if (cancelled) return;
-        setDivisionIdMap(Object.fromEntries(divRows.map(d => [d.prefix, d.id])));
-        setContractorBudgets(cbs);
+        const cbs = await fetchContractorBudgets(activeBudgetId);
+        if (!cancelled) setContractorBudgets(cbs);
       } catch {
         // secção suplementar — falha silenciosa não bloqueia o resto da página
       }
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeBudgetId, divisions.length]);
+  }, [activeBudgetId]);
 
   // ── Mutação de itens ─────────────────────────────────────────────────────────
 
@@ -172,43 +169,58 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     }));
   };
 
-  const editItem = (workType: string, itemId: string, edit: ItemOverride) => {
-    const loc = findItemLocation(divisions, workType, itemId);
+  const editItem = (divisionId: string, itemId: string, edit: ItemOverride) => {
+    const loc = findItemLocation(divisions, divisionId, itemId);
     if (!loc) return;
     updateItem(loc.di, loc.si, loc.ii, item => applyItemOverride(item, edit), current => ({ ...current, ...edit }));
   };
 
-  // ── Callbacks de edição vindos do BudgetWorkspace (workType + itemId) ────────
+  // ── Callbacks de edição vindos do BudgetWorkspace (id da divisão + itemId) ────────
 
-  const handleQuantityChange = (workType: string, itemId: string, quantity: number) => {
-    editItem(workType, itemId, { quantity });
+  const handleQuantityChange = (divisionId: string, itemId: string, quantity: number) => {
+    editItem(divisionId, itemId, { quantity });
   };
 
-  const handleMaterialChange = (workType: string, itemId: string, materialCostDisplay: number) => {
+  const handleMaterialChange = (divisionId: string, itemId: string, materialCostDisplay: number) => {
     // O valor chega em preço "regional" (o que o utilizador vê); guarda-se em preço base.
-    editItem(workType, itemId, { materialCost: materialCostDisplay / multiplier });
+    editItem(divisionId, itemId, { materialCost: materialCostDisplay / multiplier });
   };
 
-  const handleRevertItem = (workType: string, itemId: string) => {
-    const loc = findItemLocation(divisions, workType, itemId);
-    const original = findItem(originalDivisions, workType, itemId);
+  const handleRevertItem = (divisionId: string, itemId: string) => {
+    const loc = findItemLocation(divisions, divisionId, itemId);
+    const original = findItem(originalDivisions, divisionId, itemId);
     if (!loc || !original) return;
-    const originalOverride = originalDivisions.find(d => d.workType === workType)?.overrides?.[itemId];
+    const originalOverride = originalDivisions.find(d => d.id === divisionId)?.overrides?.[itemId];
     updateItem(loc.di, loc.si, loc.ii, () => ({ ...original }), () => originalOverride);
   };
 
   const editedItemIds = useMemo(() => {
     const ids: string[] = [];
     divisions.forEach(d => d.budget.sections.forEach(s => s.items.forEach(it => {
-      const original = findItem(originalDivisions, d.workType, it.id);
+      const original = findItem(originalDivisions, d.id, it.id);
       if (!original) return;
       const changed = original.quantity !== it.quantity
         || original.unitPrice !== it.unitPrice
         || (original.materialCost ?? null) !== (it.materialCost ?? null);
-      if (changed) ids.push(it.id);
+      if (changed) ids.push(itemKey(d.id, it.id));
     })));
     return ids;
   }, [divisions, originalDivisions]);
+
+  const names = divisionNames(divisions);
+
+  const handleDivisionNameChange = (divisionId: string, value: string) => {
+    const typed = value.trim();
+    const automatic = divisionNames(divisions.map(d => (d.id === divisionId ? { ...d, name: undefined } : d)));
+    setDivisions(prev => prev.map((d, i) => (
+      d.id === divisionId ? { ...d, name: typed && typed !== automatic[i] ? typed : undefined } : d
+    )));
+  };
+
+  const changedDivisions = divisions.filter(d => {
+    const original = originalDivisions.find(o => o.id === d.id);
+    return !original || original.name !== d.name;
+  }).length;
 
   const savedTotal = useMemo(() => originalDivisions
     .flatMap(d => d.budget.sections.flatMap(s => s.items))
@@ -261,7 +273,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
       systemTotal: item.totalPrice * multiplier,
     })));
 
-  const handleSaveContractorBudget = async (divisionId: number, name: string, items: ContractorItemInput[]) => {
+  const handleSaveContractorBudget = async (divisionId: string, name: string, items: ContractorItemInput[]) => {
     if (!activeBudgetId || !contractorForm) return;
     if (contractorForm.existing) {
       await updateContractorBudget(contractorForm.existing.id, name, items);
@@ -278,21 +290,21 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   };
 
   const toProposalDivision = (division: ProjectDivision): ProposalDivision => ({
-    id: divisionIdMap[division.workType], label: tc(division.label), items: buildAlineas(division),
+    id: division.id, label: names[divisions.indexOf(division)], items: buildAlineas(division),
   });
 
-  const handleAddProposal = (workType?: string) => {
+  const handleAddProposal = (divisionId?: string) => {
     if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
     if (!activeBudgetId) { showNotice(t('Guarde o orçamento antes de adicionar propostas.')); return; }
-    const options = divisions.filter(d => divisionIdMap[d.workType] !== undefined && (!workType || d.workType === workType));
-    if (options.length === 0) { showNotice(t('Não foi possível abrir a proposta. Atualize a página e tente novamente.')); return; }
+    const options = divisions.filter(d => originalDivisions.some(o => o.id === d.id) && (!divisionId || d.id === divisionId));
+    if (options.length === 0) { showNotice(t('Guarde o orçamento antes de adicionar propostas.')); return; }
     withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision) }));
   };
 
   const handleEditProposal = (id: string) => {
     const cb = contractorBudgets.find(c => c.id === id);
     if (!cb) return;
-    const division = divisions.find(d => divisionIdMap[d.workType] === cb.division_id);
+    const division = divisions.find(d => d.id === cb.client_budget_division_id);
     if (!division) return;
     setContractorForm({ divisions: [toProposalDivision(division)], existing: cb });
   };
@@ -309,15 +321,9 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   // ── Propostas de empreiteiros, no formato do BudgetWorkspace ────────────────
 
-  const workTypeByDivisionId = useMemo(() => {
-    const map: Record<number, string> = {};
-    Object.entries(divisionIdMap).forEach(([workType, id]) => { map[id] = workType; });
-    return map;
-  }, [divisionIdMap]);
-
   const proposals: ContractorProposal[] = contractorBudgets.map(cb => ({
     id: cb.id,
-    workType: workTypeByDivisionId[cb.division_id] ?? '',
+    divisionId: cb.client_budget_division_id,
     contractorName: cb.contractor_name,
     total: cb.contractor_budget_items.reduce((sum, it) => sum + it.total_price, 0),
     itemTotals: Object.fromEntries(cb.contractor_budget_items.map(it => [String(it.option_id), it.total_price])),
@@ -329,9 +335,9 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   // escrita de volta — ver handleMaterialChange — passam pelo multiplicador.)
 
   const english = isEnglish();
-  const displayDivisions = useMemo<ProjectDivision[]>(() => divisions.map(d => ({
+  const displayDivisions = useMemo<ProjectDivision[]>(() => divisions.map((d, di) => ({
     ...d,
-    label: tc(d.label),
+    label: divisionNames(divisions)[di],
     budget: {
       ...d.budget,
       sections: d.budget.sections.map(s => ({
@@ -355,10 +361,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
   const editedProject: Project = { name, region, divisions, targetBudget };
 
   const buildPdfData = (): PDFData => {
-    const sections = divisions.flatMap(d =>
+    const sections = divisions.flatMap((d, di) =>
       d.budget.sections.map(s => ({
         ...s,
-        title: divisionCount > 1 ? `${tc(d.label)} · ${tc(s.title)}` : tc(s.title),
+        title: divisionCount > 1 ? `${names[di]} · ${tc(s.title)}` : tc(s.title),
         items: s.items.map(i => ({ ...i, name: tc(i.name) })),
       }))
     );
@@ -370,8 +376,9 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     return { sections, title, region, multiplier, materialTotal, laborTotal, overheadTotal, grandTotal };
   };
 
-  const confirmSaved = () => {
-    setOriginalDivisions(cloneDivisions(divisions));
+  const confirmSaved = (saved = divisions) => {
+    setDivisions(saved);
+    setOriginalDivisions(cloneDivisions(saved));
     setSaveMode('saved');
     setTimeout(() => setSaveMode('idle'), 2500);
   };
@@ -414,10 +421,11 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
     setSaveError(null);
     try {
       setIsSaving(true);
-      const newId = await createClientBudget(storedProjectName({ name, divisions }), region, toDivisionsToSave(divisions), targetBudget ?? null);
+      const copy = withNewIds(divisions);
+      const newId = await createClientBudget(storedProjectName({ name, divisions }), region, toDivisionsToSave(copy), targetBudget ?? null);
       setActiveBudgetId(newId);
-      confirmSaved();
-      onSaved?.(editedProject, newId);
+      confirmSaved(copy);
+      onSaved?.({ ...editedProject, divisions: copy }, newId);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : t('Erro ao guardar'));
     } finally {
@@ -427,6 +435,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
 
   const handleDiscard = () => {
     setDivisions(cloneDivisions(originalDivisions));
+    setSaveError(null);
   };
 
   // ── Render ───────────────────────────────────────────────────────────────────
@@ -441,10 +450,11 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, preview
           targetBudget={targetBudget ?? null}
           proposals={proposals}
           editedItemIds={editedItemIds}
-          pendingCount={editedItemIds.length}
+          pendingCount={editedItemIds.length + (activeBudgetId ? changedDivisions : 0)}
           isSaved={!!activeBudgetId}
           savedTotal={savedTotal}
           isSaving={isSaving}
+          onDivisionNameChange={handleDivisionNameChange}
           onQuantityChange={handleQuantityChange}
           onMaterialChange={handleMaterialChange}
           onRevertItem={handleRevertItem}
