@@ -652,5 +652,6 @@
   "Ainda sem data": "No date yet",
   "Olá! Estou a pedir orçamentos para \"{{title}}\". Pode ver os trabalhos e responder com os seus preços aqui, sem criar conta, até {{date}}: {{url}}": "Hello! I am requesting quotes for \"{{title}}\". You can see the work and reply with your prices here, with no account needed, until {{date}}: {{url}}",
   "O cliente já a pode ver. Se precisar, pode corrigir neste link até {{date}}.": "The client can see it now. If you need to, you can correct it through this link until {{date}}.",
-  "Crie um link para cada empreiteiro a quem quer pedir orçamento. Os seus preços nunca aparecem.": "Create a link for each contractor you want to request a quote from. Your prices are never shown."
+  "Crie um link para cada empreiteiro a quem quer pedir orçamento. Os seus preços nunca aparecem.": "Create a link for each contractor you want to request a quote from. Your prices are never shown.",
+  "Criar conta ou entrar": "Create an account or sign in"
 }

@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useAuth } from '../../hooks/useAuth';
 import type { PublicQuoteRequest, SubmittedResponse } from '../../types/quoteRequest';
 import { t, tc } from '../../i18n';
 import { longDate } from '../../utils/quoteRequest';
@@ -21,6 +23,8 @@ const FEATURES = [
 
 /** Depois de enviar: confirma e convida o empreiteiro a ficar com a proposta numa conta. */
 export default function QuoteSent({ token, request, response, onEdit, onShowRequest }: Props) {
+  const { user, isInitializing } = useAuth();
+  const accountRef = useRef<HTMLDivElement>(null);
   const { content } = response;
   const total = euros(content.total / vatDivisor(content));
   const title = tc(request.content.title);
@@ -45,6 +49,13 @@ export default function QuoteSent({ token, request, response, onEdit, onShowRequ
         <div className="qz-pitch">
           <h2 id="qz-title">{t('Não perca o rasto a esta proposta')}</h2>
           <p>{t('Com uma conta de empreiteiro, esta proposta e as próximas ficam guardadas à sua espera.')}</p>
+          {!user && !isInitializing && (
+            <button type="button" className="btn btn-primary btn--full qz-jump" onClick={() => {
+              const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+              accountRef.current?.scrollIntoView({ behavior: isStill ? 'auto' : 'smooth', block: 'start' });
+              accountRef.current?.focus({ preventScroll: true });
+            }}>{t('Criar conta ou entrar')}</button>
+          )}
 
           <div className="qz-preview" aria-hidden="true">
             <strong>{t('Propostas enviadas')}</strong>
@@ -57,7 +68,9 @@ export default function QuoteSent({ token, request, response, onEdit, onShowRequ
           </div>
         </div>
 
-        <ContractorAccount token={token} name={content.name} contact={content.contact} />
+        <div ref={accountRef} tabIndex={-1} className="qz-account">
+          <ContractorAccount token={token} name={content.name} contact={content.contact} />
+        </div>
 
         <ul className="qz-features">
           {FEATURES.map(f => (

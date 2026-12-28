@@ -3427,7 +3427,9 @@ body:has(.cf) .feedback-widget { display: none !important; }
 .qz-features strong { display: block; font: 600 16px/1.35 var(--font-display); }
 .qz-features span { display: block; margin-top: 2px; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .75); }
 :is(.qz-features, .cq-soon) em { display: inline-block; margin-left: 10px; padding: 2px 8px; border-radius: 4px; background: var(--clay-soft); font: 600 12px/1.5 var(--font-body); color: var(--ink); vertical-align: 1px; }
-.qz-card { grid-area: card; align-self: center; min-height: 180px; padding: 26px; border-radius: var(--radius); background: var(--paper); color: var(--ink); }
+.qz-jump { display: none; }
+.qz-account { grid-area: card; align-self: center; min-width: 0; outline: none; scroll-margin-top: 16px; }
+.qz-card { min-height: 180px; padding: 26px; border-radius: var(--radius); background: var(--paper); color: var(--ink); }
 .qz-card > h3 { margin: 0 0 18px; font: 600 22px/1.2 var(--font-display); letter-spacing: -0.02em; }
 .qz-card > h3 + p { margin: -8px 0 20px; font-size: 15px; line-height: 1.55; color: var(--stone); overflow-wrap: anywhere; }
 .qz-card > .qr-link { display: block; margin: 8px auto 0; }
@@ -3455,6 +3457,8 @@ body:has(.cf) .feedback-widget { display: none !important; }
 
 @media (max-width: 900px) {
   .qz-join { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'pitch' 'card' 'features'; grid-template-rows: none; gap: 28px; }
+  .qz-jump { display: flex; margin-bottom: 26px; }
+  .qz-pitch > p { margin-bottom: 20px; }
 }
 
 /* Resposta do empreiteiro */

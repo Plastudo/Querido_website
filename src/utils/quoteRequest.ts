@@ -113,7 +113,6 @@ export function shareTargets(link: Pick<QuoteLink, 'token' | 'expires_at'>, titl
     message,
     whatsapp: `https://wa.me/?text=${text}`,
     email: `mailto:?subject=${encodeURIComponent(`${t('Pedido de orçamento')}: ${title}`)}&body=${text}`,
-    sms: `sms:?&body=${text}`,
   };
 }
 
