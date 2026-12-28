@@ -108,7 +108,7 @@ export default function QuoteRequestDialog({ budgetId, title: defaultTitle, divi
   const [heading, intro] = needsSave
     ? [t('Guarde a obra primeiro'), t('O pedido é feito a partir da obra guardada, e há alterações por guardar.')]
     : {
-      list: [t('Pedidos de orçamento'), t('Crie um link para cada empreiteiro ou descarregue o pedido em PDF. Os seus preços nunca aparecem.')],
+      list: [t('Pedir orçamentos'), t('Crie um link para cada empreiteiro a quem quer pedir orçamento, ou descarregue um PDF que ele pode preencher. Os seus preços nunca aparecem.')],
       form: [t('Pedir orçamentos'), t('Dê algum contexto aos empreiteiros. No passo seguinte vê exatamente o que eles vão receber.')],
       review: [t('Rever o pedido'), t('É isto que o empreiteiro vê. Os preços e o seu orçamento-alvo não são enviados.')],
       view: [viewed?.content.title ?? '', t('Versão {{n}} do pedido, tal como o empreiteiro a vê.', { n: viewed?.version ?? 0 })],

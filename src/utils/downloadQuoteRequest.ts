@@ -1,12 +1,20 @@
 import type { QuoteContent } from '../types/quoteRequest';
 import { t } from '../i18n';
 import { loadDocumentFonts, measureText } from './documentFonts';
-import { exportPDF } from './exportPDF';
+import { renderPDF } from './exportPDF';
+import { addFormFields } from './formFields';
 import { fileSlug } from './projectName';
 import { buildRequestDocument } from './requestDocument';
 
 export async function downloadQuoteRequest(request: { version: number; createdAt: string; content: QuoteContent }) {
   const fonts = await loadDocumentFonts();
-  const name = `${t('pedido_orcamento')}_${fileSlug(request.content.title)}_v${request.version}.pdf`;
-  exportPDF(buildRequestDocument(request, new Date(), measureText), fonts, name);
+  const { doc, fields } = renderPDF(buildRequestDocument(request, new Date(), measureText), fonts);
+  const pdf = await addFormFields(doc.output('arraybuffer'), fields);
+
+  const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${t('pedido_orcamento')}_${fileSlug(request.content.title)}_v${request.version}.pdf`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

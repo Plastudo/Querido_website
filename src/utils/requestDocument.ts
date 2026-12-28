@@ -11,18 +11,20 @@ export const R = {
   replyTitle: 28, replyNoteLine: 17, replyNoteGap: 12,
 };
 
-/** Espaço para o empreiteiro preencher à mão; cada linha divide a largura pelos campos. */
-const REPLY_FIELDS: { labels: string[]; height: number }[] = [
-  { labels: ['Total sem IVA', 'Taxa de IVA', 'Total com IVA'], height: 54 },
-  { labels: ['Prazo de execução', 'Data de início possível', 'Validade da proposta'], height: 54 },
-  { labels: ['O que não está incluído'], height: 84 },
-  { labels: ['Observações'], height: 64 },
-  { labels: ['Empresa', 'Contacto', 'Data e assinatura'], height: 60 },
+interface ReplyRow { cells: { id: string; label: string }[]; height: number }
+
+/** Campos que o empreiteiro preenche; cada linha divide a largura pelos seus campos. */
+const REPLY_ROWS: ReplyRow[] = [
+  { cells: [{ id: 'total_sem_iva', label: 'Total sem IVA' }, { id: 'taxa_iva', label: 'Taxa de IVA' }, { id: 'total_com_iva', label: 'Total com IVA' }], height: 54 },
+  { cells: [{ id: 'prazo', label: 'Prazo de execução' }, { id: 'inicio', label: 'Data de início possível' }, { id: 'validade', label: 'Validade da proposta' }], height: 54 },
+  { cells: [{ id: 'exclusoes', label: 'O que não está incluído' }], height: 84 },
+  { cells: [{ id: 'observacoes', label: 'Observações' }], height: 72 },
+  { cells: [{ id: 'empresa', label: 'Empresa' }, { id: 'contacto', label: 'Contacto' }, { id: 'assinatura', label: 'Data e assinatura' }], height: 60 },
 ];
 
 export interface RequestDocument extends SheetDocument {
   intro: { rows: { label: string; lines: string[]; height: number }[]; height: number; notice: string[]; gap: number };
-  reply: { note: string[]; fields: { labels: string[]; height: number }[]; gap: number };
+  reply: { note: string[]; fields: ReplyRow[]; gap: number };
 }
 
 export function buildRequestDocument(
@@ -65,12 +67,12 @@ export function buildRequestDocument(
     }
   }
 
-  const note = wrap(
+  const note = [
+    t('Preencha este PDF no computador, no telemóvel ou à mão e devolva-o a quem lho enviou.'),
     `${t('Indique na resposta:')} ${REPLY_ITEMS.map(i => t(i)).join(' · ')}.`,
-    width, s => measure(s, 'body400', 12),
-  );
+  ].flatMap(line => wrap(line, width, s => measure(s, 'body400', 12)));
   const replyHeight = R.replyTitle + note.length * R.replyNoteLine + R.replyNoteGap
-    + REPLY_FIELDS.reduce((sum, f) => sum + f.height, 0);
+    + REPLY_ROWS.reduce((sum, f) => sum + f.height, 0);
   const replyGap = layout.reserve(replyHeight, M.summaryGap);
 
   return {
@@ -84,7 +86,7 @@ export function buildRequestDocument(
     ],
     footer: generatedAt(now),
     intro: { rows, height: boxHeight, notice, gap: introGap },
-    reply: { note, fields: REPLY_FIELDS, gap: replyGap },
+    reply: { note, fields: REPLY_ROWS, gap: replyGap },
     pages: layout.pages,
   };
 }

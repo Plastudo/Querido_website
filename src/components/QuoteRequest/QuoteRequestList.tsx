@@ -86,10 +86,11 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
       {isLatest && (
         <form className="qr-new" onSubmit={handleCreateLink}>
           <label className="qr-field">
-            <span>{t('Novo link: nome do empreiteiro')}</span>
+            <span>{t('A que empreiteiro vai pedir orçamento?')}</span>
             <input type="text" value={contractor} maxLength={80} placeholder={t('Ex.: Construções Silva & Filhos')} onChange={e => setContractor(e.target.value)} />
           </label>
           <button className="btn btn-primary btn--sm" disabled={isBusy}>{t('Criar link')}</button>
+          <p className="qr-hint">{t('O nome serve para saber de quem é cada link. O empreiteiro não precisa de ter conta.')}</p>
         </form>
       )}
 
@@ -101,7 +102,7 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
         </div>
       ) : (
         <div className="qr-pdf">
-          <button type="button" className="qr-link" disabled={isBusy} onClick={() => setConfirmsPdf(true)}>{t('Descarregar em PDF')}</button>
+          <button type="button" className="qr-link" disabled={isBusy} onClick={() => setConfirmsPdf(true)}>{t('Descarregar PDF preenchível')}</button>
           {request.pdf_downloaded_at && <span>{t('Descarregado a {{date}}', { date: shortDate(request.pdf_downloaded_at) })}</span>}
         </div>
       )}

@@ -289,6 +289,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               proposals={proposals}
               targetBudget={target}
               simulationTotal={grandTotal}
+              onRequestQuotes={onRequestQuotes}
               onAddProposal={onAddProposal}
               onEditProposal={onEditProposal}
               onDeleteProposal={onDeleteProposal}
@@ -308,7 +309,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
           <CostSplit divisions={divisions} />
           <div className="bw-side__block bw-quotes">
             <button className="btn btn-secondary btn--full" onClick={onRequestQuotes}>{t('Pedir orçamentos')}</button>
-            <p>{t('Envie a obra a empreiteiros, sem os preços.')}</p>
+            <p>{t('Envie a lista de trabalhos a empreiteiros, sem os seus preços.')}</p>
           </div>
           <div className="bw-side__block bw-actions">
             <button aria-label={t('Adicionar divisão')} onClick={onAddDivision}><span><Icon.StepPlus /></span>{t('Divisão')}</button>
@@ -544,6 +545,7 @@ interface ProposalsTabProps {
   proposals: ContractorProposal[];
   targetBudget: number;
   simulationTotal: number;
+  onRequestQuotes: () => void;
   onAddProposal: (divisionId: string) => void;
   onEditProposal: (id: string) => void;
   onDeleteProposal: (id: string) => void;
@@ -569,6 +571,15 @@ function ProposalsTab(p: ProposalsTabProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {p.proposals.length === 0 && (
+        <div className="bw-stack bw-ask">
+          <div>
+            <strong>{t('Ainda não tem orçamentos de empreiteiros?')}</strong>
+            <p>{t('Envie-lhes a lista de trabalhos desta obra, sem os seus preços, por link ou PDF.')}</p>
+          </div>
+          <button className="btn btn-primary btn--sm" onClick={p.onRequestQuotes}>{t('Pedir orçamentos')}</button>
+        </div>
+      )}
       <div className="bw-stack bw-best">
         <div>
           <div style={labelStyle}>{t('Melhor combinação de propostas')}</div>
