@@ -308,7 +308,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
           <TargetBudget target={target} total={grandTotal} onChange={onTargetBudgetChange} />
           <CostSplit divisions={divisions} />
           <div className="bw-side__block bw-quotes">
-            <button className="btn btn-secondary btn--full" onClick={onRequestQuotes}>{t('Pedir orçamentos')}</button>
+            <button className="btn btn-primary btn--full" onClick={onRequestQuotes}>{t('Pedir orçamentos')}</button>
             <p>{t('Envie a lista de trabalhos a empreiteiros, sem os seus preços.')}</p>
           </div>
           <div className="bw-side__block bw-actions">
@@ -577,7 +577,7 @@ function ProposalsTab(p: ProposalsTabProps) {
             <strong>{t('Ainda não tem orçamentos de empreiteiros?')}</strong>
             <p>{t('Envie-lhes a lista de trabalhos desta obra, sem os seus preços, por link ou PDF.')}</p>
           </div>
-          <button className="btn btn-primary btn--sm" onClick={p.onRequestQuotes}>{t('Pedir orçamentos')}</button>
+          <button className="btn btn-primary" onClick={p.onRequestQuotes}>{t('Pedir orçamentos')}</button>
         </div>
       )}
       <div className="bw-stack bw-best">
