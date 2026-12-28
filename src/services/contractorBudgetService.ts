@@ -11,24 +11,6 @@ export interface ContractorItemInput {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-/** Resolve the numeric divisions.id for each of the project's division prefixes
- *  (workType), preserving order, so a contractor budget can target the right division. */
-export async function fetchDivisionsByPrefix(
-  prefixes: string[],
-): Promise<Array<{ id: number; prefix: string; label: string }>> {
-  if (prefixes.length === 0) return [];
-  const { data, error } = await supabase
-    .from('divisions')
-    .select('id, prefix, label')
-    .in('prefix', prefixes);
-  if (error) throw new Error(error.message);
-
-  const byPrefix = new Map((data ?? []).map(d => [d.prefix as string, d]));
-  return prefixes
-    .map(p => byPrefix.get(p))
-    .filter((d): d is { id: number; prefix: string; label: string } => Boolean(d));
-}
-
 export async function fetchContractorBudgets(
   budgetId: string,
 ): Promise<ContractorBudgetWithItems[]> {
@@ -47,16 +29,29 @@ export async function fetchContractorBudgets(
 
 export async function createContractorBudget(
   budgetId: string,
-  divisionId: number,
+  divisionId: string,
   contractorName: string,
   items: ContractorItemInput[],
 ): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error(t('Utilizador não autenticado.'));
 
+  const { data: division, error: divErr } = await supabase
+    .from('client_budget_divisions')
+    .select('division_id')
+    .eq('id', divisionId)
+    .single();
+  if (divErr) throw new Error(divErr.message);
+
   const { data: contractorBudget, error: cbErr } = await supabase
     .from('contractor_budgets')
-    .insert({ budget_id: budgetId, division_id: divisionId, user_id: user.id, contractor_name: contractorName })
+    .insert({
+      budget_id: budgetId,
+      client_budget_division_id: divisionId,
+      division_id: division.division_id,
+      user_id: user.id,
+      contractor_name: contractorName,
+    })
     .select('id')
     .single();
   if (cbErr) throw new Error(cbErr.message);

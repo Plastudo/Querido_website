@@ -9,6 +9,7 @@ import { buildBudget, answersToHistory } from '../hooks/useSupabaseQuestionnaire
 import { liveBudgetToProjectBudget } from '../utils/budgetConverter';
 import { applyOverrides } from '../utils/budgetOverrides';
 import { customProjectName } from '../utils/projectName';
+import { navigationProject } from '../utils/divisions';
 import { t } from '../i18n';
 
 // ── Hook: load and reconstruct a saved budget from Supabase ──────────────────
@@ -34,7 +35,7 @@ function useLoadedBudget(savedBudgetId: string) {
               const prefix = d.divisions!.prefix!;
               const answers = d.answers as Record<string, string | number>;
               const overrides = d.overrides ?? {};
-              if (d.snapshot) return { workType: prefix, ...d.snapshot, answers, overrides };
+              if (d.snapshot) return { id: d.id, workType: prefix, ...d.snapshot, answers, overrides };
 
               const questions = await fetchQuestionnaire(prefix);
               const live = buildBudget(questions, answersToHistory(answers));
@@ -43,7 +44,7 @@ function useLoadedBudget(savedBudgetId: string) {
                 budget: applyOverrides(liveBudgetToProjectBudget(live), overrides),
               };
               await freezeDivision(d.id, snapshot);
-              return { workType: prefix, ...snapshot, answers, overrides };
+              return { id: d.id, workType: prefix, ...snapshot, answers, overrides };
             }),
         );
 
@@ -75,9 +76,8 @@ export default function ProjectBudget() {
   const { state } = useLocation();
   const navigate = useNavigate();
 
-  const s = state as { project?: Project; savedBudgetId?: string } | null;
-  const projectFromState = s?.project;
-  const savedBudgetId = s?.savedBudgetId;
+  const { project: projectFromState, savedBudgetId } = navigationProject(state);
+  const unsavedDivisionId = (state as { unsavedDivisionId?: string } | null)?.unsavedDivisionId;
 
   // Case 1: project already in state (coming from questionnaire)
   if (projectFromState && projectFromState.divisions.length > 0) {
@@ -85,6 +85,7 @@ export default function ProjectBudget() {
       <ConsolidatedBudgetView
         project={projectFromState}
         savedBudgetId={savedBudgetId}
+        unsavedDivisionId={unsavedDivisionId}
         onBack={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
         onAddDivision={(edited, sbid) => navigate('/', { state: { project: edited, savedBudgetId: sbid } })}
         onSaved={(saved, sbid) => navigate('/orcamento/obra', { replace: true, state: { project: saved, savedBudgetId: sbid } })}

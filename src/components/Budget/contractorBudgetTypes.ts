@@ -11,7 +11,8 @@ export interface DivisionAlinea {
 }
 
 export interface ProposalDivision {
-  id: number;
+  /** ProjectDivision.id */
+  id: string;
   label: string;
   items: DivisionAlinea[];
 }

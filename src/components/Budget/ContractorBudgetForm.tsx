@@ -74,14 +74,14 @@ interface Props {
   /** com mais do que uma, o formulário pergunta para qual é a proposta */
   divisions: ProposalDivision[];
   existing?: ContractorBudgetWithItems;
-  onSave: (divisionId: number, contractorName: string, items: ContractorItemInput[]) => Promise<void>;
+  onSave: (divisionId: string, contractorName: string, items: ContractorItemInput[]) => Promise<void>;
   onClose: () => void;
 }
 
 export default function ContractorBudgetForm({ divisions, existing, onSave, onClose }: Props) {
   const [contractorName, setContractorName] = useState(existing?.contractor_name ?? '');
   const [division, setDivision] = useState<ProposalDivision | null>(divisions.length === 1 ? divisions[0] : null);
-  const [rowsByDivision, setRowsByDivision] = useState<Record<number, RowState[]>>(
+  const [rowsByDivision, setRowsByDivision] = useState<Record<string, RowState[]>>(
     () => Object.fromEntries(divisions.map(d => [d.id, buildInitialRows(d.items, existing)])),
   );
   const rows = division ? rowsByDivision[division.id] : [];

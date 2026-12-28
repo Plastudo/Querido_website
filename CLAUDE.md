@@ -31,6 +31,8 @@ src/
 
 Tabelas principais: `divisions`, `questions`, `options`, `costs`, `question_rules`, `budget_items`.
 
+Obras dos clientes: `client_budgets`, `client_budget_divisions`, `contractor_budgets`, `contractor_budget_items`. Uma obra pode ter várias divisões do mesmo tipo: `client_budget_divisions.id` (`ProjectDivision.id`) identifica a divisão concreta e `workType` só o tipo. As alíneas só são únicas com a divisão (`itemKey`).
+
 As perguntas usam índices hierárquicos tipo `2.1`, `2.1.1`. O prefixo identifica a divisão (ex: `2` = cozinha).
 
 Tipos de pergunta: `choice`, `multi_choice`, `boolean`, `numeric`, `text`.

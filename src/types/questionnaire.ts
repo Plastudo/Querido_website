@@ -91,6 +91,7 @@ export interface ClientBudgetDivision {
   id: string;
   budget_id: string;
   division_id: number;
+  position: number;
   answers: Record<string, QuestionnaireAnswer>;
   overrides?: BudgetOverrides;
   snapshot?: SavedDivision | null;
@@ -103,13 +104,14 @@ export interface ClientBudgetWithDivisions extends ClientBudget {
 }
 
 // ── Contractor budget persistence ─────────────────────────────────────────────
-// A contractor budget targets a single division; its items mirror the system
+// A contractor budget targets one division of the project; its items mirror the system
 // budget's own line items (alíneas), keyed by option_id.
 
 export interface ContractorBudget {
   id: string;
   budget_id: string;
   division_id: number;
+  client_budget_division_id: string;
   user_id: string;
   contractor_name: string;
   created_at: string;

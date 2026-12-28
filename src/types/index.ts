@@ -108,8 +108,13 @@ export interface ItemOverride {
 export type BudgetOverrides = Record<string, ItemOverride>;
 
 export interface ProjectDivision {
+  /** Identifica esta divisão na obra; o mesmo que client_budget_divisions.id */
+  id: string;
+  /** Tipo de divisão (divisions.prefix); pode repetir-se na mesma obra */
   workType: string;
   label: string;
+  /** Nome dado pelo cliente; sem ele usa-se o automático (ver divisionNames) */
+  name?: string;
   budget: Budget;
   /** Raw questionnaire answers — used for Supabase persistence and budget recalculation */
   answers?: Record<string, string | number>;
@@ -119,6 +124,7 @@ export interface ProjectDivision {
 /** O que o cliente guardou, com os preços desse dia. Não depende do questionário atual. */
 export interface SavedDivision {
   label: string;
+  name?: string;
   budget: Budget;
 }
 
