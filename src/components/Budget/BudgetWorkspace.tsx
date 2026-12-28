@@ -369,7 +369,7 @@ function SimulationTab(p: SimulationTabProps) {
               style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', alignItems: 'center', gap: 16, padding: '15px 24px' }}
             >
               <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
-              <div style={{ minWidth: 0 }}>
+              <div className="bw-div__name" style={{ minWidth: 0 }}>
                 <EditableName
                   name={d.label}
                   font={DIVISION_FONT}
@@ -382,7 +382,7 @@ function SimulationTab(p: SimulationTabProps) {
                 </EditableName>
                 <div style={{ marginTop: 4, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{countItems(d)} {t('alíneas')}</div>
               </div>
-              <div style={{ textAlign: 'right' }}>
+              <div className="bw-div__total" style={{ textAlign: 'right' }}>
                 <div style={{ ...labelStyle, color: STONE_SOFT }}>{t('Subtotal')}</div>
                 <div style={{ marginTop: 3, font: `700 20px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: CLAY, fontVariantNumeric: 'tabular-nums' }}>{eur(total)}</div>
               </div>
@@ -588,13 +588,13 @@ function ProposalsTab(p: ProposalsTabProps) {
           <div key={d.id} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
             <div className="bw-div" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 16, padding: '15px 24px', borderBottom: `1px solid ${LINE}` }}>
               <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
-              <div style={{ minWidth: 0 }}>
+              <div className="bw-div__name" style={{ minWidth: 0 }}>
                 <h2 className="bw-title" style={DIVISION_FONT}>{d.label}</h2>
                 <div style={{ marginTop: 4, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>
                   {offers.length === 0 ? t('sem propostas') : `${offers.length} ${offers.length === 1 ? t('proposta') : t('propostas')}`}
                 </div>
               </div>
-              <div style={{ textAlign: 'right' }}>
+              <div className="bw-div__total" style={{ textAlign: 'right' }}>
                 <div className="bw-sim-label" style={{ ...labelStyle, color: STONE_SOFT }}>{t('Simulação Pato + Bravo')}</div>
                 <div style={{ marginTop: 3, font: `700 20px ${F_DISPLAY}`, letterSpacing: '-0.03em', color: STONE, fontVariantNumeric: 'tabular-nums' }}>{eur(simTotal)}</div>
               </div>
