@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import QuoteRequestContent from '../components/QuoteRequest/QuoteRequestContent';
 import QuoteResponseForm from '../components/QuoteRequest/QuoteResponseForm';
 import QuoteResponseSummary from '../components/QuoteRequest/QuoteResponseSummary';
+import QuoteSent from '../components/QuoteRequest/QuoteSent';
 import i18n, { isEnglish, t, tc } from '../i18n';
 import { fetchPublicQuoteRequest, markQuoteLinkOpened } from '../services/quoteRequestService';
 import { submitQuoteResponse, type SubmitStatus } from '../services/quoteResponseService';
@@ -163,17 +164,24 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
     ? content.divisions.flatMap(d => d.sections.flatMap(s => s.items)).filter(i => !draft.lines[i.id]?.value.trim() && !draft.lines[i.id]?.excluded).length
     : 0;
 
+  if (step === 'sent' && response) {
+    return (
+      <div ref={topRef} tabIndex={-1} className="qr-step">
+        <QuoteSent token={token} request={request} response={response} onEdit={startForm} onShowRequest={() => go('request')} />
+      </div>
+    );
+  }
+
   return (
     <div ref={topRef} tabIndex={-1} className="qr-step">
       <div className="qr-page__head">
         <span className="q-label">{step === 'request' ? t('Pedido de orçamento') : t('Proposta')}</span>
-        <h1>{step === 'review' ? t('Confirme antes de enviar') : step === 'sent' ? t('Proposta enviada') : tc(content.title)}</h1>
+        <h1>{step === 'review' ? t('Confirme antes de enviar') : tc(content.title)}</h1>
         {step === 'request' && (
           <p>{t('Para {{name}}', { name: request.contractor_name })} · {longDate(request.created_at)} · {t('Versão')} {request.version}</p>
         )}
         {step === 'form' && <p>{t('Só quem lhe enviou o pedido vê a sua proposta.')}</p>}
         {step === 'review' && <p>{t('É isto que o cliente vai receber.')}</p>}
-        {step === 'sent' && <p>{t('O cliente já a pode ver. Se precisar de mudar alguma coisa, volte a este link e corrija-a até {{date}}.', { date: longDate(request.expires_at) })}</p>}
 
         {step === 'request' && (
           <>
@@ -185,8 +193,11 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
                 {draft ? t('Continuar a proposta') : response ? t('Corrigir a proposta') : t('Responder com preço')}
               </button>
               {response && <button className="btn btn-secondary" onClick={() => go('sent')}>{t('Ver a proposta enviada')}</button>}
-              <button className="btn btn-secondary" onClick={download} disabled={isBusy}>{t('Descarregar PDF')}</button>
             </div>
+            <p className="qr-page__pdf">
+              {t('Prefere responder no ficheiro? Preencha os campos do PDF e devolva-o a quem lho enviou.')}{' '}
+              <button type="button" className="qr-link" onClick={download} disabled={isBusy}>{t('Descarregar PDF')}</button>
+            </p>
             {failure && <p className="qr-error" role="alert">{failure}</p>}
           </>
         )}
@@ -195,7 +206,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
       {step === 'request' && (
         <>
           <QuoteRequestContent content={content} />
-          <p className="qr-hint">{t('Responda aqui ou preencha o PDF e devolva-o a quem lho enviou.')} {t('Este link é válido até {{date}}.', { date: longDate(request.expires_at) })}</p>
+          <p className="qr-hint">{t('Este link é válido até {{date}}.', { date: longDate(request.expires_at) })}</p>
           <button className="btn btn-primary" onClick={startForm}>
             {draft ? t('Continuar a proposta') : response ? t('Corrigir a proposta') : t('Responder com preço')}
           </button>
@@ -231,15 +242,6 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
         </>
       )}
 
-      {step === 'sent' && response && (
-        <>
-          <QuoteResponseSummary content={content} response={response.content} attachment={response.attachment_name} />
-          <div className="qr-page__actions">
-            <button className="btn btn-secondary" onClick={startForm}>{t('Corrigir a proposta')}</button>
-            <button className="btn btn-secondary" onClick={() => go('request')}>{t('Ver pedido')}</button>
-          </div>
-        </>
-      )}
     </div>
   );
 }

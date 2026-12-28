@@ -1,21 +1,27 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
+import { ConfirmEmailError } from '../../services/authService';
 import { t } from '../../i18n';
 
 interface Props {
   onSwitchToLogin: () => void;
+  initialName?: string;
+  initialEmail?: string;
+  /** Um empreiteiro pode registar-se com o nome da empresa */
+  isContractor?: boolean;
 }
 
-export default function RegisterForm({ onSwitchToLogin }: Props) {
+export default function RegisterForm({ onSwitchToLogin, initialName = '', initialEmail = '', isContractor = false }: Props) {
   const { register } = useAuth();
 
-  const [name, setName]           = useState('');
-  const [email, setEmail]         = useState('');
+  const [name, setName]           = useState(initialName);
+  const [email, setEmail]         = useState(initialEmail);
   const [password, setPassword]   = useState('');
   const [confirm, setConfirm]     = useState('');
   const [terms, setTerms]         = useState(false);
   const [error, setError]         = useState('');
   const [loading, setLoading]     = useState(false);
+  const [confirmsEmail, setConfirmsEmail] = useState(false);
 
   // ── Força da password ─────────────────────────────────────────────────────
 
@@ -35,7 +41,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
   // ── Validação cliente ─────────────────────────────────────────────────────
 
   function validate(): string | null {
-    if (!name.trim()) return t('Introduza o seu nome completo.');
+    if (!name.trim()) return isContractor ? t('Indique o nome ou a empresa.') : t('Introduza o seu nome completo.');
     if (!email.trim()) return t('Introduza o seu email.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return t('Formato de email inválido.');
     if (password.length < 8) return t('A palavra-passe deve ter pelo menos 8 caracteres.');
@@ -55,10 +61,24 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
     try {
       await register(name.trim(), email.trim(), password);
     } catch (err) {
+      if (err instanceof ConfirmEmailError) { setConfirmsEmail(true); return; }
       setError(err instanceof Error ? err.message : t('Erro ao criar conta.'));
     } finally {
       setLoading(false);
     }
+  }
+
+  if (confirmsEmail) {
+    return (
+      <div role="status">
+        <div className="form-success">
+          <span>
+            <strong>{t('Falta confirmar o email.')}</strong> {t('Abra a mensagem que enviámos para {{email}} e carregue no link para ativar a conta. Veja também na pasta de spam.', { email: email.trim() })}
+          </span>
+        </div>
+        <button type="button" className="btn btn-secondary btn--full" onClick={onSwitchToLogin}>{t('Já confirmei, entrar')}</button>
+      </div>
+    );
   }
 
   return (
@@ -74,7 +94,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
       )}
 
       <div className="form-field">
-        <label htmlFor="reg-name" className="form-label">{t('Nome completo')}</label>
+        <label htmlFor="reg-name" className="form-label">{isContractor ? t('Nome ou empresa') : t('Nome completo')}</label>
         <input
           id="reg-name"
           type="text"

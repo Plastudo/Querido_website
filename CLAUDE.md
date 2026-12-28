@@ -41,6 +41,8 @@ Tipos de pergunta: `choice`, `multi_choice`, `boolean`, `numeric`, `text`.
 
 Respostas dos empreiteiros: `quote_responses` (uma linha por versão; sem `link_id` quando vem de um PDF carregado pelo cliente) e `quote_uploads`. O servidor valida e recalcula tudo em `_quote_response_content`. As propostas mostradas ao cliente juntam estas respostas e as `contractor_budgets` manuais em `utils/proposals.ts`, sempre sem IVA. Os PDFs ficam no bucket privado `quote-files`, que só o dono da obra lê.
 
+Contas de empreiteiros: `contractor_quotes` liga um link respondido à conta de quem respondeu, só pelas funções `*_contractor_quote*`. A conta é igual às outras, com `user_metadata.contractor` só para a navegação. Página: `/propostas-enviadas`.
+
 ## Admin Editor
 
 Rota `/admin/editor/:prefix` — cria e edita perguntas por divisão. Cada opção pode ter custos (material, mão-de-obra, overhead), fórmula de quantidade, e descrição no orçamento.

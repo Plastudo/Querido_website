@@ -10,6 +10,33 @@ export const MATERIALS = [
   { value: 'discuss', label: 'A combinar' },
 ] as const;
 
+const monthLabel = (month: string) =>
+  new Date(`${month}-01T12:00:00`).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' });
+
+const DATES: Record<string, string> = { asap: 'Assim que possível', flexible: 'Ainda sem data' };
+const FLOORS: Record<string, string> = { house: 'Moradia', basement: 'Cave', '0': 'Rés do chão' };
+const TOP_FLOOR = 25;
+
+/** Os pedidos antigos têm texto livre, que se mostra tal como foi escrito. */
+export const dateLabel = (value: string) =>
+  DATES[value] ? t(DATES[value]) : /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? monthLabel(value) : value;
+
+export const floorLabel = (value: string) =>
+  FLOORS[value] ? t(FLOORS[value]) : /^\d{1,2}$/.test(value) ? t('{{n}}.º andar', { n: value }) : value;
+
+/** "Assim que possível" e os próximos 12 meses, a começar neste */
+export function dateOptions(): string[] {
+  const today = new Date();
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+  return ['asap', ...months, 'flexible'];
+}
+
+export const floorOptions = (): string[] =>
+  ['house', 'basement', '0', ...Array.from({ length: TOP_FLOOR }, (_, i) => String(i + 1))];
+
 export const MEASURES_NOTICE = 'As medidas foram indicadas pelo cliente e devem ser validadas em visita.';
 
 export const REPLY_ITEMS = [
@@ -42,8 +69,8 @@ export function contextRows(context: QuoteContext): { label: string; value: stri
     { label: t('Contacto'), value: context.contact },
     { label: t('Morada'), value: context.address },
     { label: t('Zona'), value: context.zone },
-    { label: t('Data pretendida'), value: context.date },
-    { label: t('Andar'), value: context.floor },
+    { label: t('Data pretendida'), value: context.date && dateLabel(context.date) },
+    { label: t('Andar'), value: context.floor && floorLabel(context.floor) },
     { label: t('Elevador'), value: option(YES_NO, context.elevator) },
     { label: t('Casa habitada durante a obra'), value: option(YES_NO, context.occupied) },
     { label: t('Quem compra os materiais'), value: option(MATERIALS, context.materials) },
@@ -75,6 +102,20 @@ export const linkStatus = (link: QuoteLink): LinkStatus => {
 };
 
 export const quoteLinkUrl = (token: string) => `${window.location.origin}/pedido/${token}`;
+
+/** A mensagem e as ligações que abrem cada aplicação com ela já escrita */
+export function shareTargets(link: Pick<QuoteLink, 'token' | 'expires_at'>, title: string) {
+  const message = t('Olá! Estou a pedir orçamentos para "{{title}}". Pode ver os trabalhos e responder com os seus preços aqui, sem criar conta, até {{date}}: {{url}}', {
+    title, date: longDate(link.expires_at), url: quoteLinkUrl(link.token),
+  });
+  const text = encodeURIComponent(message);
+  return {
+    message,
+    whatsapp: `https://wa.me/?text=${text}`,
+    email: `mailto:?subject=${encodeURIComponent(`${t('Pedido de orçamento')}: ${title}`)}&body=${text}`,
+    sms: `sms:?&body=${text}`,
+  };
+}
 
 /** A obra que está no ecrã é a mesma que está gravada? */
 export function matchesSaved(divisions: ProjectDivision[], saved: QuoteDivision[]): boolean {

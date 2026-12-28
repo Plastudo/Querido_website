@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { QuoteLink, QuoteRequest } from '../../types/quoteRequest';
-import { t } from '../../i18n';
+import { t, tc } from '../../i18n';
 import { createQuoteLink, disableQuoteLink, markQuotePdfDownloaded } from '../../services/quoteRequestService';
 import { downloadQuoteRequest } from '../../utils/downloadQuoteRequest';
-import { linkStatus, longDate, quoteLinkUrl, shortDate } from '../../utils/quoteRequest';
+import { linkStatus, longDate, shortDate } from '../../utils/quoteRequest';
+import ShareLink from './ShareLink';
 
 interface Props {
   requests: QuoteRequest[];
@@ -26,11 +27,14 @@ export default function QuoteRequestList({ requests, onChanged, onOpen }: Props)
   );
 }
 
+const showWarning = (box: HTMLElement | null) => box?.scrollIntoView({ block: 'nearest' });
+
 function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request: QuoteRequest; isLatest?: boolean } & Omit<Props, 'requests'>) {
   const [contractor, setContractor] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmsPdf, setConfirmsPdf] = useState(false);
+  const [sharedId, setSharedId] = useState<string | null>(null);
 
   const run = async (action: () => Promise<unknown>, message: string) => {
     setError(null);
@@ -49,7 +53,7 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
     e.preventDefault();
     if (!contractor.trim()) { setError(t('Indique o nome do empreiteiro.')); return; }
     void run(async () => {
-      await createQuoteLink(request.id, contractor.trim());
+      setSharedId(await createQuoteLink(request.id, contractor.trim()));
       setContractor('');
     }, t('Não foi possível criar o link. Tente novamente.'));
   };
@@ -79,7 +83,17 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
 
       {request.links.length > 0 && (
         <ul className="qr-links">
-          {request.links.map(link => <LinkRow key={link.id} link={link} isBusy={isBusy} onDisable={() => handleDisable(link)} />)}
+          {request.links.map(link => (
+            <LinkRow
+              key={link.id}
+              link={link}
+              title={tc(request.content.title)}
+              isBusy={isBusy}
+              isSharing={sharedId === link.id}
+              onShare={() => setSharedId(id => (id === link.id ? null : link.id))}
+              onDisable={() => handleDisable(link)}
+            />
+          ))}
         </ul>
       )}
 
@@ -95,14 +109,15 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
       )}
 
       {confirmsPdf ? (
-        <div className="qr-warning" role="alert">
+        <div ref={showWarning} className="qr-warning" role="alert">
           <p>{t('Depois de enviado, um PDF não pode ser desativado nem atualizado. Se quiser controlar o acesso, envie um link.')}</p>
           <button type="button" className="btn btn-primary btn--sm" onClick={handlePdf}>{t('Descarregar mesmo assim')}</button>
           <button type="button" className="btn btn-secondary btn--sm" onClick={() => setConfirmsPdf(false)}>{t('Cancelar')}</button>
         </div>
       ) : (
         <div className="qr-pdf">
-          <button type="button" className="qr-link" disabled={isBusy} onClick={() => setConfirmsPdf(true)}>{t('Descarregar PDF preenchível')}</button>
+          <p>{t('Prefere enviar um ficheiro? O empreiteiro pode preencher os preços no próprio PDF e devolvê-lo.')}</p>
+          <button type="button" className="qr-link" disabled={isBusy} onClick={() => setConfirmsPdf(true)}>{t('Descarregar PDF')}</button>
           {request.pdf_downloaded_at && <span>{t('Descarregado a {{date}}', { date: shortDate(request.pdf_downloaded_at) })}</span>}
         </div>
       )}
@@ -112,10 +127,17 @@ function RequestCard({ request, isLatest = false, onChanged, onOpen }: { request
   );
 }
 
-function LinkRow({ link, isBusy, onDisable }: { link: QuoteLink; isBusy: boolean; onDisable: () => void }) {
-  const [copied, setCopied] = useState(false);
+interface LinkRowProps {
+  link: QuoteLink;
+  title: string;
+  isBusy: boolean;
+  isSharing: boolean;
+  onShare: () => void;
+  onDisable: () => void;
+}
+
+function LinkRow({ link, title, isBusy, isSharing, onShare, onDisable }: LinkRowProps) {
   const status = linkStatus(link);
-  const url = quoteLinkUrl(link.token);
   const isActive = status !== 'disabled' && new Date(link.expires_at) > new Date();
 
   const statusText = {
@@ -126,20 +148,6 @@ function LinkRow({ link, isBusy, onDisable }: { link: QuoteLink; isBusy: boolean
     expired: () => t('Expirado a {{date}}', { date: shortDate(link.expires_at) }),
   }[status]();
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      prompt(t('Copie o link:'), url);
-    }
-  };
-
-  const share = () => {
-    navigator.share({ title: t('Pedido de orçamento'), url }).catch(() => {});
-  };
-
   return (
     <li>
       <div>
@@ -148,15 +156,11 @@ function LinkRow({ link, isBusy, onDisable }: { link: QuoteLink; isBusy: boolean
       </div>
       {isActive && (
         <div className="qr-links__actions">
-          <button type="button" className="bw-pill" aria-label={t('Copiar o link de {{name}}', { name: link.contractor_name })} onClick={copy}>
-            <span aria-live="polite">{copied ? t('Copiado') : t('Copiar link')}</span>
-          </button>
-          {'share' in navigator && (
-            <button type="button" className="bw-pill" aria-label={t('Partilhar o link de {{name}}', { name: link.contractor_name })} onClick={share}>{t('Partilhar')}</button>
-          )}
+          <button type="button" className="bw-pill" aria-expanded={isSharing} aria-label={t('Enviar o link de {{name}}', { name: link.contractor_name })} onClick={onShare}>{t('Enviar link')}</button>
           <button type="button" className="qr-link qr-link--danger" disabled={isBusy} aria-label={t('Desativar o link de {{name}}', { name: link.contractor_name })} onClick={onDisable}>{t('Desativar')}</button>
         </div>
       )}
+      {isActive && isSharing && <ShareLink link={link} title={title} />}
     </li>
   );
 }

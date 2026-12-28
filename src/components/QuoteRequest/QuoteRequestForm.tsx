@@ -1,7 +1,7 @@
 import type { QuoteContext } from '../../types/quoteRequest';
 import { t } from '../../i18n';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
-import { MATERIALS, YES_NO } from '../../utils/quoteRequest';
+import { dateLabel, dateOptions, floorLabel, floorOptions, MATERIALS, YES_NO } from '../../utils/quoteRequest';
 
 interface Props {
   title: string;
@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function QuoteRequestForm({ title, context, onTitleChange, onContextChange }: Props) {
-  const text = (key: 'zone' | 'date' | 'floor' | 'name' | 'contact' | 'address', label: string, maxLength: number, placeholder?: string) => (
+  const text = (key: 'zone' | 'name' | 'contact' | 'address', label: string, maxLength: number, placeholder?: string) => (
     <label className="qr-field">
       <span>{label}</span>
       <input
@@ -20,6 +20,20 @@ export default function QuoteRequestForm({ title, context, onTitleChange, onCont
       />
     </label>
   );
+
+  const select = (key: 'date' | 'floor', label: string, options: string[], labelOf: (value: string) => string) => {
+    const value = context[key] ?? '';
+    return (
+      <label className="qr-field">
+        <span>{label}</span>
+        <select value={value} onChange={e => onContextChange({ ...context, [key]: e.target.value })}>
+          <option value="">{t('Escolher')}</option>
+          {value && !options.includes(value) && <option value={value}>{labelOf(value)}</option>}
+          {options.map(o => <option key={o} value={o}>{labelOf(o)}</option>)}
+        </select>
+      </label>
+    );
+  };
 
   const choice = (key: 'elevator' | 'occupied' | 'materials', label: string, options: readonly { value: string; label: string }[]) => (
     <div className="qr-field" role="group" aria-labelledby={`qr-${key}`}>
@@ -47,8 +61,8 @@ export default function QuoteRequestForm({ title, context, onTitleChange, onCont
       <h3 className="qr-heading">{t('Sobre a obra')} <small>{t('opcional')}</small></h3>
       <div className="qr-fields">
         {text('zone', t('Zona'), 120, t('Ex.: Porto, Bonfim'))}
-        {text('date', t('Data pretendida'), 80, t('Ex.: março, ou assim que possível'))}
-        {text('floor', t('Andar'), 60, t('Ex.: 3.º andar'))}
+        {select('date', t('Data pretendida'), dateOptions(), dateLabel)}
+        {select('floor', t('Andar'), floorOptions(), floorLabel)}
         {choice('elevator', t('Elevador'), YES_NO)}
         {choice('occupied', t('Casa habitada durante a obra'), YES_NO)}
         {choice('materials', t('Quem compra os materiais'), MATERIALS)}

@@ -116,4 +116,15 @@ export interface QuoteResponse {
   request: Pick<QuoteRequest, 'id' | 'version' | 'content'>;
 }
 
+/** Uma proposta guardada na conta do empreiteiro */
+export interface ContractorQuote {
+  id: string;
+  status: 'active' | 'expired' | 'disabled';
+  /** Só enquanto o pedido está aberto */
+  token: string | null;
+  expires_at: string;
+  content: QuoteContent;
+  response: SubmittedResponse;
+}
+
 export type SubmittedResponse = Pick<QuoteResponse, 'version' | 'content' | 'attachment_path' | 'attachment_name' | 'created_at'>;

@@ -39,16 +39,16 @@ export default function Navbar() {
       <div className="navbar__actions">
         {isAuthenticated ? (
           <Link
-            to="/area-cliente"
+            to={user!.isContractor ? '/propostas-enviadas' : '/area-cliente'}
             className="btn btn-ghost btn--sm"
             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
           >
             <svg className="navbar__folder" width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
-            <span className="navbar__wide">{t('Os meus orçamentos')}</span>
-            <span className="navbar__narrow">{t('Orçamentos')}</span>
-            {count > 0 && (
+            <span className="navbar__wide">{user!.isContractor ? t('Propostas enviadas') : t('Os meus orçamentos')}</span>
+            <span className="navbar__narrow">{user!.isContractor ? t('Propostas') : t('Orçamentos')}</span>
+            {count > 0 && !user!.isContractor && (
               <span className="navbar__count" style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 minWidth: 18, height: 18, borderRadius: 'var(--radius-sm)',
@@ -64,7 +64,7 @@ export default function Navbar() {
         ) : null}
 
         {isAuthenticated ? (
-          <UserMenu name={user!.name} initials={initials} isAdmin={isAdmin} onLogout={logout} />
+          <UserMenu name={user!.name} initials={initials} isAdmin={isAdmin} isContractor={user!.isContractor} onLogout={logout} />
         ) : (
           <button
             className="btn btn-secondary btn--sm"
@@ -86,10 +86,11 @@ interface UserMenuProps {
   name: string;
   initials: string;
   isAdmin: boolean;
+  isContractor: boolean;
   onLogout: () => void;
 }
 
-function UserMenu({ name, initials, isAdmin, onLogout }: UserMenuProps) {
+function UserMenu({ name, initials, isAdmin, isContractor, onLogout }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -131,6 +132,7 @@ function UserMenu({ name, initials, isAdmin, onLogout }: UserMenuProps) {
       {isOpen && (
         <div className="navbar__menu">
           <span>{name}</span>
+          {isContractor && <Link to="/area-cliente">{t('Os meus orçamentos')}</Link>}
           {isAdmin && <Link to="/admin">Admin</Link>}
           <button type="button" onClick={onLogout}>{t('Sair')}</button>
         </div>

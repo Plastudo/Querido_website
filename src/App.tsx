@@ -13,9 +13,11 @@ import ClientArea from './pages/ClientArea';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import LegalPending from './pages/LegalPending';
+import ContractorQuotes from './pages/ContractorQuotes';
 import QuoteRequestPage from './pages/QuoteRequestPage';
 import NotFound from './pages/NotFound';
 import { useDivisions } from './hooks/useDivisions';
+import SavePendingQuote from './components/QuoteRequest/SavePendingQuote';
 import FeedbackWidget from './components/FeedbackWidget';
 import { t } from './i18n';
 
@@ -57,6 +59,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <FeedbackWidget />
+      <SavePendingQuote />
       <Routes>
         {/* ── Main app ──────────────────────────────────────────────────────── */}
         <Route element={<MainLayout />}>
@@ -64,6 +67,7 @@ export default function App() {
           <Route path="/questionario-v2/:prefix" element={<SupabaseQuestionnairePage />} />
           <Route path="/orcamento/obra" element={<ProjectBudget />} />
           <Route path="/area-cliente" element={<ProtectedRoute><ClientArea /></ProtectedRoute>} />
+          <Route path="/propostas-enviadas" element={<ProtectedRoute><ContractorQuotes /></ProtectedRoute>} />
           <Route path="/sobre" element={<About />} />
           <Route path="/contacto" element={<Contact />} />
           <Route path="/termos" element={<LegalPending title={t('Termos e Condições')} />} />

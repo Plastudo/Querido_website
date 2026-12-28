@@ -6,7 +6,7 @@ import React, {
 } from 'react';
 import { supabase } from '../lib/supabase';
 import * as authService from '../services/authService';
-import type { AuthUser } from '../services/authService';
+import { toAuthUser, type AuthUser } from '../services/authService';
 import { AuthContext, type AuthMode } from '../hooks/useAuth';
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
@@ -113,14 +113,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-// ─── Utilitário interno ───────────────────────────────────────────────────────
-
-function toAuthUser(user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): AuthUser {
-  return {
-    id: user.id,
-    name: (user.user_metadata?.['name'] as string | undefined) ?? user.email ?? '',
-    email: user.email ?? '',
-  };
 }
