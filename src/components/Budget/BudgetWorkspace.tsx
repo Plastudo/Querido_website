@@ -36,7 +36,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_PROJECT_NAME } from '../../utils/projectName';
-import { itemKey } from '../../utils/divisions';
+import { itemKey, MAX_DIVISION_NAME } from '../../utils/divisions';
 import type { BudgetItem, ProjectDivision } from '../../types';
 import { unitLabel } from '../../utils/units';
 import QuantityStepper, { NumberInput } from '../QuantityStepper';
@@ -238,6 +238,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
             font={TITLE_FONT}
             editLabel={t('Mudar o nome da obra')}
             fieldLabel={t('Nome da obra')}
+            maxLength={MAX_PROJECT_NAME}
             onChange={onProjectTitleChange}
           />
           <span className="bw-head__status" style={{ color: needsSave ? INK : STONE }}>
@@ -374,6 +375,7 @@ function SimulationTab(p: SimulationTabProps) {
                   font={DIVISION_FONT}
                   editLabel={t('Mudar o nome da divisão: {{name}}', { name: d.label })}
                   fieldLabel={t('Nome da divisão')}
+                  maxLength={MAX_DIVISION_NAME}
                   onChange={name => p.onDivisionNameChange(d.id, name)}
                 >
                   <button type="button" className="bw-div__toggle" aria-expanded={isOpen} onClick={() => p.onToggleDivision(di)}>{d.label}</button>
@@ -586,8 +588,8 @@ function ProposalsTab(p: ProposalsTabProps) {
           <div key={d.id} style={{ background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: CARD_RADIUS, overflow: 'hidden' }}>
             <div className="bw-div" style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto', alignItems: 'center', gap: 16, padding: '15px 24px', borderBottom: `1px solid ${LINE}` }}>
               <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: CLAY, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `700 12px ${F_MONO}`, color: '#fff' }}>{di + 1}</div>
-              <div>
-                <div style={{ font: `600 18px/1.1 ${F_DISPLAY}`, letterSpacing: '-0.025em', color: INK }}>{d.label}</div>
+              <div style={{ minWidth: 0 }}>
+                <h2 className="bw-title" style={DIVISION_FONT}>{d.label}</h2>
                 <div style={{ marginTop: 4, font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>
                   {offers.length === 0 ? t('sem propostas') : `${offers.length} ${offers.length === 1 ? t('proposta') : t('propostas')}`}
                 </div>
@@ -1055,12 +1057,13 @@ interface EditableNameProps {
   font: React.CSSProperties;
   editLabel: string;
   fieldLabel: string;
+  maxLength: number;
   onChange: (name: string) => void;
   /** o que mostrar em vez do nome simples */
   children?: React.ReactNode;
 }
 
-function EditableName({ as: Tag = 'h2', name, font, editLabel, fieldLabel, onChange, children }: EditableNameProps) {
+function EditableName({ as: Tag = 'h2', name, font, editLabel, fieldLabel, maxLength, onChange, children }: EditableNameProps) {
   const [draft, setDraft] = useState<string | null>(null);
 
   if (draft === null) {
@@ -1081,7 +1084,7 @@ function EditableName({ as: Tag = 'h2', name, font, editLabel, fieldLabel, onCha
         <input
           aria-label={fieldLabel}
           autoFocus
-          maxLength={MAX_PROJECT_NAME}
+          maxLength={maxLength}
           value={draft}
           onFocus={e => e.target.select()}
           onChange={e => setDraft(e.target.value)}
@@ -1093,7 +1096,7 @@ function EditableName({ as: Tag = 'h2', name, font, editLabel, fieldLabel, onCha
           style={{ ...font, lineHeight: 1.25 }}
         />
       </div>
-      <span style={{ font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{draft.length}/{MAX_PROJECT_NAME}</span>
+      <span style={{ font: `400 11px ${F_MONO}`, color: STONE_SOFT }}>{draft.length}/{maxLength}</span>
     </div>
   );
 }

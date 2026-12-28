@@ -1,6 +1,9 @@
 import { tc } from '../i18n';
 import type { Project, ProjectDivision } from '../types';
 
+/** Para o nome não deformar o cartão da divisão, sobretudo em telemóvel. */
+export const MAX_DIVISION_NAME = 24;
+
 /** Nomes a mostrar. As divisões repetidas são numeradas pela ordem na obra: "Casa de banho 1", "Casa de banho 2". */
 export function divisionNames(divisions: Pick<ProjectDivision, 'label' | 'name'>[]): string[] {
   return divisions.map((d, i) => {

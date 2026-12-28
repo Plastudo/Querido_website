@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { customProjectName, projectName, storedProjectName } from '../../utils/projectName';
-import { divisionNames, itemKey, withNewIds } from '../../utils/divisions';
+import { divisionNames, itemKey, MAX_DIVISION_NAME, withNewIds } from '../../utils/divisions';
 import type { Project, ProjectDivision, BudgetItem, ItemOverride } from '../../types';
 import { unitLabel } from '../../utils/units';
 import type { PDFData } from '../../utils/budgetDocument';
@@ -210,7 +210,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const names = divisionNames(divisions);
 
   const handleDivisionNameChange = (divisionId: string, value: string) => {
-    const typed = value.trim();
+    const typed = value.trim().slice(0, MAX_DIVISION_NAME).trim();
     const automatic = divisionNames(divisions.map(d => (d.id === divisionId ? { ...d, name: undefined } : d)));
     setDivisions(prev => prev.map((d, i) => (
       d.id === divisionId ? { ...d, name: typed && typed !== automatic[i] ? typed : undefined } : d
