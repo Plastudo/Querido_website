@@ -107,12 +107,6 @@ export interface ClientBudgetWithDivisions extends ClientBudget {
 // A contractor budget targets one division of the project; its items mirror the system
 // budget's own line items (alíneas), keyed by option_id.
 
-/** Um PDF guardado no armazenamento privado */
-export interface Attachment {
-  path: string;
-  name: string;
-}
-
 export interface ContractorBudget {
   id: string;
   budget_id: string;
@@ -126,8 +120,6 @@ export interface ContractorBudget {
   /** Vazio quando não se sabe */
   vat_included: boolean | null;
   vat_rate: number | null;
-  attachment_path: string | null;
-  attachment_name: string | null;
   created_at: string;
   updated_at: string;
 }

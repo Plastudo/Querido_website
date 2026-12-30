@@ -1,7 +1,6 @@
 import { supabase } from '../lib/supabase';
-import type { Attachment, ContractorBudgetWithItems } from '../types/questionnaire';
+import type { ContractorBudgetWithItems } from '../types/questionnaire';
 import { t } from '../i18n';
-import { removeAttachments, uploadOwnAttachment } from './attachmentService';
 
 export interface ContractorItemInput {
   /** ProjectDivision.id */
@@ -19,19 +18,14 @@ export interface ContractorBudgetInput {
   totalPrice: number | null;
   vatIncluded: boolean | null;
   vatRate: number | null;
-  /** Um ficheiro novo, o que já estava guardado ou nenhum */
-  attachment: File | Attachment | null;
 }
 
-async function toRow({ contractorName, totalPrice, vatIncluded, vatRate, attachment }: ContractorBudgetInput) {
-  const saved = attachment instanceof File ? await uploadOwnAttachment(attachment) : attachment;
+function toRow({ contractorName, totalPrice, vatIncluded, vatRate }: ContractorBudgetInput) {
   return {
     contractor_name: contractorName,
     total_price: totalPrice,
     vat_included: vatIncluded,
     vat_rate: vatRate,
-    attachment_path: saved?.path ?? null,
-    attachment_name: saved?.name ?? null,
   };
 }
 
@@ -73,7 +67,6 @@ export async function createContractorBudget(
     divisionType = division.division_id;
   }
 
-  const row = await toRow(input);
   const { data: contractorBudget, error: cbErr } = await supabase
     .from('contractor_budgets')
     .insert({
@@ -81,14 +74,11 @@ export async function createContractorBudget(
       client_budget_division_id: divisionId,
       division_id: divisionType,
       user_id: user.id,
-      ...row,
+      ...toRow(input),
     })
     .select('id')
     .single();
-  if (cbErr) {
-    if (row.attachment_path) await removeAttachments([row.attachment_path]);
-    throw new Error(cbErr.message);
-  }
+  if (cbErr) throw new Error(cbErr.message);
 
   const itemRows = input.items.map(it => ({
     contractor_budget_id: contractorBudget.id,
@@ -108,19 +98,14 @@ export async function createContractorBudget(
 }
 
 export async function updateContractorBudget(
-  existing: ContractorBudgetWithItems,
+  contractorBudgetId: string,
   input: ContractorBudgetInput,
 ): Promise<void> {
-  const contractorBudgetId = existing.id;
-  const row = await toRow(input);
   const { error: nameErr } = await supabase
     .from('contractor_budgets')
-    .update({ ...row, updated_at: new Date().toISOString() })
+    .update({ ...toRow(input), updated_at: new Date().toISOString() })
     .eq('id', contractorBudgetId);
   if (nameErr) throw new Error(nameErr.message);
-  if (existing.attachment_path && existing.attachment_path !== row.attachment_path) {
-    await removeAttachments([existing.attachment_path]);
-  }
 
   // Replace all item rows — simpler and safer than diffing, since an alínea
   // left blank in the form means "this contractor didn't price it" (row removed).
@@ -150,8 +135,7 @@ export async function setContractorBudgetVat(id: string, vatIncluded: boolean | 
   if (error) throw new Error(error.message);
 }
 
-export async function deleteContractorBudget({ id, attachment_path: path }: ContractorBudgetWithItems): Promise<void> {
-  if (path) await removeAttachments([path]);
+export async function deleteContractorBudget(id: string): Promise<void> {
   const { error } = await supabase.from('contractor_budgets').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }

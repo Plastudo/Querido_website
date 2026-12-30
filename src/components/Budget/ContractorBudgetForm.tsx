@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import type { ContractorBudgetInput, ContractorItemInput } from '../../services/contractorBudgetService';
-import type { Attachment, ContractorBudgetWithItems } from '../../types/questionnaire';
+import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import type { ProposalDivision } from './contractorBudgetTypes';
 import DivisionPlan from './DivisionPlan';
 import { t } from '../../i18n';
 import { draftRate, rateDraft, vatProblem, type VatDraft } from '../../utils/vat';
-import AttachmentField from './AttachmentField';
 import VatFields from './VatFields';
 
 const fmt = (n: number) =>
@@ -99,9 +98,6 @@ export default function ContractorBudgetForm({ divisions, existing, actions, onS
     if (!existing) return { vat: null, rate: null, otherRate: '' };
     return { vat: included == null ? 'unknown' : included ? 'included' : 'excluded', ...rateDraft(existing.vat_rate) };
   });
-  const [attachment, setAttachment] = useState<File | Attachment | null>(
-    existing?.attachment_path ? { path: existing.attachment_path, name: existing.attachment_name ?? '' } : null,
-  );
   const [rowsByDivision, setRowsByDivision] = useState<Record<string, RowState[]>>(
     () => Object.fromEntries(divisions.map(d => [d.id, buildInitialRows(d, existing)])),
   );
@@ -147,7 +143,6 @@ export default function ContractorBudgetForm({ divisions, existing, actions, onS
         totalPrice: isGlobal ? grandTotal : null,
         vatIncluded: vat.vat === 'unknown' ? null : vat.vat === 'included',
         vatRate,
-        attachment,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Erro ao guardar a proposta.'));
@@ -272,7 +267,6 @@ export default function ContractorBudgetForm({ divisions, existing, actions, onS
 
             <div className="cf__more">
               <VatFields draft={vat} onChange={patch => { setError(null); setVat(v => ({ ...v, ...patch })); }} canBeUnknown />
-              <AttachmentField label={t('Orçamento do empreiteiro (PDF, opcional)')} attachment={attachment} onChange={setAttachment} />
             </div>
             {actions}
           </div>

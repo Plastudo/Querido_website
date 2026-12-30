@@ -85,7 +85,6 @@ export interface BudgetWorkspaceProps {
   onDeleteProposal: (id: string) => void;
   /** Falta saber o IVA desta proposta */
   onSetVat: (id: string) => void;
-  onDownloadAttachment: (id: string) => void;
 }
 
 // ─── Paleta local (o que não existe em tokens.css) ───────────────────────────
@@ -185,7 +184,6 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
     projectTitle, onProjectTitleChange, divisions, targetBudget, proposals = [], editedItemIds = [],
     pendingCount = 0, isSaved, savedTotal, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
     tab, onTabChange: setTab, onDownloadPdf, onBack, onAddProposal, onEditProposal, onDeleteProposal, onSetVat,
-    onDownloadAttachment,
   } = props;
 
   const [openDivision, setOpenDivision] = useState<number | null>(0);
@@ -276,7 +274,6 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               onEditProposal={onEditProposal}
               onDeleteProposal={onDeleteProposal}
               onSetVat={onSetVat}
-              onDownloadAttachment={onDownloadAttachment}
             />
           )}
         </div>
@@ -550,7 +547,6 @@ interface ProposalsTabProps {
   onDeleteProposal: (id: string) => void;
   /** Falta saber o IVA desta proposta */
   onSetVat: (id: string) => void;
-  onDownloadAttachment: (id: string) => void;
 }
 
 function ProposalsTab(p: ProposalsTabProps) {
@@ -709,7 +705,6 @@ function ProposalsTab(p: ProposalsTabProps) {
           <div onClick={() => setMenuAnchor(null)} style={{ position: 'fixed', inset: 0, zIndex: 200 }} />
           <div style={{ position: 'fixed', top: menuAnchor.top, right: menuAnchor.right, background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: 'var(--radius)', boxShadow: '0 14px 32px -10px rgba(26,26,24,0.25)', overflow: 'hidden', minWidth: 172, zIndex: 201 }}>
             <button className="bw-menu" onClick={pickFromMenu(p.onEditProposal)}><Icon.Edit /> {t('Editar proposta')}</button>
-            {menuOffer.attachment && <button className="bw-menu" onClick={pickFromMenu(p.onDownloadAttachment)}><Icon.Download /> {t('Descarregar anexo')}</button>}
             <button className="bw-menu bw-menu--danger" onClick={pickFromMenu(p.onDeleteProposal)}><Icon.Trash /> {t('Eliminar proposta')}</button>
           </div>
         </>,
