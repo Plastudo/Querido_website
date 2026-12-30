@@ -3303,7 +3303,8 @@ body:has(.cf) .feedback-widget { display: none !important; }
 .bw-offers .bw-offer__note { font-size: 14px; font-weight: 400; color: var(--stone); }
 .bw-offers .bw-offer__total { font-size: 18px; text-align: right; }
 .bw-offers:has(> .bw-offers__head > #bw-whole) .bw-offer__total { font-size: 24px; }
-.bw-offers .bw-offer--sim { font-size: 14px; color: var(--stone); }
+.bw-offers .bw-offer--sim { font-size: 14.5px; font-weight: 600; color: var(--clay); }
+@media (max-width: 1099.98px) { .bw-offers .bw-offer--sim { font-size: 14px; } }
 .bw-offers .bw-offer--sim .bw-offer__total { font-size: 15px !important; font-weight: 500; color: var(--stone); }
 .bw-offer__do { display: flex; align-items: center; gap: 4px; }
 .bw-offer__more { display: flex; padding: 6px; border: none; background: none; color: var(--stone); cursor: pointer; }
