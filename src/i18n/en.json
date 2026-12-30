@@ -685,5 +685,8 @@
   "Fora do preço: {{text}}": "Not in the price: {{text}}",
   "Preço único para a obra": "Single price for the project",
   "Orçou {{quantity}}": "Quoted {{quantity}}",
-  "Sem IVA, falta a taxa": "Excluding VAT, rate missing"
+  "Sem IVA, falta a taxa": "Excluding VAT, rate missing",
+  "estimativa {{value}}": "estimate {{value}}",
+  "falta 1 alínea": "1 item missing",
+  "faltam {{n}} alíneas": "{{n}} items missing"
 }
