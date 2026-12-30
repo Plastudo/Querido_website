@@ -172,7 +172,7 @@ function Summary({ content, gap }: { content: BudgetDocument; gap: number }) {
         <div className="pv-grand" style={{ height: M.sumTotal }}>
           <div>
             <div style={{ ...type('body600', 13.5, COLOR.white), lineHeight: '20px' }}>{t('Total geral')}</div>
-            <div style={{ ...type('body400', 11, COLOR.onDark), lineHeight: '20px' }}>{t('Valores estimados, sem IVA')}</div>
+            <div style={{ ...type('body400', 11, COLOR.onDark), lineHeight: '20px' }}>{t('Valores estimados, com IVA')}</div>
           </div>
           <span style={type('display700', 22, COLOR.white, -0.5)}>{content.grandTotal}</span>
         </div>

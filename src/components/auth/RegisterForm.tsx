@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
+import { ConfirmEmailError } from '../../services/authService';
 import { t } from '../../i18n';
 
 interface Props {
@@ -16,6 +17,7 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
   const [terms, setTerms]         = useState(false);
   const [error, setError]         = useState('');
   const [loading, setLoading]     = useState(false);
+  const [confirmsEmail, setConfirmsEmail] = useState(false);
 
   // ── Força da password ─────────────────────────────────────────────────────
 
@@ -55,10 +57,24 @@ export default function RegisterForm({ onSwitchToLogin }: Props) {
     try {
       await register(name.trim(), email.trim(), password);
     } catch (err) {
+      if (err instanceof ConfirmEmailError) { setConfirmsEmail(true); return; }
       setError(err instanceof Error ? err.message : t('Erro ao criar conta.'));
     } finally {
       setLoading(false);
     }
+  }
+
+  if (confirmsEmail) {
+    return (
+      <div role="status">
+        <div className="form-success">
+          <span>
+            <strong>{t('Falta confirmar o email.')}</strong> {t('Abra a mensagem que enviámos para {{email}} e carregue no link para ativar a conta. Veja também na pasta de spam.', { email: email.trim() })}
+          </span>
+        </div>
+        <button type="button" className="btn btn-secondary btn--full" onClick={onSwitchToLogin}>{t('Já confirmei, entrar')}</button>
+      </div>
+    );
   }
 
   return (

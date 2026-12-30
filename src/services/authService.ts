@@ -20,12 +20,15 @@ export interface AuthUser {
   email: string;
 }
 
+/** A conta foi criada, mas só abre depois de confirmar o email. */
+export class ConfirmEmailError extends Error {}
+
 // ─── API pública ──────────────────────────────────────────────────────────────
 
 export async function login({ email, password }: LoginPayload): Promise<AuthUser> {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(translateError(error.message));
-  return sessionToUser(data.user);
+  return toAuthUser(data.user);
 }
 
 export async function register({ name, email, password }: RegisterPayload): Promise<AuthUser> {
@@ -35,8 +38,8 @@ export async function register({ name, email, password }: RegisterPayload): Prom
     options: { data: { name } },
   });
   if (error) throw new Error(translateError(error.message));
-  if (!data.session) throw new Error(t('Confirme o seu email para ativar a conta.'));
-  return sessionToUser(data.user);
+  if (!data.session) throw new ConfirmEmailError(t('Confirme o seu email para ativar a conta.'));
+  return toAuthUser(data.user);
 }
 
 export async function forgotPassword(email: string): Promise<void> {
@@ -50,7 +53,7 @@ export async function logout(): Promise<void> {
 
 // ─── Utilitários internos ─────────────────────────────────────────────────────
 
-function sessionToUser(user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null): AuthUser {
+export function toAuthUser(user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null): AuthUser {
   if (!user) throw new Error(t('Utilizador não encontrado.'));
   return {
     id: user.id,

@@ -174,8 +174,8 @@ export default function FeedbackWidget() {
           color: '#fff',
           transition: 'transform 0.15s ease, background 0.15s ease',
         }}
-        onMouseEnter={e => (e.currentTarget.style.background = 'var(--color-primary-hover)')}
-        onMouseLeave={e => (e.currentTarget.style.background = 'var(--color-primary)')}
+        onPointerEnter={e => { if (e.pointerType === 'mouse') e.currentTarget.style.background = 'var(--color-primary-hover)'; }}
+        onPointerLeave={e => (e.currentTarget.style.background = 'var(--color-primary)')}
       >
         {step === 'closed'
           ? <BugIcon />
@@ -207,8 +207,8 @@ function ChoiceCard({ emoji, title, desc, onClick }: { emoji: string; title: str
       gap: '12px',
       transition: 'border-color 0.15s',
     }}
-      onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--color-primary)')}
-      onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--color-border-subtle)')}
+      onPointerEnter={e => { if (e.pointerType === 'mouse') e.currentTarget.style.borderColor = 'var(--color-primary)'; }}
+      onPointerLeave={e => (e.currentTarget.style.borderColor = 'var(--color-border-subtle)')}
     >
       <span style={{ fontSize: '22px' }}>{emoji}</span>
       <div>

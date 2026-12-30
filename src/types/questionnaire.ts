@@ -107,13 +107,27 @@ export interface ClientBudgetWithDivisions extends ClientBudget {
 // A contractor budget targets one division of the project; its items mirror the system
 // budget's own line items (alíneas), keyed by option_id.
 
+/** Um PDF guardado no armazenamento privado */
+export interface Attachment {
+  path: string;
+  name: string;
+}
+
 export interface ContractorBudget {
   id: string;
   budget_id: string;
-  division_id: number;
-  client_budget_division_id: string;
+  /** Vazios quando a proposta é para a obra toda */
+  division_id: number | null;
+  client_budget_division_id: string | null;
   user_id: string;
   contractor_name: string;
+  /** Preço global; vazio quando há um valor por alínea */
+  total_price: number | null;
+  /** Vazio quando não se sabe */
+  vat_included: boolean | null;
+  vat_rate: number | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -121,6 +135,8 @@ export interface ContractorBudget {
 export interface ContractorBudgetItem {
   id: string;
   contractor_budget_id: string;
+  /** Vazio nas propostas antigas, que são sempre de uma só divisão */
+  client_budget_division_id: string | null;
   option_id: number;
   quantity: number | null;
   unit_price: number | null;

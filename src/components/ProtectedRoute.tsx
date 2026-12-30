@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 interface Props {
@@ -14,14 +14,15 @@ interface Props {
 export default function ProtectedRoute({ children }: Props) {
   const { isAuthenticated, isInitializing, openAuthModal } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (isInitializing) return;
     if (!isAuthenticated) {
       navigate('/', { replace: true });
-      openAuthModal('login');
+      openAuthModal('login', () => navigate(pathname));
     }
-  }, [isAuthenticated, isInitializing, navigate, openAuthModal]);
+  }, [isAuthenticated, isInitializing, navigate, openAuthModal, pathname]);
 
   if (isInitializing || !isAuthenticated) return null;
 

@@ -14,5 +14,6 @@ export interface ProposalDivision {
   /** ProjectDivision.id */
   id: string;
   label: string;
+  icon?: string;
   items: DivisionAlinea[];
 }

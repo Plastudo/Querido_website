@@ -1,12 +1,38 @@
 import { supabase } from '../lib/supabase';
-import type { ContractorBudgetWithItems } from '../types/questionnaire';
+import type { Attachment, ContractorBudgetWithItems } from '../types/questionnaire';
 import { t } from '../i18n';
+import { removeAttachments, uploadOwnAttachment } from './attachmentService';
 
 export interface ContractorItemInput {
+  /** ProjectDivision.id */
+  divisionId: string;
   optionId: number; // options.id — same id BudgetItem.id already uses
   quantity: number | null;
   unitPrice: number | null;
   totalPrice: number;
+}
+
+export interface ContractorBudgetInput {
+  contractorName: string;
+  items: ContractorItemInput[];
+  /** Preço global, em vez de um valor por alínea */
+  totalPrice: number | null;
+  vatIncluded: boolean | null;
+  vatRate: number | null;
+  /** Um ficheiro novo, o que já estava guardado ou nenhum */
+  attachment: File | Attachment | null;
+}
+
+async function toRow({ contractorName, totalPrice, vatIncluded, vatRate, attachment }: ContractorBudgetInput) {
+  const saved = attachment instanceof File ? await uploadOwnAttachment(attachment) : attachment;
+  return {
+    contractor_name: contractorName,
+    total_price: totalPrice,
+    vat_included: vatIncluded,
+    vat_rate: vatRate,
+    attachment_path: saved?.path ?? null,
+    attachment_name: saved?.name ?? null,
+  };
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -29,35 +55,44 @@ export async function fetchContractorBudgets(
 
 export async function createContractorBudget(
   budgetId: string,
-  divisionId: string,
-  contractorName: string,
-  items: ContractorItemInput[],
+  /** null = obra completa */
+  divisionId: string | null,
+  input: ContractorBudgetInput,
 ): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error(t('Utilizador não autenticado.'));
 
-  const { data: division, error: divErr } = await supabase
-    .from('client_budget_divisions')
-    .select('division_id')
-    .eq('id', divisionId)
-    .single();
-  if (divErr) throw new Error(divErr.message);
+  let divisionType: number | null = null;
+  if (divisionId) {
+    const { data: division, error: divErr } = await supabase
+      .from('client_budget_divisions')
+      .select('division_id')
+      .eq('id', divisionId)
+      .single();
+    if (divErr) throw new Error(divErr.message);
+    divisionType = division.division_id;
+  }
 
+  const row = await toRow(input);
   const { data: contractorBudget, error: cbErr } = await supabase
     .from('contractor_budgets')
     .insert({
       budget_id: budgetId,
       client_budget_division_id: divisionId,
-      division_id: division.division_id,
+      division_id: divisionType,
       user_id: user.id,
-      contractor_name: contractorName,
+      ...row,
     })
     .select('id')
     .single();
-  if (cbErr) throw new Error(cbErr.message);
+  if (cbErr) {
+    if (row.attachment_path) await removeAttachments([row.attachment_path]);
+    throw new Error(cbErr.message);
+  }
 
-  const itemRows = items.map(it => ({
+  const itemRows = input.items.map(it => ({
     contractor_budget_id: contractorBudget.id,
+    client_budget_division_id: it.divisionId,
     option_id: it.optionId,
     quantity: it.quantity,
     unit_price: it.unitPrice,
@@ -73,15 +108,19 @@ export async function createContractorBudget(
 }
 
 export async function updateContractorBudget(
-  contractorBudgetId: string,
-  contractorName: string,
-  items: ContractorItemInput[],
+  existing: ContractorBudgetWithItems,
+  input: ContractorBudgetInput,
 ): Promise<void> {
+  const contractorBudgetId = existing.id;
+  const row = await toRow(input);
   const { error: nameErr } = await supabase
     .from('contractor_budgets')
-    .update({ contractor_name: contractorName, updated_at: new Date().toISOString() })
+    .update({ ...row, updated_at: new Date().toISOString() })
     .eq('id', contractorBudgetId);
   if (nameErr) throw new Error(nameErr.message);
+  if (existing.attachment_path && existing.attachment_path !== row.attachment_path) {
+    await removeAttachments([existing.attachment_path]);
+  }
 
   // Replace all item rows — simpler and safer than diffing, since an alínea
   // left blank in the form means "this contractor didn't price it" (row removed).
@@ -91,8 +130,9 @@ export async function updateContractorBudget(
     .eq('contractor_budget_id', contractorBudgetId);
   if (delErr) throw new Error(delErr.message);
 
-  const itemRows = items.map(it => ({
+  const itemRows = input.items.map(it => ({
     contractor_budget_id: contractorBudgetId,
+    client_budget_division_id: it.divisionId,
     option_id: it.optionId,
     quantity: it.quantity,
     unit_price: it.unitPrice,
@@ -105,7 +145,13 @@ export async function updateContractorBudget(
   }
 }
 
-export async function deleteContractorBudget(id: string): Promise<void> {
+export async function setContractorBudgetVat(id: string, vatIncluded: boolean | null, vatRate: number | null): Promise<void> {
+  const { error } = await supabase.from('contractor_budgets').update({ vat_included: vatIncluded, vat_rate: vatRate }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteContractorBudget({ id, attachment_path: path }: ContractorBudgetWithItems): Promise<void> {
+  if (path) await removeAttachments([path]);
   const { error } = await supabase.from('contractor_budgets').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }

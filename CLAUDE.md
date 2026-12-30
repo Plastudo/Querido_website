@@ -37,6 +37,8 @@ As perguntas usam índices hierárquicos tipo `2.1`, `2.1.1`. O prefixo identifi
 
 Tipos de pergunta: `choice`, `multi_choice`, `boolean`, `numeric`, `text`.
 
+Propostas de empreiteiros: o cliente insere-as à mão, e `utils/proposals.ts` prepara-as para comparar, sempre com IVA, como a estimativa: sem a taxa, a proposta aparece à parte e não entra na comparação. Uma proposta pode ser de uma divisão ou da obra toda (`contractor_budget_items.client_budget_division_id`). Os PDFs anexos ficam no bucket privado `quote-files`, que só o dono da obra lê.
+
 ## Admin Editor
 
 Rota `/admin/editor/:prefix` — cria e edita perguntas por divisão. Cada opção pode ter custos (material, mão-de-obra, overhead), fórmula de quantidade, e descrição no orçamento.
@@ -55,6 +57,7 @@ Sala, Quarto, Escritório, Corredor, Garagem (por implementar no Admin Editor)
 
 ## Convenções
 
+- `:hover` só dentro de `@media (hover: hover)`, para os botões não ficarem marcados em ecrãs táteis
 - Sem comentários desnecessários no código
 - Textos do site: `t('Texto em português')` e a tradução em `src/i18n/en.json`. O admin fica só em português
 - Textos da base de dados: `tc(texto)` ao mostrar e a tradução em `src/i18n/content.en.json`; sem tradução, aparece em português
