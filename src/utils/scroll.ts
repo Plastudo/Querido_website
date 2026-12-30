@@ -7,12 +7,14 @@ const behavior = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-moti
  * Abre ou fecha um cartão sem a página saltar: o cabeçalho tocado fica debaixo do dedo
  * e depois desliza até ao topo. As distâncias às barras fixas estão no CSS (`scroll-margin`).
  */
-export function changeInPlace(card: HTMLElement | null, change: () => void, opens: boolean) {
+export function changeInPlace(card: HTMLElement | null, change: () => void, opens: boolean, { phoneOnly = true } = {}) {
   const head = card?.firstElementChild;
-  if (!card || !head || !isPhone()) { change(); return; }
+  if (!card || !head || (phoneOnly && !isPhone())) { change(); return; }
   const before = head.getBoundingClientRect().top;
   flushSync(change);
-  window.scrollBy(0, head.getBoundingClientRect().top - before);
+  const shift = head.getBoundingClientRect().top - before;
+  window.scrollBy(0, shift);
+  if (!isPhone()) card.closest('.bw-main')?.scrollBy(0, shift);
   card.scrollIntoView({ block: opens ? 'start' : 'nearest', behavior: behavior() });
 }
 

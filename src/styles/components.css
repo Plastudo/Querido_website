@@ -3815,6 +3815,11 @@ html:has(.qa-steps) { scroll-padding-top: 90px; }
 .bw-picker__name { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (hover: hover) { .bw-picker:hover > svg { color: var(--ink); } }
 .bw-offers--open { overflow: clip; }
+@media (min-width: 768px) {
+  .bw-main:has(> div > .bw-offers) { overflow-anchor: none; }
+  .bw-offers { scroll-margin: 82px 0 20px; }
+}
+@media (min-width: 961px), (min-width: 768px) and (min-height: 480.02px) { .bw-offers { scroll-margin-top: 20px; } }
 .bw-cmp { --cmp-col: 204px; --cmp-sim: 126px; --cmp-diff: 75px; padding: 30px 20px 26px; }
 .bw-cmp--pair { --cmp-sim: 0px; }
 .bw-cmp__table { position: relative; }
