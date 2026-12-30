@@ -678,6 +678,7 @@ function ProposalsTab(p: ProposalsTabProps) {
                     e.currentTarget.closest('section'),
                     () => setComparison(open ? null : { divisionId: d.id, a: comparable[0].id, b: comparable[1]?.id ?? SIM_KEY }),
                     !open,
+                    { phoneOnly: false },
                   )}
                 >
                   {open ? <><span className="bw-cmp-wide">{t('Fechar comparação')}</span><span className="bw-cmp-narrow">{t('Fechar')}</span></> : t('Comparar alíneas')}
