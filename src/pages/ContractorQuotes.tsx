@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Dialog from '../components/QuoteRequest/Dialog';
+import Dialog from '../components/Dialog';
 import QuoteResponseSummary from '../components/QuoteRequest/QuoteResponseSummary';
 import { t, tc } from '../i18n';
 import { fetchContractorQuotes } from '../services/contractorQuoteService';
 import type { ContractorQuote } from '../types/quoteRequest';
 import { divisionTitle, longDate, shortDate } from '../utils/quoteRequest';
-import { euros, vatDivisor, vatText } from '../utils/quoteResponse';
+import { euros } from '../utils/numbers';
+import { vatDivisor, vatText } from '../utils/vat';
 
 export default function ContractorQuotes() {
   const [quotes, setQuotes] = useState<ContractorQuote[] | null>(null);

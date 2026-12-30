@@ -3,7 +3,8 @@ import { useAuth } from '../../hooks/useAuth';
 import type { PublicQuoteRequest, SubmittedResponse } from '../../types/quoteRequest';
 import { t, tc } from '../../i18n';
 import { longDate } from '../../utils/quoteRequest';
-import { euros, vatDivisor } from '../../utils/quoteResponse';
+import { euros } from '../../utils/numbers';
+import { vatDivisor } from '../../utils/vat';
 import ContractorAccount from './ContractorAccount';
 import QuoteResponseSummary from './QuoteResponseSummary';
 

@@ -56,9 +56,6 @@ export const longDate = (iso: string) =>
 export const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 
-export const formatQuantity = (n: number) =>
-  (n % 1 === 0 ? String(n) : n.toFixed(2)).replace('.', ',');
-
 export function contextRows(context: QuoteContext): { label: string; value: string }[] {
   const option = (options: readonly { value: string; label: string }[], value?: string) => {
     const found = options.find(o => o.value === value);

@@ -1,12 +1,14 @@
 import { useId, type ReactNode } from 'react';
 import { parseAmount } from '../../utils/numbers';
-import type { QuoteAttachment, QuoteContent, QuoteItem } from '../../types/quoteRequest';
+import type { QuoteContent, QuoteItem } from '../../types/quoteRequest';
+import type { Attachment } from '../../types/questionnaire';
 import { t } from '../../i18n';
-import { formatQuantity, numberedDivisions } from '../../utils/quoteRequest';
+import { numberedDivisions } from '../../utils/quoteRequest';
+import { formatQuantity } from '../../utils/numbers';
 import { linePair, type DraftError, type LineDraft, type ResponseDraft } from '../../utils/quoteResponse';
 import { unitLabel } from '../../utils/units';
-import AttachmentField from './AttachmentField';
-import VatFields from './VatFields';
+import AttachmentField from '../Budget/AttachmentField';
+import VatFields from '../Budget/VatFields';
 
 const MODES = [
   { value: 'lines', title: 'Preço por linha', text: 'Um preço para cada trabalho. É o mais fácil de comparar.' },
@@ -18,7 +20,7 @@ interface Props {
   content: QuoteContent;
   draft: ResponseDraft;
   onChange: (patch: Partial<ResponseDraft>) => void;
-  attachment: File | QuoteAttachment | null;
+  attachment: File | Attachment | null;
   onAttachmentChange: (file: File | null) => void;
   errors: DraftError[];
   /** O empreiteiro tem de indicar o IVA; o cliente pode não o saber */

@@ -3,8 +3,9 @@ import type { QuoteRequest } from '../../types/quoteRequest';
 import { t } from '../../i18n';
 import { importQuoteResponse } from '../../services/quoteResponseService';
 import type { FilledRequest } from '../../utils/filledRequest';
-import { draftErrors, draftTotal, euros, toResponseInput, type DraftError } from '../../utils/quoteResponse';
-import Dialog from './Dialog';
+import { draftErrors, draftTotal, toResponseInput, type DraftError } from '../../utils/quoteResponse';
+import { euros } from '../../utils/numbers';
+import Dialog from '../Dialog';
 import QuoteResponseForm from './QuoteResponseForm';
 
 interface Props {

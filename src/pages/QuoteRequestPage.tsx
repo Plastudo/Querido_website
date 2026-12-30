@@ -8,11 +8,13 @@ import QuoteSent from '../components/QuoteRequest/QuoteSent';
 import i18n, { isEnglish, t, tc } from '../i18n';
 import { fetchPublicQuoteRequest, markQuoteLinkOpened } from '../services/quoteRequestService';
 import { submitQuoteResponse, type SubmitStatus } from '../services/quoteResponseService';
-import type { PublicQuoteRequest, QuoteAttachment } from '../types/quoteRequest';
+import type { PublicQuoteRequest } from '../types/quoteRequest';
+import type { Attachment } from '../types/questionnaire';
 import { downloadQuoteRequest } from '../utils/downloadQuoteRequest';
 import { loadDraft, saveDraft } from '../utils/quoteDraft';
 import { longDate, numberedDivisions } from '../utils/quoteRequest';
-import { draftErrors, draftTotal, emptyDraft, errorPage, euros, hasDivisionPages, renewedDraft, toDraft, toResponseContent, toResponseInput, type DraftError, type ResponseDraft } from '../utils/quoteResponse';
+import { draftErrors, draftTotal, emptyDraft, errorPage, hasDivisionPages, renewedDraft, toDraft, toResponseContent, toResponseInput, type DraftError, type ResponseDraft } from '../utils/quoteResponse';
+import { euros } from '../utils/numbers';
 
 const UNAVAILABLE = {
   invalid: { title: 'Este link não é válido', text: 'Confirme se o endereço está completo ou peça um novo link a quem lho enviou.' },
@@ -81,7 +83,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
   const [step, setStep] = useState<Step>('request');
   const [draft, setDraft] = useState<ResponseDraft | null>(() => loadDraft(token));
   const [isDraftSaved, setIsDraftSaved] = useState(true);
-  const [attachment, setAttachment] = useState<File | QuoteAttachment | null>(null);
+  const [attachment, setAttachment] = useState<File | Attachment | null>(null);
   const [errors, setErrors] = useState<DraftError[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);

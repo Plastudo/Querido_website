@@ -1,8 +1,7 @@
 import { supabase } from '../lib/supabase';
-import type { ContractorBudgetWithItems } from '../types/questionnaire';
+import type { Attachment, ContractorBudgetWithItems } from '../types/questionnaire';
 import { t } from '../i18n';
-import type { QuoteAttachment } from '../types/quoteRequest';
-import { removeAttachments, uploadOwnAttachment } from './quoteResponseService';
+import { removeAttachments, uploadOwnAttachment } from './attachmentService';
 
 export interface ContractorItemInput {
   /** ProjectDivision.id */
@@ -21,7 +20,7 @@ export interface ContractorBudgetInput {
   vatIncluded: boolean | null;
   vatRate: number | null;
   /** Um ficheiro novo, o que já estava guardado ou nenhum */
-  attachment: File | QuoteAttachment | null;
+  attachment: File | Attachment | null;
 }
 
 async function toRow({ contractorName, totalPrice, vatIncluded, vatRate, attachment }: ContractorBudgetInput) {

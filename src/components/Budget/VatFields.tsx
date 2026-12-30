@@ -1,7 +1,5 @@
-import type { ResponseDraft } from '../../utils/quoteResponse';
+import type { VatDraft } from '../../utils/vat';
 import { t } from '../../i18n';
-
-type VatDraft = Pick<ResponseDraft, 'vat' | 'rate' | 'otherRate'>;
 
 interface Props {
   draft: VatDraft;

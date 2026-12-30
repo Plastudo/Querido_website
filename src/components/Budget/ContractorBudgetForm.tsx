@@ -1,13 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import type { ContractorBudgetInput, ContractorItemInput } from '../../services/contractorBudgetService';
-import type { ContractorBudgetWithItems } from '../../types/questionnaire';
+import type { Attachment, ContractorBudgetWithItems } from '../../types/questionnaire';
 import type { ProposalDivision } from './contractorBudgetTypes';
 import DivisionPlan from './DivisionPlan';
-import type { QuoteAttachment } from '../../types/quoteRequest';
 import { t } from '../../i18n';
-import { draftRate, rateDraft, vatProblem, type ResponseDraft } from '../../utils/quoteResponse';
-import AttachmentField from '../QuoteRequest/AttachmentField';
-import VatFields from '../QuoteRequest/VatFields';
+import { draftRate, rateDraft, vatProblem, type VatDraft } from '../../utils/vat';
+import AttachmentField from './AttachmentField';
+import VatFields from './VatFields';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -97,12 +96,12 @@ export default function ContractorBudgetForm({ divisions, existing, actions, onR
   );
   const [isGlobal, setIsGlobal] = useState(existing?.total_price != null);
   const [globalPrice, setGlobalPrice] = useState(existing?.total_price != null ? String(existing.total_price) : '');
-  const [vat, setVat] = useState<Pick<ResponseDraft, 'vat' | 'rate' | 'otherRate'>>(() => {
+  const [vat, setVat] = useState<VatDraft>(() => {
     const included = existing?.vat_included;
     if (!existing) return { vat: null, rate: null, otherRate: '' };
     return { vat: included == null ? 'unknown' : included ? 'included' : 'excluded', ...rateDraft(existing.vat_rate) };
   });
-  const [attachment, setAttachment] = useState<File | QuoteAttachment | null>(
+  const [attachment, setAttachment] = useState<File | Attachment | null>(
     existing?.attachment_path ? { path: existing.attachment_path, name: existing.attachment_name ?? '' } : null,
   );
   const [notice, setNotice] = useState<string | null>(null);

@@ -1,5 +1,6 @@
 import type { QuoteContent, QuoteDivision, QuoteItem, QuoteResponseContent, QuoteResponseInput } from '../types/quoteRequest';
-import { parseAmount, qtyFmt } from './numbers';
+import { parseAmount } from './numbers';
+import { draftRate, rateDraft, vatProblem, type VatDraft } from './vat';
 
 /** Linha por preencher: ou se escreve o preço por unidade, ou o total. */
 export interface LineDraft {
@@ -11,16 +12,13 @@ export interface LineDraft {
 }
 
 /** O que está escrito no formulário, tal como foi escrito. É também o rascunho guardado. */
-export interface ResponseDraft {
+export interface ResponseDraft extends VatDraft {
   mode: 'lines' | 'global' | 'pdf' | null;
   scope: 'divisions' | 'total';
   lines: Record<string, LineDraft>;
   extras: { divisionId?: string; name: string; total: string }[];
   divisions: Record<string, string>;
   total: string;
-  vat: 'excluded' | 'included' | 'unknown' | null;
-  rate: '6' | '23' | 'other' | 'unknown' | null;
-  otherRate: string;
   name: string;
   contact: string;
   duration: string;
@@ -37,8 +35,6 @@ export const emptyDraft = (name = ''): ResponseDraft => ({
 
 /** Duas casas decimais, como o servidor guarda */
 const cents = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-export const euros = (n: number) =>
-  `${n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }).replace(/\u202f/g, '\u00a0')}\u00a0€`;
 const typed = (n: number) => String(cents(n)).replace('.', ',');
 
 export const requestItems = (content: Pick<QuoteContent, 'divisions'>): QuoteItem[] =>
@@ -65,9 +61,6 @@ export function linePair(item: QuoteItem, line?: LineDraft): { unit: string; tot
     ? { unit: line.value, total: total === null ? '' : typed(total) }
     : { unit: total === null || !quantity ? '' : typed(total / quantity), total: line.value };
 }
-
-export const draftRate = (d: Pick<ResponseDraft, 'rate' | 'otherRate'>): number | null =>
-  d.rate === 'other' ? parseAmount(d.otherRate) : d.rate === '6' || d.rate === '23' ? Number(d.rate) : null;
 
 export function draftTotal(d: ResponseDraft, content: QuoteContent): number {
   const sum = (values: (number | null)[]) => values.reduce<number>((acc, v) => acc + (v ?? 0), 0);
@@ -97,15 +90,6 @@ export function errorPage(field: string, d: ResponseDraft, content: QuoteContent
     ? content.divisions.findIndex(div => div.id === d.extras[Number(id)]?.divisionId)
     : content.divisions.findIndex(div => div.sections.some(s => s.items.some(i => i.id === id)));
   return index < 0 ? content.divisions.length : index;
-}
-
-/** O cliente pode não saber o IVA; e, se já estiver incluído, a taxa não lhe faz falta. */
-export function vatProblem(d: Pick<ResponseDraft, 'vat' | 'rate' | 'otherRate'>, canBeUnknown: boolean): { key: 'vat' | 'rate'; message: string } | null {
-  if (!d.vat) return { key: 'vat', message: 'Indique se os preços incluem IVA.' };
-  if (canBeUnknown && d.vat !== 'excluded') return null;
-  if (!d.rate || (!canBeUnknown && d.rate === 'unknown')) return { key: 'rate', message: 'Escolha a taxa de IVA.' };
-  const rate = draftRate(d);
-  return d.rate === 'other' && (rate === null || rate > 30) ? { key: 'rate', message: 'Escreva a taxa de IVA, entre 0 e 30.' } : null;
 }
 
 export function draftErrors(d: ResponseDraft, content: QuoteContent, hasAttachment: boolean, canBeUnknown = false): DraftError[] {
@@ -245,25 +229,4 @@ export function renewedDraft(previous: { content: QuoteResponseContent; has_atta
     extras: draft.extras.filter(e => !e.divisionId || ids.has(e.divisionId)),
     total: changed.any ? '' : draft.total,
   };
-}
-
-export const rateDraft = (rate: number | null | undefined): Pick<ResponseDraft, 'rate' | 'otherRate'> =>
-  rate === undefined || rate === null
-    ? { rate: 'unknown', otherRate: '' }
-    : rate === 6 || rate === 23
-      ? { rate: rate === 6 ? '6' : '23', otherRate: '' }
-      : { rate: 'other', otherRate: qtyFmt(rate) };
-
-type Vat = { vatIncluded?: boolean | null; vatRate?: number | null };
-
-/** Divide por isto para obter o valor sem IVA. */
-export const vatDivisor = ({ vatIncluded, vatRate }: Vat) => (vatIncluded && vatRate ? 1 + vatRate / 100 : 1);
-
-/** Multiplica por isto para obter o valor com IVA; é por aí que o cliente compara. */
-export const vatFactor = ({ vatIncluded, vatRate }: Vat) => (vatIncluded === false && vatRate ? 1 + vatRate / 100 : 1);
-
-/** O que falta saber para ter o valor com IVA; vazio se já se sabe. */
-export function vatText({ vatIncluded, vatRate }: Vat): string {
-  if (vatIncluded === undefined || vatIncluded === null) return 'IVA por confirmar';
-  return !vatIncluded && (vatRate === undefined || vatRate === null) ? 'Sem IVA, falta a taxa' : '';
 }

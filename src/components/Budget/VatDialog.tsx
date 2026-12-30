@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { t } from '../../i18n';
-import { draftRate, euros, vatProblem, type ResponseDraft } from '../../utils/quoteResponse';
+import { euros } from '../../utils/numbers';
+import { draftRate, vatProblem, type VatDraft } from '../../utils/vat';
 import type { ContractorProposal } from '../../utils/proposals';
-import Dialog from './Dialog';
+import Dialog from '../Dialog';
 import VatFields from './VatFields';
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export default function VatDialog({ proposal, isExcluded, onSave, onClose }: Props) {
-  const [draft, setDraft] = useState<Pick<ResponseDraft, 'vat' | 'rate' | 'otherRate'>>({ vat: isExcluded ? 'excluded' : null, rate: null, otherRate: '' });
+  const [draft, setDraft] = useState<VatDraft>({ vat: isExcluded ? 'excluded' : null, rate: null, otherRate: '' });
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 

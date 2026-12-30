@@ -23,7 +23,8 @@ import {
 import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
 import { fetchQuoteRequests } from '../../services/quoteRequestService';
-import { deleteQuoteResponses, downloadAttachment, fetchQuoteResponses, setQuoteResponseVat } from '../../services/quoteResponseService';
+import { deleteQuoteResponses, fetchQuoteResponses, setQuoteResponseVat } from '../../services/quoteResponseService';
+import { downloadAttachment } from '../../services/attachmentService';
 import type { QuoteRequest, QuoteResponse } from '../../types/quoteRequest';
 import { readFilledRequest, type FilledRequest } from '../../utils/filledRequest';
 import { changeAndShow } from '../../utils/scroll';
@@ -33,7 +34,7 @@ import QuoteRequestDialog from '../QuoteRequest/QuoteRequestDialog';
 import QuoteResponseDialog from '../QuoteRequest/QuoteResponseDialog';
 import ContractorBudgetForm from './ContractorBudgetForm';
 import ProposalActions from './ProposalActions';
-import VatDialog from '../QuoteRequest/VatDialog';
+import VatDialog from './VatDialog';
 import BudgetPreview from './BudgetPreview';
 import BudgetWorkspace, { type BudgetTab } from './BudgetWorkspace';
 import { useDivisions } from '../../hooks/useDivisions';

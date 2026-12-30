@@ -1,7 +1,8 @@
 import type { QuoteContent } from '../types/quoteRequest';
 import { t } from '../i18n';
 import { clean, createLayout, docDate, generatedAt, M, wrap, type DocRow, type Measure, type SheetDocument } from './budgetDocument';
-import { contextRows, formatQuantity, MEASURES_NOTICE, numberedDivisions, REPLY_ITEMS } from './quoteRequest';
+import { contextRows, MEASURES_NOTICE, numberedDivisions, REPLY_ITEMS } from './quoteRequest';
+import { formatQuantity } from './numbers';
 import { unitLabel } from './units';
 
 /** Medidas dos blocos que só existem no pedido, em px como as de `M`. */

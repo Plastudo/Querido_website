@@ -1,6 +1,7 @@
 import type { QuoteContent } from '../../types/quoteRequest';
 import { t } from '../../i18n';
-import { contextRows, formatQuantity, MEASURES_NOTICE, numberedDivisions } from '../../utils/quoteRequest';
+import { contextRows, MEASURES_NOTICE, numberedDivisions } from '../../utils/quoteRequest';
+import { formatQuantity } from '../../utils/numbers';
 import { unitLabel } from '../../utils/units';
 
 /** O que o empreiteiro vê. É o mesmo na revisão do cliente e na página do link. */

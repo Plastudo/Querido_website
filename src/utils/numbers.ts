@@ -1,9 +1,15 @@
 export const qtyFmt = (n: number) => n.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
 
+export const euros = (n: number) =>
+  `${n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }).replace(/\u202f/g, '\u00a0')}\u00a0€`;
+
 export const parseNum = (s: string) => {
   const p = parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
   return Number.isFinite(p) ? p : 0;
 };
+
+export const formatQuantity = (n: number) =>
+  (n % 1 === 0 ? String(n) : n.toFixed(2)).replace('.', ',');
 
 /** Lê um valor escrito à mão: "1 250,50 €", "1.250,50", "1250.5" ou "23 %". Devolve null se não for um número. */
 export function parseAmount(text: string): number | null {

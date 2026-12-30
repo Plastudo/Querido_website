@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
-import type { QuoteAttachment } from '../../types/quoteRequest';
+import type { Attachment } from '../../types/questionnaire';
 import { t } from '../../i18n';
-import { checkAttachment, MAX_ATTACHMENT_MB } from '../../services/quoteResponseService';
+import { MAX_ATTACHMENT_MB, checkAttachment } from '../../services/attachmentService';
 
 interface Props {
   label: string;
-  attachment: File | QuoteAttachment | null;
+  attachment: File | Attachment | null;
   onChange: (file: File | null) => void;
 }
 

@@ -2,8 +2,11 @@ import type { QuoteContent } from '../types/quoteRequest';
 import { t } from '../i18n';
 import { readFormFields } from './formFields';
 import { parseAmount } from './numbers';
-import { formatQuantity, numberedDivisions } from './quoteRequest';
-import { emptyDraft, euros, lineTotal, rateDraft, requestItems, type LineDraft, type ResponseDraft } from './quoteResponse';
+import { numberedDivisions } from './quoteRequest';
+import { formatQuantity } from './numbers';
+import { emptyDraft, lineTotal, requestItems, type LineDraft, type ResponseDraft } from './quoteResponse';
+import { euros } from './numbers';
+import { rateDraft } from './vat';
 
 /** Campo escondido que diz a que versão do pedido o PDF pertence */
 export const REQUEST_VERSION_FIELD = 'pedido_versao';

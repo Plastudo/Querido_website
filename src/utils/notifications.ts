@@ -1,7 +1,8 @@
 import { dateLocale, t, tc } from '../i18n';
 import type { Notification } from '../types/notification';
 import { longDate } from './quoteRequest';
-import { euros, vatFactor, vatText } from './quoteResponse';
+import { euros } from './numbers';
+import { vatFactor, vatText } from './vat';
 
 export function notificationText(n: Notification): { heading: string; detail: string; action?: string } {
   const title = tc(n.title);

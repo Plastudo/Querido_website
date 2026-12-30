@@ -1,4 +1,4 @@
--- Respostas dos empreiteiros aos pedidos de orçamento. Aplicar depois de quote_requests.
+-- Respostas dos empreiteiros aos pedidos de orçamento. Aplicar depois de contractor_proposals e quote_requests.
 -- O empreiteiro responde pelo link, sem conta; tudo o que envia é validado aqui contra o pedido.
 
 -- Uma linha por versão da resposta: corrigir cria uma nova e a anterior fica visível ao cliente.
@@ -43,28 +43,6 @@ CREATE POLICY "users_read_own_quote_responses"
 CREATE POLICY "users_delete_own_quote_responses"
   ON public.quote_responses FOR DELETE TO authenticated
   USING (user_id = (SELECT auth.uid()));
-
--- Propostas inseridas à mão: preço global, IVA, anexo e obra inteira (sem divisão).
-ALTER TABLE public.contractor_budgets
-  ALTER COLUMN client_budget_division_id DROP NOT NULL,
-  ALTER COLUMN division_id               DROP NOT NULL,
-  ADD COLUMN total_price     NUMERIC(12, 2) CHECK (total_price > 0),
-  ADD COLUMN vat_included    BOOLEAN,
-  ADD COLUMN vat_rate        NUMERIC(5, 2) CHECK (vat_rate BETWEEN 0 AND 30),
-  ADD COLUMN attachment_path TEXT,
-  ADD COLUMN attachment_name TEXT,
-  ADD CONSTRAINT contractor_budgets_division_check CHECK (
-    (client_budget_division_id IS NULL) = (division_id IS NULL)
-  );
-
--- Uma proposta para a obra tem alíneas de várias divisões; vazio nas antigas, que são só de uma.
-ALTER TABLE public.contractor_budget_items
-  ADD COLUMN client_budget_division_id UUID REFERENCES public.client_budget_divisions (id) ON DELETE CASCADE,
-  DROP CONSTRAINT contractor_budget_items_contractor_budget_id_option_id_key,
-  ADD CONSTRAINT contractor_budget_items_line_key
-    UNIQUE NULLS NOT DISTINCT (contractor_budget_id, client_budget_division_id, option_id);
-
-CREATE INDEX idx_contractor_budget_items_division ON public.contractor_budget_items (client_budget_division_id);
 
 -- ── Validação do que o empreiteiro escreve ───────────────────────────────────
 
@@ -394,13 +372,10 @@ BEGIN
 END;
 $$;
 
--- ── Ficheiros: privados, só PDF, até 10 MB ───────────────────────────────────
-
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('quote-files', 'quote-files', false, 10485760, ARRAY['application/pdf']);
+-- ── Ficheiros: o empreiteiro também passa a poder enviar o seu PDF ───────────
 
 /* O empreiteiro só escreve no lugar reservado há menos de uma hora; o cliente, na sua pasta. */
-CREATE FUNCTION public.can_upload_quote_file(p_path TEXT)
+CREATE OR REPLACE FUNCTION public.can_upload_quote_file(p_path TEXT)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
   SELECT EXISTS (
@@ -413,7 +388,7 @@ AS $$
   );
 $$;
 
-CREATE FUNCTION public.owns_quote_file(p_path TEXT)
+CREATE OR REPLACE FUNCTION public.owns_quote_file(p_path TEXT)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
   SELECT auth.uid() IS NOT NULL AND (
@@ -424,27 +399,20 @@ $$;
 
 CREATE INDEX idx_quote_responses_attachment ON public.quote_responses (attachment_path) WHERE attachment_path IS NOT NULL;
 
-CREATE POLICY "quote_files_insert" ON storage.objects FOR INSERT TO anon, authenticated
-  WITH CHECK (bucket_id = 'quote-files' AND public.can_upload_quote_file(name));
-
-CREATE POLICY "quote_files_read" ON storage.objects FOR SELECT TO authenticated
-  USING (bucket_id = 'quote-files' AND public.owns_quote_file(name));
-
-CREATE POLICY "quote_files_delete" ON storage.objects FOR DELETE TO authenticated
-  USING (bucket_id = 'quote-files' AND public.owns_quote_file(name));
+ALTER POLICY "quote_files_insert" ON storage.objects TO anon, authenticated;
 
 REVOKE EXECUTE ON FUNCTION
   public._quote_amount(JSONB, NUMERIC), public._quote_text(TEXT, INTEGER), public._quote_list(JSONB),
   public._quote_response_content(JSONB, JSONB), public._quote_link_status(public.quote_request_links),
   public._quote_file_exists(TEXT), public.start_quote_upload(TEXT),
   public.submit_quote_response(TEXT, JSONB, JSONB), public.import_quote_response(UUID, JSONB, JSONB),
-  public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC),
-  public.can_upload_quote_file(TEXT), public.owns_quote_file(TEXT)
+  public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC)
 FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION
-  public.start_quote_upload(TEXT), public.submit_quote_response(TEXT, JSONB, JSONB),
-  public.can_upload_quote_file(TEXT)
+  public.start_quote_upload(TEXT), public.submit_quote_response(TEXT, JSONB, JSONB)
 TO anon, authenticated;
 
-GRANT EXECUTE ON FUNCTION public.import_quote_response(UUID, JSONB, JSONB), public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC), public.owns_quote_file(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_upload_quote_file(TEXT) TO anon;
+
+GRANT EXECUTE ON FUNCTION public.import_quote_response(UUID, JSONB, JSONB), public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC) TO authenticated;

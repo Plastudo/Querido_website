@@ -1,11 +1,11 @@
 import type { ProjectDivision } from '../types';
-import type { ContractorBudgetWithItems } from '../types/questionnaire';
-import type { QuoteAttachment, QuoteDivision, QuoteResponse } from '../types/quoteRequest';
+import type { Attachment, ContractorBudgetWithItems } from '../types/questionnaire';
+import type { QuoteDivision, QuoteResponse } from '../types/quoteRequest';
 import { dateLocale, t } from '../i18n';
 import { sectionsTotal } from './budgetTotal';
-import { formatQuantity } from './quoteRequest';
+import { formatQuantity } from './numbers';
 import { unitLabel } from './units';
-import { vatFactor, vatText } from './quoteResponse';
+import { vatFactor, vatText } from './vat';
 
 /** Uma proposta na comparação. Os valores são com IVA, exceto se `vatMissing` disser o que falta. */
 export interface ContractorProposal {
@@ -34,7 +34,7 @@ export interface ContractorProposal {
   baseline: number;
   meta: string;
   notes: string[];
-  attachment?: QuoteAttachment;
+  attachment?: Attachment;
   /** As versões da resposta, da mais recente para a mais antiga; vazio se foi inserida à mão */
   responses?: QuoteResponse[];
 }

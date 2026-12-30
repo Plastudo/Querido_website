@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import type { QuoteContent, QuoteResponseContent } from '../../types/quoteRequest';
 import { t } from '../../i18n';
-import { formatQuantity, numberedDivisions } from '../../utils/quoteRequest';
-import { euros, vatDivisor, vatText } from '../../utils/quoteResponse';
+import { numberedDivisions } from '../../utils/quoteRequest';
+import { formatQuantity } from '../../utils/numbers';
+import { euros } from '../../utils/numbers';
+import { vatDivisor, vatText } from '../../utils/vat';
 import { unitLabel } from '../../utils/units';
 
 interface Props {

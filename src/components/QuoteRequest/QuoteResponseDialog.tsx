@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import type { QuoteResponse } from '../../types/quoteRequest';
 import { t } from '../../i18n';
-import { downloadAttachment } from '../../services/quoteResponseService';
+import { downloadAttachment } from '../../services/attachmentService';
 import { longDate } from '../../utils/quoteRequest';
-import Dialog from './Dialog';
+import Dialog from '../Dialog';
 import QuoteResponseSummary from './QuoteResponseSummary';
 
 interface Props {

@@ -104,11 +104,6 @@ export type QuoteResponseInput = Omit<QuoteResponseContent, 'items' | 'total'> &
   total?: number;
 };
 
-export interface QuoteAttachment {
-  path: string;
-  name: string;
-}
-
 export interface QuoteResponse {
   id: string;
   /** Vazio quando foi o cliente a carregar o PDF preenchido */
