@@ -1,7 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { Attachment } from '../types/questionnaire';
 import type { QuoteResponse, QuoteResponseInput } from '../types/quoteRequest';
-import { removeAttachments, uploadAttachment, uploadOwnAttachment } from './attachmentService';
 
 async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args);
@@ -13,21 +11,8 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
 
 export type SubmitStatus = 'sent' | 'limit' | 'invalid' | 'disabled' | 'expired';
 
-/** `attachment` é o ficheiro novo ou, ao corrigir, o que já tinha sido enviado. */
-export async function submitQuoteResponse(
-  token: string,
-  response: QuoteResponseInput,
-  attachment: File | Attachment | null,
-): Promise<SubmitStatus> {
-  let sent = attachment instanceof File ? null : attachment;
-  if (attachment instanceof File) {
-    const slot = await call<{ status: 'ready' | SubmitStatus; path: string }>('start_quote_upload', { p_token: token });
-    if (slot.status !== 'ready') return slot.status;
-    sent = await uploadAttachment(slot.path, attachment);
-  }
-  const { status } = await call<{ status: SubmitStatus }>('submit_quote_response', {
-    p_token: token, p_response: response, p_attachment: sent,
-  });
+export async function submitQuoteResponse(token: string, response: QuoteResponseInput): Promise<SubmitStatus> {
+  const { status } = await call<{ status: SubmitStatus }>('submit_quote_response', { p_token: token, p_response: response });
   return status;
 }
 
@@ -36,22 +21,15 @@ export async function submitQuoteResponse(
 export async function fetchQuoteResponses(budgetId: string): Promise<QuoteResponse[]> {
   const { data, error } = await supabase
     .from('quote_responses')
-    .select('id, link_id, version, content, attachment_path, attachment_name, created_at, link:quote_request_links ( thread_id ), request:quote_requests ( id, version, content )')
+    .select('id, link_id, version, content, created_at, link:quote_request_links ( thread_id ), request:quote_requests ( id, version, content )')
     .eq('budget_id', budgetId)
     .order('created_at');
   if (error) throw new Error(error.message);
   return data as unknown as QuoteResponse[];
 }
 
-export async function importQuoteResponse(requestId: string, response: QuoteResponseInput, file: File): Promise<void> {
-  const attachment = await uploadOwnAttachment(file);
-  try {
-    await call('import_quote_response', { p_request_id: requestId, p_response: response, p_attachment: attachment });
-  } catch (e) {
-    await removeAttachments([attachment.path]);
-    throw e;
-  }
-}
+export const importQuoteResponse = (requestId: string, response: QuoteResponseInput): Promise<void> =>
+  call('import_quote_response', { p_request_id: requestId, p_response: response });
 
 /** Só nas propostas lidas de um PDF; pelo link, é o empreiteiro que indica o IVA. */
 export const setQuoteResponseVat = (id: string, vatIncluded: boolean | null, vatRate: number | null): Promise<void> =>
@@ -59,7 +37,6 @@ export const setQuoteResponseVat = (id: string, vatIncluded: boolean | null, vat
 
 /** Apaga a proposta com todas as suas versões. */
 export async function deleteQuoteResponses(responses: QuoteResponse[]): Promise<void> {
-  await removeAttachments(responses.flatMap(r => r.attachment_path ?? []));
   const { error } = await supabase.from('quote_responses').delete().in('id', responses.map(r => r.id));
   if (error) throw new Error(error.message);
 }

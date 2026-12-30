@@ -9,21 +9,21 @@ import Dialog from '../Dialog';
 import QuoteResponseForm from './QuoteResponseForm';
 
 interface Props {
-  file: File;
+  fileName: string;
   filled: FilledRequest<QuoteRequest>;
   onSaved: () => Promise<void>;
   onClose: () => void;
 }
 
 /** O cliente confirma o que foi lido do PDF antes de entrar na comparação. */
-export default function FilledRequestDialog({ file, filled: { request, draft: read, warnings }, onSaved, onClose }: Props) {
+export default function FilledRequestDialog({ fileName, filled: { request, draft: read, warnings }, onSaved, onClose }: Props) {
   const [draft, setDraft] = useState(read);
   const [errors, setErrors] = useState<DraftError[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const save = async () => {
-    const found = draftErrors(draft, request.content, true, true);
+    const found = draftErrors(draft, request.content, true);
     setErrors(found);
     if (found.length > 0) {
       const target = document.querySelector<HTMLElement>(`.qr [data-field="${CSS.escape(found[0].field)}"]`);
@@ -33,7 +33,7 @@ export default function FilledRequestDialog({ file, filled: { request, draft: re
     setIsSaving(true);
     setFailed(false);
     try {
-      await importQuoteResponse(request.id, toResponseInput(draft, request.content), file);
+      await importQuoteResponse(request.id, toResponseInput(draft, request.content));
       await onSaved();
     } catch {
       setFailed(true);
@@ -44,7 +44,7 @@ export default function FilledRequestDialog({ file, filled: { request, draft: re
   return (
     <Dialog
       title={t('Confirme o que foi lido do PDF')}
-      intro={`${file.name} · ${t('Versão')} ${request.version}`}
+      intro={`${fileName} · ${t('Versão')} ${request.version}`}
       keepsOpen
       onClose={onClose}
       footer={(
@@ -68,8 +68,6 @@ export default function FilledRequestDialog({ file, filled: { request, draft: re
         content={request.content}
         draft={draft}
         onChange={patch => setDraft(d => ({ ...d, ...patch }))}
-        attachment={file}
-        onAttachmentChange={() => {}}
         errors={errors}
         strict={false}
       />

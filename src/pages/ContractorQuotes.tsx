@@ -72,7 +72,7 @@ export default function ContractorQuotes() {
           onClose={() => setShown(null)}
           footer={<button type="button" className="btn btn-secondary" onClick={() => setShown(null)}>{t('Fechar')}</button>}
         >
-          <QuoteResponseSummary content={shown.content} response={shown.response.content} attachment={shown.response.attachment_name} />
+          <QuoteResponseSummary content={shown.content} response={shown.response.content} />
         </Dialog>
       )}
     </main>

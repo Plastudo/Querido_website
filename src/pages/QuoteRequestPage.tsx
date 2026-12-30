@@ -9,7 +9,6 @@ import i18n, { isEnglish, t, tc } from '../i18n';
 import { fetchPublicQuoteRequest, markQuoteLinkOpened } from '../services/quoteRequestService';
 import { submitQuoteResponse, type SubmitStatus } from '../services/quoteResponseService';
 import type { PublicQuoteRequest } from '../types/quoteRequest';
-import type { Attachment } from '../types/questionnaire';
 import { downloadQuoteRequest } from '../utils/downloadQuoteRequest';
 import { loadDraft, saveDraft } from '../utils/quoteDraft';
 import { longDate, numberedDivisions } from '../utils/quoteRequest';
@@ -83,7 +82,6 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
   const [step, setStep] = useState<Step>('request');
   const [draft, setDraft] = useState<ResponseDraft | null>(() => loadDraft(token));
   const [isDraftSaved, setIsDraftSaved] = useState(true);
-  const [attachment, setAttachment] = useState<File | Attachment | null>(null);
   const [errors, setErrors] = useState<DraftError[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -92,15 +90,11 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
   const formRef = useRef<HTMLFormElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
-  const sentAttachment = response?.attachment_path
-    ? { path: response.attachment_path, name: response.attachment_name ?? '' }
-    : null;
-
   const isPaged = !!draft && hasDivisionPages(draft, content);
   const lastPage = content.divisions.length;
 
-  const findErrors = (next: ResponseDraft, hasFile: boolean) => {
-    const found = draftErrors(next, content, hasFile);
+  const findErrors = (next: ResponseDraft) => {
+    const found = draftErrors(next, content);
     return hasDivisionPages(next, content) && !isChecked
       ? found.filter(e => e.field !== 'prices' && page < lastPage && errorPage(e.field, next, content) === page)
       : found;
@@ -122,24 +116,18 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
     const next = { ...(draft ?? emptyDraft()), ...patch };
     setDraft(next);
     setIsDraftSaved(saveDraft(token, next));
-    if (errors.length > 0) setErrors(findErrors(next, !!attachment));
-  };
-
-  const changeAttachment = (file: File | null) => {
-    setAttachment(file);
-    if (errors.length > 0 && draft) setErrors(findErrors(draft, !!file));
+    if (errors.length > 0) setErrors(findErrors(next));
   };
 
   const startForm = () => {
-    if (!draft) setDraft(response ? toDraft(response.content, content, !!sentAttachment) : previous ? renewedDraft(previous, content) : { ...emptyDraft(), mode: 'lines' });
-    if (!attachment) setAttachment(sentAttachment);
+    if (!draft) setDraft(response ? toDraft(response.content, content) : previous ? renewedDraft(previous, content) : { ...emptyDraft(), mode: 'lines' });
     go('form');
   };
 
   const review = (e: React.FormEvent) => {
     e.preventDefault();
     const isLast = !isPaged || page === lastPage;
-    const found = isLast ? draftErrors(draft!, content, !!attachment) : findErrors(draft!, !!attachment);
+    const found = isLast ? draftErrors(draft!, content) : findErrors(draft!);
     setErrors(found);
     if (found.length === 0) {
       if (isLast) go('review'); else goToPage(page + 1);
@@ -160,7 +148,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
     setIsBusy(true);
     setFailure(null);
     try {
-      const status: SubmitStatus = await submitQuoteResponse(token, toResponseInput(draft!, content), draft!.mode === 'pdf' ? attachment : null);
+      const status: SubmitStatus = await submitQuoteResponse(token, toResponseInput(draft!, content));
       if (status === 'limit') {
         setFailure(t('Já enviou o número máximo de versões por este link. Peça um novo a quem lho enviou.'));
         return;
@@ -169,7 +157,6 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
       saveDraft(token, null);
       const updated = await fetchPublicQuoteRequest(token);
       setDraft(null);
-      setAttachment(null);
       onChanged(updated);
       go('sent');
     } catch {
@@ -250,7 +237,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
 
       {step === 'form' && draft && (
         <form ref={formRef} className="qa-form" onSubmit={review} noValidate>
-          <QuoteResponseForm content={content} draft={draft} onChange={change} attachment={attachment} onAttachmentChange={changeAttachment} errors={errors} strict page={isPaged ? page : undefined} steps={isPaged && <DivisionSteps content={content} draft={draft} page={page} onChange={goToPage} />} />
+          <QuoteResponseForm content={content} draft={draft} onChange={change} errors={errors} strict page={isPaged ? page : undefined} steps={isPaged && <DivisionSteps content={content} draft={draft} page={page} onChange={goToPage} />} />
           <div className="qr-bar qr-bar--total">
             <div>
               <span className={errors.length > 0 ? 'qr-bar__missing' : undefined} role="status">{errors.length === 1 ? t('Falta 1 campo') : errors.length > 1 ? t('Faltam {{n}} campos', { n: errors.length }) : draft.vat === 'included' ? t('Total com IVA') : draft.vat === 'excluded' ? t('Total sem IVA') : t('Total')}</span>
@@ -261,7 +248,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
               : <button className="btn btn-primary">{t('Rever proposta')}</button>}
           </div>
           <div className="qa-foot">
-            <p>{isDraftSaved ? t('Rascunho guardado neste dispositivo.') : t('Este navegador não guarda rascunhos. Envie antes de fechar a página.')} {draft.mode === 'pdf' && t('O ficheiro só é enviado no fim.')}</p>
+            <p>{isDraftSaved ? t('Rascunho guardado neste dispositivo.') : t('Este navegador não guarda rascunhos. Envie antes de fechar a página.')}</p>
             <button type="button" className="qr-link" onClick={() => go('request')}>{t('Ver pedido')}</button>
           </div>
         </form>
@@ -270,7 +257,7 @@ function Respond({ token, request, onChanged }: { token: string; request: Active
       {step === 'review' && draft && (
         <>
           {missing > 0 && <p className="qr-notice">{t('Linhas sem preço, que seguem como não incluídas: {{n}}', { n: missing })}</p>}
-          <QuoteResponseSummary content={content} response={toResponseContent(draft, content)} attachment={draft.mode === 'pdf' && attachment?.name} />
+          <QuoteResponseSummary content={content} response={toResponseContent(draft, content)} />
           <div className="qr-bar qr-bar--send">
             {failure && <p className="qr-error" role="alert">{failure}</p>}
             <button className="qr-link" onClick={() => go('form')} disabled={isBusy}>{t('Voltar e corrigir')}</button>

@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { QuoteResponse } from '../../types/quoteRequest';
 import { t } from '../../i18n';
-import { downloadAttachment } from '../../services/attachmentService';
 import { longDate } from '../../utils/quoteRequest';
 import Dialog from '../Dialog';
 import QuoteResponseSummary from './QuoteResponseSummary';
@@ -15,17 +14,6 @@ interface Props {
 
 export default function QuoteResponseDialog({ responses, actions, onClose }: Props) {
   const [shown, setShown] = useState(responses[0]);
-  const [failed, setFailed] = useState(false);
-  const { attachment_path: path, attachment_name: name } = shown;
-
-  const download = async () => {
-    setFailed(false);
-    try {
-      await downloadAttachment({ path: path!, name: name ?? '' });
-    } catch {
-      setFailed(true);
-    }
-  };
 
   return (
     <Dialog
@@ -37,18 +25,13 @@ export default function QuoteResponseDialog({ responses, actions, onClose }: Pro
       {responses.length > 1 && (
         <div className="qr-choices qs-versions" role="group" aria-label={t('Versões da proposta')}>
           {responses.map((r, i) => (
-            <button key={r.id} type="button" className="bw-pill bw-pill--sm" aria-pressed={r === shown} onClick={() => { setShown(r); setFailed(false); }}>
+            <button key={r.id} type="button" className="bw-pill bw-pill--sm" aria-pressed={r === shown} onClick={() => setShown(r)}>
               {t('Versão')} {r.version}{i === 0 && ` (${t('atual')})`}
             </button>
           ))}
         </div>
       )}
-      <QuoteResponseSummary
-        content={shown.request.content}
-        response={shown.content}
-        attachment={path && <button type="button" className="qr-link" onClick={download}>{t('Descarregar {{name}}', { name: name ?? 'PDF' })}</button>}
-      />
-      {failed && <p className="qr-error" role="alert">{t('Não foi possível descarregar o ficheiro. Tente novamente.')}</p>}
+      <QuoteResponseSummary content={shown.request.content} response={shown.content} />
       {actions}
     </Dialog>
   );

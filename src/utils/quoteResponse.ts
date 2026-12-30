@@ -13,7 +13,7 @@ export interface LineDraft {
 
 /** O que está escrito no formulário, tal como foi escrito. É também o rascunho guardado. */
 export interface ResponseDraft extends VatDraft {
-  mode: 'lines' | 'global' | 'pdf' | null;
+  mode: 'lines' | 'global' | null;
   scope: 'divisions' | 'total';
   lines: Record<string, LineDraft>;
   extras: { divisionId?: string; name: string; total: string }[];
@@ -92,7 +92,7 @@ export function errorPage(field: string, d: ResponseDraft, content: QuoteContent
   return index < 0 ? content.divisions.length : index;
 }
 
-export function draftErrors(d: ResponseDraft, content: QuoteContent, hasAttachment: boolean, canBeUnknown = false): DraftError[] {
+export function draftErrors(d: ResponseDraft, content: QuoteContent, canBeUnknown = false): DraftError[] {
   if (!d.mode) return [{ field: 'mode', message: 'Escolha como quer responder.' }];
   const errors: DraftError[] = [];
   const add = (field: string, message: string) => errors.push({ field, message });
@@ -118,9 +118,8 @@ export function draftErrors(d: ResponseDraft, content: QuoteContent, hasAttachme
     }
   } else if (invalid(d.total)) add('total', 'Escreva um valor em euros, por exemplo 2500.');
   if (errors.length === 0 && draftTotal(d, content) <= 0) {
-    add(d.mode === 'lines' ? 'prices' : d.mode === 'global' && d.scope === 'divisions' && content.divisions.length > 1 ? 'divisions' : 'total', 'Indique o preço.');
+    add(d.mode === 'lines' ? 'prices' : d.scope === 'divisions' && content.divisions.length > 1 ? 'divisions' : 'total', 'Indique o preço.');
   }
-  if (d.mode === 'pdf' && !hasAttachment) add('attachment', 'Anexe o seu orçamento em PDF.');
 
   const vat = vatProblem(d, canBeUnknown);
   if (vat) add(vat.key, vat.message);
@@ -180,11 +179,11 @@ export function toResponseContent(d: ResponseDraft, content: QuoteContent): Quot
 }
 
 /** Para corrigir uma resposta já enviada */
-export function toDraft(r: QuoteResponseContent, content: QuoteContent, hasAttachment: boolean): ResponseDraft {
+export function toDraft(r: QuoteResponseContent, content: QuoteContent): ResponseDraft {
   const priced = new Map(r.items?.map(i => [i.id, i]));
   return {
     ...emptyDraft(r.name),
-    mode: r.mode === 'lines' ? 'lines' : hasAttachment ? 'pdf' : 'global',
+    mode: r.mode === 'lines' ? 'lines' : 'global',
     scope: r.mode === 'total' ? 'total' : 'divisions',
     lines: r.mode !== 'lines' ? {} : Object.fromEntries(requestItems(content).map(({ id }) => {
       const i = priced.get(id);
@@ -218,8 +217,8 @@ export function changedWork(before: QuoteDivision[], content: QuoteContent): { i
 }
 
 /** Parte da proposta à versão anterior do pedido, sem os preços do que mudou */
-export function renewedDraft(previous: { content: QuoteResponseContent; has_attachment: boolean; divisions: QuoteDivision[] }, content: QuoteContent): ResponseDraft {
-  const draft = toDraft(previous.content, content, previous.has_attachment);
+export function renewedDraft(previous: { content: QuoteResponseContent; divisions: QuoteDivision[] }, content: QuoteContent): ResponseDraft {
+  const draft = toDraft(previous.content, content);
   const changed = changedWork(previous.divisions, content);
   const ids = new Set(content.divisions.map(d => d.id));
   return {

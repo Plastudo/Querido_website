@@ -96,7 +96,7 @@ export default function QuoteSent({ token, request, response, onEdit, onShowRequ
           )}
       <details className="qz-summary">
         <summary>{t('Ver o que enviou')}</summary>
-        <QuoteResponseSummary content={request.content} response={content} attachment={response.attachment_name} />
+        <QuoteResponseSummary content={request.content} response={content} />
       </details>
     </div>
   );

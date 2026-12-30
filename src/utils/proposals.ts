@@ -1,5 +1,5 @@
 import type { ProjectDivision } from '../types';
-import type { Attachment, ContractorBudgetWithItems } from '../types/questionnaire';
+import type { ContractorBudgetWithItems } from '../types/questionnaire';
 import type { QuoteDivision, QuoteResponse } from '../types/quoteRequest';
 import { dateLocale, t } from '../i18n';
 import { sectionsTotal } from './budgetTotal';
@@ -34,7 +34,6 @@ export interface ContractorProposal {
   baseline: number;
   meta: string;
   notes: string[];
-  attachment?: Attachment;
   /** As versões da resposta, da mais recente para a mais antiga; vazio se foi inserida à mão */
   responses?: QuoteResponse[];
 }
@@ -67,7 +66,6 @@ function fromManual(cb: ContractorBudgetWithItems, divisions: ProjectDivision[])
     id: cb.id,
     contractorName: cb.contractor_name,
     extras: [],
-    attachment: cb.attachment_path ? { path: cb.attachment_path, name: cb.attachment_name ?? '' } : undefined,
     meta: `${t('recebido')} ${day(cb.created_at)}`,
     baseline: add(covered.map(divisionTotal)),
     vatMissing,

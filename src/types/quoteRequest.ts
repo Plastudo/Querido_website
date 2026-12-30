@@ -70,7 +70,7 @@ export type PublicQuoteRequest =
     /** A última resposta enviada por este link */
     response: SubmittedResponse | null;
     /** A proposta dele a uma versão anterior do pedido, com o que então se pedia */
-    previous: { content: QuoteResponseContent; has_attachment: boolean; divisions: QuoteDivision[] } | null;
+    previous: { content: QuoteResponseContent; divisions: QuoteDivision[] } | null;
     /** O cliente enviou-lhe um link de uma versão mais recente */
     is_replaced: boolean;
   };
@@ -110,8 +110,6 @@ export interface QuoteResponse {
   link_id: string | null;
   version: number;
   content: QuoteResponseContent;
-  attachment_path: string | null;
-  attachment_name: string | null;
   created_at: string;
   link: { thread_id: string } | null;
   request: Pick<QuoteRequest, 'id' | 'version' | 'content'>;
@@ -130,4 +128,4 @@ export interface ContractorQuote {
   response: SubmittedResponse;
 }
 
-export type SubmittedResponse = Pick<QuoteResponse, 'version' | 'content' | 'attachment_path' | 'attachment_name' | 'created_at'>;
+export type SubmittedResponse = Pick<QuoteResponse, 'version' | 'content' | 'created_at'>;

@@ -12,28 +12,17 @@ CREATE TABLE public.quote_responses (
   link_id         UUID        REFERENCES public.quote_request_links(id) ON DELETE CASCADE,
   version         INTEGER     NOT NULL,
   content         JSONB       NOT NULL,
-  attachment_path TEXT,
-  attachment_name TEXT,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (link_id, version)
-);
-
--- Lugares reservados para anexos: só se aceita um ficheiro num caminho dado a um link ativo.
-CREATE TABLE public.quote_uploads (
-  path       TEXT        PRIMARY KEY DEFAULT gen_random_uuid() || '.pdf',
-  link_id    UUID        NOT NULL REFERENCES public.quote_request_links(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX idx_quote_responses_budget  ON public.quote_responses (budget_id);
 CREATE INDEX idx_quote_responses_user    ON public.quote_responses (user_id);
 CREATE INDEX idx_quote_responses_request ON public.quote_responses (request_id);
-CREATE INDEX idx_quote_uploads_link      ON public.quote_uploads (link_id);
 
 ALTER TABLE public.quote_responses ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.quote_uploads   ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.quote_responses, public.quote_uploads FROM anon, authenticated;
+REVOKE ALL ON public.quote_responses FROM anon, authenticated;
 GRANT SELECT, DELETE ON public.quote_responses TO authenticated;
 
 CREATE POLICY "users_read_own_quote_responses"
@@ -217,13 +206,12 @@ BEGIN
     'content',         v_request.content,
     'response', (
       SELECT jsonb_build_object(
-        'version', r.version, 'created_at', r.created_at, 'content', r.content,
-        'attachment_path', r.attachment_path, 'attachment_name', r.attachment_name
+        'version', r.version, 'created_at', r.created_at, 'content', r.content
       )
       FROM quote_responses r WHERE r.link_id = v_link.id ORDER BY r.version DESC LIMIT 1
     ),
     'previous', (
-      SELECT jsonb_build_object('content', a.content, 'has_attachment', a.attachment_path IS NOT NULL, 'divisions', r.content->'divisions')
+      SELECT jsonb_build_object('content', a.content, 'divisions', r.content->'divisions')
       FROM quote_responses a
       JOIN quote_request_links l ON l.id = a.link_id
       JOIN quote_requests r ON r.id = l.request_id
@@ -238,42 +226,8 @@ BEGIN
 END;
 $$;
 
-/* Reserva lugar para um anexo. No máximo 6 ficheiros por link, e só um por usar de cada vez. */
-CREATE FUNCTION public.start_quote_upload(p_token TEXT)
-RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
-AS $$
-DECLARE
-  v_link   quote_request_links;
-  v_status TEXT;
-  v_path   TEXT;
-BEGIN
-  SELECT * INTO v_link FROM quote_request_links WHERE token = p_token FOR UPDATE;
-  v_status := _quote_link_status(v_link);
-  IF v_status <> 'active' THEN RETURN jsonb_build_object('status', v_status); END IF;
-
-  DELETE FROM quote_uploads u
-  WHERE u.link_id = v_link.id
-    AND NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id = 'quote-files' AND o.name = u.path);
-  IF (SELECT count(*) FROM quote_uploads WHERE link_id = v_link.id) >= 6 THEN
-    RETURN jsonb_build_object('status', 'limit');
-  END IF;
-
-  INSERT INTO quote_uploads (link_id) VALUES (v_link.id) RETURNING path INTO v_path;
-  RETURN jsonb_build_object('status', 'ready', 'path', v_path);
-END;
-$$;
-
-CREATE FUNCTION public._quote_file_exists(p_path TEXT)
-RETURNS BOOLEAN LANGUAGE sql STABLE SET search_path = public, pg_temp
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM storage.objects
-    WHERE bucket_id = 'quote-files' AND name = p_path AND metadata->>'mimetype' = 'application/pdf'
-  );
-$$;
-
 /* Repetir o mesmo envio devolve a versão que já existe; corrigir cria a seguinte, até 10. */
-CREATE FUNCTION public.submit_quote_response(p_token TEXT, p_response JSONB, p_attachment JSONB DEFAULT NULL)
+CREATE FUNCTION public.submit_quote_response(p_token TEXT, p_response JSONB)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
 DECLARE
@@ -282,7 +236,6 @@ DECLARE
   v_last    quote_responses;
   v_status  TEXT;
   v_content JSONB;
-  v_path    TEXT := p_attachment->>'path';
 BEGIN
   SELECT * INTO v_link FROM quote_request_links WHERE token = p_token FOR UPDATE;
   v_status := _quote_link_status(v_link);
@@ -290,11 +243,6 @@ BEGIN
 
   IF p_response IS NULL OR octet_length(p_response::text) > 300000 THEN
     RAISE EXCEPTION 'A resposta não é válida' USING ERRCODE = '22023';
-  END IF;
-  IF v_path IS NOT NULL AND NOT (
-    EXISTS (SELECT 1 FROM quote_uploads WHERE path = v_path AND link_id = v_link.id) AND _quote_file_exists(v_path)
-  ) THEN
-    RAISE EXCEPTION 'O anexo não é válido' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_request FROM quote_requests WHERE id = v_link.request_id;
@@ -307,19 +255,18 @@ BEGIN
   END IF;
 
   SELECT * INTO v_last FROM quote_responses WHERE link_id = v_link.id ORDER BY version DESC LIMIT 1;
-  IF v_last.content = v_content AND v_last.attachment_path IS NOT DISTINCT FROM v_path THEN
+  IF v_last.content = v_content THEN
     RETURN jsonb_build_object('status', 'sent');
   END IF;
   IF (SELECT count(*) FROM quote_responses WHERE link_id = v_link.id) >= 10 THEN
     RETURN jsonb_build_object('status', 'limit');
   END IF;
 
-  INSERT INTO quote_responses (budget_id, user_id, request_id, link_id, version, content, attachment_path, attachment_name)
+  INSERT INTO quote_responses (budget_id, user_id, request_id, link_id, version, content)
   VALUES (v_request.budget_id, v_request.user_id, v_request.id, v_link.id, (
       SELECT coalesce(max(a.version), 0) + 1 FROM quote_responses a JOIN quote_request_links l ON l.id = a.link_id
       WHERE l.thread_id = v_link.thread_id
-    ), v_content,
-    v_path, CASE WHEN v_path IS NOT NULL THEN coalesce(_quote_text(p_attachment->>'name', 120), 'orcamento.pdf') END);
+    ), v_content);
   RETURN jsonb_build_object('status', 'sent');
 END;
 $$;
@@ -327,12 +274,11 @@ $$;
 -- ── Funções do cliente ───────────────────────────────────────────────────────
 
 /* Guarda a resposta de um empreiteiro que devolveu o PDF do pedido preenchido. */
-CREATE FUNCTION public.import_quote_response(p_request_id UUID, p_response JSONB, p_attachment JSONB DEFAULT NULL)
+CREATE FUNCTION public.import_quote_response(p_request_id UUID, p_response JSONB)
 RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_request quote_requests;
-  v_path    TEXT := p_attachment->>'path';
   v_id      UUID;
 BEGIN
   SELECT * INTO v_request FROM quote_requests WHERE id = p_request_id AND user_id = auth.uid();
@@ -342,13 +288,9 @@ BEGIN
   IF p_response IS NULL OR octet_length(p_response::text) > 300000 THEN
     RAISE EXCEPTION 'A resposta não é válida' USING ERRCODE = '22023';
   END IF;
-  IF v_path IS NOT NULL AND NOT (starts_with(v_path, auth.uid() || '/') AND _quote_file_exists(v_path)) THEN
-    RAISE EXCEPTION 'O anexo não é válido' USING ERRCODE = '22023';
-  END IF;
 
-  INSERT INTO quote_responses (budget_id, user_id, request_id, version, content, attachment_path, attachment_name)
-  VALUES (v_request.budget_id, v_request.user_id, v_request.id, 1, _quote_response_content(v_request.content, p_response),
-    v_path, CASE WHEN v_path IS NOT NULL THEN coalesce(_quote_text(p_attachment->>'name', 120), 'orcamento.pdf') END)
+  INSERT INTO quote_responses (budget_id, user_id, request_id, version, content)
+  VALUES (v_request.budget_id, v_request.user_id, v_request.id, 1, _quote_response_content(v_request.content, p_response))
   RETURNING id INTO v_id;
   RETURN v_id;
 END;
@@ -372,47 +314,13 @@ BEGIN
 END;
 $$;
 
--- ── Ficheiros: o empreiteiro também passa a poder enviar o seu PDF ───────────
-
-/* O empreiteiro só escreve no lugar reservado há menos de uma hora; o cliente, na sua pasta. */
-CREATE OR REPLACE FUNCTION public.can_upload_quote_file(p_path TEXT)
-RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM quote_uploads u JOIN quote_request_links l ON l.id = u.link_id
-    WHERE u.path = p_path AND u.created_at > now() - interval '1 hour' AND _quote_link_status(l) = 'active'
-  ) OR (
-    auth.uid() IS NOT NULL
-    AND p_path ~ ('^' || auth.uid() || '/[0-9a-f-]{36}\.pdf$')
-    AND (SELECT count(*) FROM storage.objects WHERE bucket_id = 'quote-files' AND starts_with(name, auth.uid() || '/')) < 200
-  );
-$$;
-
-CREATE OR REPLACE FUNCTION public.owns_quote_file(p_path TEXT)
-RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
-AS $$
-  SELECT auth.uid() IS NOT NULL AND (
-    starts_with(p_path, auth.uid() || '/')
-    OR EXISTS (SELECT 1 FROM quote_responses WHERE user_id = auth.uid() AND attachment_path = p_path)
-  );
-$$;
-
-CREATE INDEX idx_quote_responses_attachment ON public.quote_responses (attachment_path) WHERE attachment_path IS NOT NULL;
-
-ALTER POLICY "quote_files_insert" ON storage.objects TO anon, authenticated;
-
 REVOKE EXECUTE ON FUNCTION
   public._quote_amount(JSONB, NUMERIC), public._quote_text(TEXT, INTEGER), public._quote_list(JSONB),
   public._quote_response_content(JSONB, JSONB), public._quote_link_status(public.quote_request_links),
-  public._quote_file_exists(TEXT), public.start_quote_upload(TEXT),
-  public.submit_quote_response(TEXT, JSONB, JSONB), public.import_quote_response(UUID, JSONB, JSONB),
+  public.submit_quote_response(TEXT, JSONB), public.import_quote_response(UUID, JSONB),
   public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC)
 FROM PUBLIC, anon, authenticated;
 
-GRANT EXECUTE ON FUNCTION
-  public.start_quote_upload(TEXT), public.submit_quote_response(TEXT, JSONB, JSONB)
-TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_quote_response(TEXT, JSONB) TO anon, authenticated;
 
-GRANT EXECUTE ON FUNCTION public.can_upload_quote_file(TEXT) TO anon;
-
-GRANT EXECUTE ON FUNCTION public.import_quote_response(UUID, JSONB, JSONB), public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.import_quote_response(UUID, JSONB), public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC) TO authenticated;

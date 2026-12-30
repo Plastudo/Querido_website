@@ -1,27 +1,22 @@
 import { useId, type ReactNode } from 'react';
 import { parseAmount } from '../../utils/numbers';
 import type { QuoteContent, QuoteItem } from '../../types/quoteRequest';
-import type { Attachment } from '../../types/questionnaire';
 import { t } from '../../i18n';
 import { numberedDivisions } from '../../utils/quoteRequest';
 import { formatQuantity } from '../../utils/numbers';
 import { linePair, type DraftError, type LineDraft, type ResponseDraft } from '../../utils/quoteResponse';
 import { unitLabel } from '../../utils/units';
-import AttachmentField from '../Budget/AttachmentField';
 import VatFields from '../Budget/VatFields';
 
 const MODES = [
   { value: 'lines', title: 'Preço por linha', text: 'Um preço para cada trabalho. É o mais fácil de comparar.' },
   { value: 'global', title: 'Preço global', text: 'Um valor para a obra toda ou para cada divisão.' },
-  { value: 'pdf', title: 'O meu PDF', text: 'Anexa o seu documento e indica o total.' },
 ] as const;
 
 interface Props {
   content: QuoteContent;
   draft: ResponseDraft;
   onChange: (patch: Partial<ResponseDraft>) => void;
-  attachment: File | Attachment | null;
-  onAttachmentChange: (file: File | null) => void;
   errors: DraftError[];
   /** O empreiteiro tem de indicar o IVA; o cliente pode não o saber */
   strict: boolean;
@@ -33,7 +28,7 @@ interface Props {
 const EMPTY_LINE: LineDraft = { basis: 'unit', value: '' };
 
 /** Resposta a um pedido: preenchida pelo empreiteiro no link, ou revista pelo cliente a partir de um PDF. */
-export default function QuoteResponseForm({ content, draft, onChange, attachment, onAttachmentChange, errors, strict, page, steps }: Props) {
+export default function QuoteResponseForm({ content, draft, onChange, errors, strict, page, steps }: Props) {
   const errorOf = (field: string) => {
     const found = errors.find(e => e.field === field);
     return found && t(found.message);
@@ -85,7 +80,7 @@ export default function QuoteResponseForm({ content, draft, onChange, attachment
     <div className="qa">
       {!page && <section data-field="mode">
         <div className="qa-modes" role="radiogroup" aria-label={question}>
-          {MODES.filter(m => strict || m.value !== 'pdf').map(m => (
+          {MODES.map(m => (
             <button key={m.value} type="button" role="radio" aria-checked={draft.mode === m.value} onClick={() => onChange({ mode: m.value })}>
               {t(m.title)}
             </button>
@@ -159,17 +154,10 @@ export default function QuoteResponseForm({ content, draft, onChange, attachment
             </div>
           )}
 
-          {(draft.mode === 'pdf' || (draft.mode === 'global' && (!asksByDivision || draft.scope === 'total'))) && (
+          {draft.mode === 'global' && (!asksByDivision || draft.scope === 'total') && (
             <Field label={t('Preço total (€)')} name="total" error={errorOf('total')}>
               {props => <input {...props} type="text" inputMode="decimal" maxLength={15} value={draft.total} onChange={e => onChange({ total: e.target.value })} />}
             </Field>
-          )}
-
-          {draft.mode === 'pdf' && (
-            <div data-field="attachment">
-              <AttachmentField label={t('O seu orçamento (PDF, até 10 MB)')} attachment={attachment} onChange={onAttachmentChange} />
-              <ErrorText>{errorOf('attachment')}</ErrorText>
-            </div>
           )}
 
           {isLastPage && <VatFields draft={draft} onChange={onChange} canBeUnknown={!strict} vatError={errorOf('vat')} rateError={errorOf('rate')} />}

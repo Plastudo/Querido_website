@@ -89,7 +89,6 @@ export interface BudgetWorkspaceProps {
   onSetVat: (id: string) => void;
   /** Abre uma proposta recebida pelo link ou em PDF */
   onShowProposal: (id: string) => void;
-  onDownloadAttachment: (id: string) => void;
 }
 
 // ─── Paleta local (o que não existe em tokens.css) ───────────────────────────
@@ -189,7 +188,7 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
     projectTitle, onProjectTitleChange, divisions, targetBudget, proposals = [], editedItemIds = [],
     pendingCount = 0, isSaved, savedTotal, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
     tab, onTabChange: setTab, onDownloadPdf, onRequestQuotes, onBack, onAddProposal, onEditProposal, onDeleteProposal, onSetVat,
-  onShowProposal, onDownloadAttachment,
+    onShowProposal,
   } = props;
 
   const [openDivision, setOpenDivision] = useState<number | null>(0);
@@ -281,7 +280,6 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               onDeleteProposal={onDeleteProposal}
               onSetVat={onSetVat}
               onShowProposal={onShowProposal}
-              onDownloadAttachment={onDownloadAttachment}
             />
           )}
         </div>
@@ -559,7 +557,6 @@ interface ProposalsTabProps {
   onSetVat: (id: string) => void;
   /** Abre uma proposta recebida pelo link ou em PDF */
   onShowProposal: (id: string) => void;
-  onDownloadAttachment: (id: string) => void;
 }
 
 function ProposalsTab(p: ProposalsTabProps) {
@@ -758,7 +755,6 @@ function ProposalsTab(p: ProposalsTabProps) {
             {menuOffer.responses
               ? <button className="bw-menu" onClick={pickFromMenu(p.onShowProposal)}><Icon.Eye /> {t('Ver proposta')}</button>
               : <button className="bw-menu" onClick={pickFromMenu(p.onEditProposal)}><Icon.Edit /> {t('Editar proposta')}</button>}
-            {menuOffer.attachment && <button className="bw-menu" onClick={pickFromMenu(p.onDownloadAttachment)}><Icon.Download /> {t('Descarregar anexo')}</button>}
             <button className="bw-menu bw-menu--danger" onClick={pickFromMenu(p.onDeleteProposal)}><Icon.Trash /> {t('Eliminar proposta')}</button>
           </div>
         </>,

@@ -63,8 +63,7 @@ AS $$
     'has_update',      cur.version > a.request_version AND _quote_link_status(cur.link) = 'active',
     'content',         jsonb_set(a.request_content, '{context}', '{}'),
     'response', jsonb_build_object(
-      'version', a.version, 'created_at', a.created_at, 'content', a.content,
-      'attachment_path', a.attachment_path, 'attachment_name', a.attachment_name
+      'version', a.version, 'created_at', a.created_at, 'content', a.content
     )
   ) ORDER BY a.created_at DESC), '[]')
   FROM contractor_quotes c

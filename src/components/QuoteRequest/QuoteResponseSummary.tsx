@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { QuoteContent, QuoteResponseContent } from '../../types/quoteRequest';
 import { t } from '../../i18n';
 import { numberedDivisions } from '../../utils/quoteRequest';
@@ -10,12 +9,10 @@ import { unitLabel } from '../../utils/units';
 interface Props {
   content: QuoteContent;
   response: QuoteResponseContent;
-  /** Nome do anexo ou a ligação para o descarregar */
-  attachment?: ReactNode;
 }
 
 /** A proposta tal como vai ser, ou foi, enviada. É a mesma para o empreiteiro e para o cliente. */
-export default function QuoteResponseSummary({ content, response, attachment }: Props) {
+export default function QuoteResponseSummary({ content, response }: Props) {
   const items = new Map(response.items?.map(i => [i.id, i]));
   const net = response.total / vatDivisor(response);
   const rate = response.vatRate;
@@ -27,7 +24,6 @@ export default function QuoteResponseSummary({ content, response, attachment }: 
     { label: t('Data de início possível'), value: response.start },
     { label: t('Validade da proposta'), value: response.validity },
     { label: t('Observações'), value: response.notes },
-    { label: t('Anexo'), value: attachment },
     { label: t('Empreiteiro'), value: response.name },
     { label: t('Contacto'), value: response.contact },
   ].filter(row => row.value);

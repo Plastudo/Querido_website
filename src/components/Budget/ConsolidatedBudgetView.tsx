@@ -24,7 +24,6 @@ import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
 import { fetchQuoteRequests } from '../../services/quoteRequestService';
 import { deleteQuoteResponses, fetchQuoteResponses, setQuoteResponseVat } from '../../services/quoteResponseService';
-import { downloadAttachment } from '../../services/attachmentService';
 import type { QuoteRequest, QuoteResponse } from '../../types/quoteRequest';
 import { readFilledRequest, type FilledRequest } from '../../utils/filledRequest';
 import { changeAndShow } from '../../utils/scroll';
@@ -157,7 +156,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const [requests, setRequests] = useState<QuoteRequest[]>([]);
   const [vatProposalId, setVatProposalId] = useState<string | null>(null);
   const [shownProposalId, setShownProposalId] = useState<string | null>(null);
-  const [filledPdf, setFilledPdf] = useState<{ file: File; filled: FilledRequest<QuoteRequest> } | null>(null);
+  const [filledPdf, setFilledPdf] = useState<{ fileName: string; filled: FilledRequest<QuoteRequest> } | null>(null);
 
   const loadResponses = useCallback((budgetId: string) =>
     Promise.all([fetchQuoteResponses(budgetId), fetchQuoteRequests(budgetId)]).then(([received, sent]) => {
@@ -328,7 +327,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const handleSaveContractorBudget = async (divisionId: string | null, input: ContractorBudgetInput) => {
     if (!activeBudgetId || !contractorForm) return;
     const { existing } = contractorForm;
-    if (existing) await updateContractorBudget(existing, input);
+    if (existing) await updateContractorBudget(existing.id, input);
     const id = existing?.id ?? await createContractorBudget(activeBudgetId, divisionId, input);
     setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
     changeAndShow(() => setContractorForm(null), `[data-offer="${id}"]`);
@@ -356,12 +355,12 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     const result = await readFilledRequest(await file.arrayBuffer(), requests);
     if (result.status === 'filled') {
       setContractorForm(null);
-      setFilledPdf({ file, filled: result });
+      setFilledPdf({ fileName: file.name, filled: result });
       return null;
     }
     return {
-      none: t('Este PDF não tem os campos do pedido: pode ter sido digitalizado, impresso ou ser um documento do empreiteiro. Ficou anexado; introduza os valores abaixo.'),
-      empty: t('Os campos deste PDF estão vazios. Se foi preenchido à mão, introduza os valores abaixo. O ficheiro ficou anexado.'),
+      none: t('Este PDF não tem os campos do pedido: pode ter sido digitalizado, impresso ou ser um documento do empreiteiro. Introduza os valores abaixo.'),
+      empty: t('Os campos deste PDF estão vazios. Se foi preenchido à mão, introduza os valores abaixo.'),
       other: t('Este PDF é de um pedido de outra obra. Confirme o ficheiro ou introduza os valores abaixo.'),
     }[result.status];
   };
@@ -384,7 +383,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
         setResponses(prev => prev.filter(r => !received.includes(r)));
       } else if (cb) {
         if (!confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return false;
-        await deleteContractorBudget(cb);
+        await deleteContractorBudget(cb.id);
         setContractorBudgets(prev => prev.filter(c => c.id !== id));
       }
       return true;
@@ -394,10 +393,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     }
   };
 
-  const handleDownloadAttachment = (id: string) => {
-    const attachment = proposals.find(p => p.id === id)?.attachment;
-    if (attachment) downloadAttachment(attachment).catch(() => showNotice(t('Não foi possível descarregar o ficheiro. Tente novamente.')));
-  };
 
   const divisionCount = divisions.length;
 
@@ -434,7 +429,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const proposalActions = (proposal: ContractorProposal, close: () => void) => (
     <ProposalActions
       onSetVat={proposal.vatMissing && proposal.responses && !proposal.responses[0].link_id ? () => { close(); setVatProposalId(proposal.id); } : undefined}
-      onDownload={proposal.attachment && !proposal.responses ? () => handleDownloadAttachment(proposal.id) : undefined}
       onDelete={async () => { if (await handleDeleteProposal(proposal.id)) close(); }}
     />
   );
@@ -582,7 +576,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           onDeleteProposal={handleDeleteProposal}
           onSetVat={setVatProposalId}
           onShowProposal={setShownProposalId}
-          onDownloadAttachment={handleDownloadAttachment}
         />
       </div>
 
