@@ -5,6 +5,11 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import en from './en.json';
 import content from './content.en.json';
 
+// O link do pedido abre sempre em português, seja qual for a língua do telemóvel, até a pessoa a mudar ali.
+const detection = window.location.pathname.includes('/pedido/')
+  ? { order: ['localStorage'], lookupLocalStorage: 'pedido_lingua' }
+  : undefined;
+
 // As chaves são os próprios textos em português: o que não tiver tradução aparece em português.
 i18n
   .use(LanguageDetector)
@@ -14,6 +19,7 @@ i18n
     fallbackLng: 'pt',
     supportedLngs: ['pt', 'en'],
     load: 'languageOnly',
+    detection,
     keySeparator: false,
     nsSeparator: false,
     interpolation: { escapeValue: false },

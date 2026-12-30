@@ -83,7 +83,7 @@ export default function BudgetPreview({ data, onClose }: Props) {
               {page.summaryGap !== undefined && <Summary content={content} gap={page.summaryGap} />}
             </div>
             <footer className="pv-foot pv-pad" style={{ height: M.foot, ...type('body400', 10, COLOR.stoneSoft) }}>
-              <span>{t('Documento gerado em {{date}} às {{time}}', { date: content.date, time: content.time })}</span>
+              <span>{content.footer}</span>
               <span>{t('Página {{n}} de {{total}}', { n: i + 1, total: content.pages.length })} · Pato + Bravo</span>
             </footer>
           </article>
@@ -99,15 +99,19 @@ function DocumentHead({ content }: { content: BudgetDocument }) {
     <>
       <header className="pv-head pv-pad" style={{ height: M.headBase + content.title.length * M.titleLine }}>
         <div>
-          <div style={{ ...type('body700', 10, COLOR.clay, 0.9), lineHeight: '16px' }}>{t('ORÇAMENTO')}</div>
+          <div style={{ ...type('body700', 10, COLOR.clay, 0.9), lineHeight: '16px' }}>{content.heading}</div>
           <div style={{ ...type('body400', 12, COLOR.stoneSoft, 0.3), lineHeight: '18px', margin: '2px 0 8px' }}>{content.reference}</div>
           <div style={{ ...type('display600', 21, COLOR.ink, -0.4), lineHeight: `${M.titleLine}px` }}><Lines lines={content.title} /></div>
         </div>
         <div style={{ ...type('display700', 19, COLOR.clay, -0.3), lineHeight: '28px' }}>Pato + Bravo</div>
       </header>
       <div className="pv-info pv-pad" style={{ height: M.info }}>
-        <div style={{ ...type('body600', 9.5, COLOR.stoneSoft, 0.66), lineHeight: '14px' }}>{t('DATA')}</div>
-        <div style={{ ...type('body400', 12.5, COLOR.ink), lineHeight: '20px', marginTop: 3 }}>{content.date}</div>
+        {content.info.map(({ label, value }) => (
+          <div key={label}>
+            <div style={{ ...type('body600', 9.5, COLOR.stoneSoft, 0.66), lineHeight: '14px' }}>{label}</div>
+            <div style={{ ...type('body400', 12.5, COLOR.ink), lineHeight: '20px', marginTop: 3 }}>{value}</div>
+          </div>
+        ))}
       </div>
     </>
   );

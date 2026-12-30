@@ -3,6 +3,7 @@ import type { ContractorBudgetInput, ContractorItemInput } from '../../services/
 import type { ContractorBudgetWithItems } from '../../types/questionnaire';
 import type { ProposalDivision } from './contractorBudgetTypes';
 import DivisionPlan from './DivisionPlan';
+import PdfPicker from './PdfPicker';
 import { t } from '../../i18n';
 import { draftRate, rateDraft, vatProblem, type VatDraft } from '../../utils/vat';
 import VatFields from './VatFields';
@@ -80,13 +81,15 @@ interface Props {
   divisions: ProposalDivision[];
   existing?: ContractorBudgetWithItems;
   actions?: ReactNode;
+  /** Tenta ler o PDF do pedido preenchido; se não conseguir, devolve a explicação */
+  onReadPdf?: (file: File) => Promise<string | null>;
   onSave: (divisionId: string | null, input: ContractorBudgetInput) => Promise<void>;
   onClose: () => void;
 }
 
 const WHOLE = 'whole';
 
-export default function ContractorBudgetForm({ divisions, existing, actions, onSave, onClose }: Props) {
+export default function ContractorBudgetForm({ divisions, existing, actions, onReadPdf, onSave, onClose }: Props) {
   const [contractorName, setContractorName] = useState(existing?.contractor_name ?? '');
   const [scope, setScope] = useState<string>(
     existing ? existing.client_budget_division_id ?? WHOLE : divisions.length === 1 ? divisions[0].id : WHOLE,
@@ -98,6 +101,7 @@ export default function ContractorBudgetForm({ divisions, existing, actions, onS
     if (!existing) return { vat: null, rate: null, otherRate: '' };
     return { vat: included == null ? 'unknown' : included ? 'included' : 'excluded', ...rateDraft(existing.vat_rate) };
   });
+  const [notice, setNotice] = useState<string | null>(null);
   const [rowsByDivision, setRowsByDivision] = useState<Record<string, RowState[]>>(
     () => Object.fromEntries(divisions.map(d => [d.id, buildInitialRows(d, existing)])),
   );
@@ -122,6 +126,10 @@ export default function ContractorBudgetForm({ divisions, existing, actions, onS
       section.rows.push(row);
     }
     return sections;
+  };
+
+  const handlePdf = async (file: File) => {
+    setNotice(await onReadPdf!(file));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -176,6 +184,14 @@ export default function ContractorBudgetForm({ divisions, existing, actions, onS
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           {/* Corpo scrollável */}
           <div className="cf__body">
+            {onReadPdf && (
+              <div className="cf__pdf">
+                <p>{t('O empreiteiro devolveu o PDF do pedido preenchido? Escolha-o e os valores entram sozinhos.')}</p>
+                <PdfPicker onPick={handlePdf} />
+              </div>
+            )}
+            {notice && <p className="qr-warning" role="status">{notice}</p>}
+
             <label className="cf__label" htmlFor="cf-name">
               {t('Nome do empreiteiro')}
             </label>

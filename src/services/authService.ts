@@ -18,6 +18,8 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  /** Já guardou pelo menos uma proposta como empreiteiro */
+  isContractor: boolean;
 }
 
 /** A conta foi criada, mas só abre depois de confirmar o email. */
@@ -59,6 +61,7 @@ export function toAuthUser(user: { id: string; email?: string; user_metadata?: R
     id: user.id,
     name: (user.user_metadata?.['name'] as string | undefined) ?? user.email ?? '',
     email: user.email ?? '',
+    isContractor: user.user_metadata?.['contractor'] === true,
   };
 }
 

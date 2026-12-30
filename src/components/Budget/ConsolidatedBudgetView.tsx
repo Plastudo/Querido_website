@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { customProjectName, projectName, storedProjectName } from '../../utils/projectName';
 import { divisionNames, itemKey, MAX_DIVISION_NAME, withNewIds } from '../../utils/divisions';
@@ -22,14 +22,22 @@ import {
 } from '../../services/contractorBudgetService';
 import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
+import { fetchQuoteRequests } from '../../services/quoteRequestService';
+import { deleteQuoteResponses, fetchQuoteResponses, setQuoteResponseVat } from '../../services/quoteResponseService';
+import type { QuoteRequest, QuoteResponse } from '../../types/quoteRequest';
+import { readFilledRequest, type FilledRequest } from '../../utils/filledRequest';
 import { changeAndShow } from '../../utils/scroll';
-import { buildProposals } from '../../utils/proposals';
+import { buildProposals, type ContractorProposal } from '../../utils/proposals';
+import FilledRequestDialog from '../QuoteRequest/FilledRequestDialog';
+import QuoteRequestDialog from '../QuoteRequest/QuoteRequestDialog';
+import QuoteResponseDialog from '../QuoteRequest/QuoteResponseDialog';
 import ContractorBudgetForm from './ContractorBudgetForm';
 import ProposalActions from './ProposalActions';
 import VatDialog from './VatDialog';
 import BudgetPreview from './BudgetPreview';
 import BudgetWorkspace, { type BudgetTab } from './BudgetWorkspace';
 import { useDivisions } from '../../hooks/useDivisions';
+import { useNotifications } from '../../hooks/useNotifications';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
 import { isEnglish, t, tc } from '../../i18n';
 
@@ -120,7 +128,15 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
 
   const [saveMode, setSaveMode] = useState<'idle' | 'choosing' | 'saved'>('idle');
   const [isSaving, setIsSaving] = useState(false);
-  const [tab, setTab] = useState<BudgetTab>('simulacoes');
+  const { view, viewId } = (location.state ?? {}) as { view?: 'proposals' | 'requests'; viewId?: number };
+  const [openedView, setOpenedView] = useState(viewId);
+  const [tab, setTab] = useState<BudgetTab>(view === 'proposals' ? 'orcamentos' : 'simulacoes');
+  const [showRequests, setShowRequests] = useState(view === 'requests');
+  if (viewId !== openedView) {
+    setOpenedView(viewId);
+    if (view === 'proposals') { setTab('orcamentos'); setShowRequests(false); }
+    if (view === 'requests') setShowRequests(true);
+  }
   const [saveError, setSaveError] = useState<string | null>(
     unsavedDivisionId ? t('A divisão nova ainda não está guardada. Clique em "Guardar alterações" para tentar novamente.') : null,
   );
@@ -136,7 +152,29 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     divisions: ProposalDivision[];
     existing?: ContractorBudgetWithItems;
   } | null>(null);
+  const [responses, setResponses] = useState<QuoteResponse[]>([]);
+  const [requests, setRequests] = useState<QuoteRequest[]>([]);
   const [vatProposalId, setVatProposalId] = useState<string | null>(null);
+  const [shownProposalId, setShownProposalId] = useState<string | null>(null);
+  const [filledPdf, setFilledPdf] = useState<{ fileName: string; filled: FilledRequest<QuoteRequest> } | null>(null);
+
+  const loadResponses = useCallback((budgetId: string) =>
+    Promise.all([fetchQuoteResponses(budgetId), fetchQuoteRequests(budgetId)]).then(([received, sent]) => {
+      setResponses(received);
+      setRequests(sent);
+    }), []);
+
+  useEffect(() => {
+    if (activeBudgetId) loadResponses(activeBudgetId).catch(() => {});
+  }, [activeBudgetId, loadResponses]);
+
+  // Uma proposta que chega com a obra aberta aparece logo; vê-la no separador conta como lida
+  const { notifications, markRead } = useNotifications();
+  const newResponses = notifications.filter(n => n.kind === 'response' && !n.is_read && n.budget_id === activeBudgetId).map(n => n.key).join(' ');
+  useEffect(() => {
+    if (!activeBudgetId || !newResponses) return;
+    loadResponses(activeBudgetId).then(() => { if (tab === 'orcamentos') markRead(newResponses.split(' ')); }, () => {});
+  }, [activeBudgetId, newResponses, tab, loadResponses, markRead]);
 
   useEffect(() => {
     if (!activeBudgetId) return;
@@ -292,7 +330,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     if (existing) await updateContractorBudget(existing.id, input);
     const id = existing?.id ?? await createContractorBudget(activeBudgetId, divisionId, input);
     setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
-    changeAndShow(() => { setContractorForm(null); setTab('orcamentos'); }, `[data-offer="${id}"]`);
+    changeAndShow(() => setContractorForm(null), `[data-offer="${id}"]`);
   };
 
   const showNotice = (message: string) => {
@@ -312,6 +350,21 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision) }));
   };
 
+  /** Se for um pedido preenchido, abre-o para confirmar; se não, devolve o motivo. */
+  const handleReadPdf = async (file: File): Promise<string | null> => {
+    const result = await readFilledRequest(await file.arrayBuffer(), requests);
+    if (result.status === 'filled') {
+      setContractorForm(null);
+      setFilledPdf({ fileName: file.name, filled: result });
+      return null;
+    }
+    return {
+      none: t('Este PDF não tem os campos do pedido: pode ter sido digitalizado, impresso ou ser um documento do empreiteiro. Introduza os valores abaixo.'),
+      empty: t('Os campos deste PDF estão vazios. Se foi preenchido à mão, introduza os valores abaixo.'),
+      other: t('Este PDF é de um pedido de outra obra. Confirme o ficheiro ou introduza os valores abaixo.'),
+    }[result.status];
+  };
+
   const handleEditProposal = (id: string) => {
     const cb = contractorBudgets.find(c => c.id === id);
     if (!cb) return;
@@ -321,11 +374,18 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   };
 
   const handleDeleteProposal = async (id: string): Promise<boolean> => {
+    const received = proposals.find(p => p.id === id)?.responses;
     const cb = contractorBudgets.find(c => c.id === id);
-    if (!cb || !confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return false;
     try {
-      await deleteContractorBudget(cb.id);
-      setContractorBudgets(prev => prev.filter(c => c.id !== id));
+      if (received) {
+        if (!confirm(t('Eliminar a proposta de "{{name}}", com todas as divisões e versões? Esta ação não pode ser desfeita.', { name: received[0].content.name }))) return false;
+        await deleteQuoteResponses(received);
+        setResponses(prev => prev.filter(r => !received.includes(r)));
+      } else if (cb) {
+        if (!confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return false;
+        await deleteContractorBudget(cb.id);
+        setContractorBudgets(prev => prev.filter(c => c.id !== id));
+      }
       return true;
     } catch {
       showNotice(t('Não foi possível eliminar a proposta. Tente novamente.'));
@@ -362,13 +422,26 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     // eslint-disable-next-line react-hooks/exhaustive-deps
   })), [divisions, multiplier, english]);
 
-  const proposals = buildProposals(displayDivisions, contractorBudgets);
+  const proposals = buildProposals(displayDivisions, contractorBudgets, responses, requests[0]?.version ?? 0);
   const vatProposal = proposals.find(p => p.id === vatProposalId);
+  const shownProposal = proposals.find(p => p.id === shownProposalId);
   const editedProposal = proposals.find(p => p.id === contractorForm?.existing?.id);
+  const proposalActions = (proposal: ContractorProposal, close: () => void) => (
+    <ProposalActions
+      onSetVat={proposal.vatMissing && proposal.responses && !proposal.responses[0].link_id ? () => { close(); setVatProposalId(proposal.id); } : undefined}
+      onDelete={async () => { if (await handleDeleteProposal(proposal.id)) close(); }}
+    />
+  );
+
   const handleSaveVat = async (vatIncluded: boolean | null, vatRate: number | null) => {
     if (!vatProposal || !activeBudgetId) return;
-    await setContractorBudgetVat(vatProposal.id, vatIncluded, vatRate);
-    setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
+    if (vatProposal.responses) {
+      await setQuoteResponseVat(vatProposal.responses[0].id, vatIncluded, vatRate);
+      setResponses(await fetchQuoteResponses(activeBudgetId));
+    } else {
+      await setContractorBudgetVat(vatProposal.id, vatIncluded, vatRate);
+      setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
+    }
     changeAndShow(() => setVatProposalId(null), `[data-offer="${vatProposal.id}"]`);
   };
 
@@ -424,6 +497,11 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
       return;
     }
     await createSaved();
+  };
+
+  const handleRequestQuotes = () => {
+    if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
+    withAuth(() => setShowRequests(true));
   };
 
   const handleUpdate = async (): Promise<boolean> => {
@@ -491,11 +569,13 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           tab={tab}
           onTabChange={setTab}
           onDownloadPdf={() => navigate({ search: '?pdf' }, { state: location.state })}
+          onRequestQuotes={handleRequestQuotes}
           onBack={() => onBack?.(editedProject, activeBudgetId)}
           onAddProposal={handleAddProposal}
           onEditProposal={handleEditProposal}
           onDeleteProposal={handleDeleteProposal}
           onSetVat={setVatProposalId}
+          onShowProposal={setShownProposalId}
         />
       </div>
 
@@ -568,26 +648,55 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
         </div>
       )}
 
+      {showRequests && (
+        <QuoteRequestDialog
+          budgetId={activeBudgetId}
+          title={name ?? (divisionCount === 1 ? tc(divisions[0].label) : t('Obra completa'))}
+          divisions={divisions}
+          hasPendingChanges={pendingCount > 0}
+          onSave={activeBudgetId ? handleUpdate : createSaved}
+          onClose={() => {
+            setShowRequests(false);
+            if (activeBudgetId) loadResponses(activeBudgetId).catch(() => {});
+          }}
+        />
+      )}
+
       {contractorForm && (
         <ContractorBudgetForm
           divisions={contractorForm.divisions}
           existing={contractorForm.existing}
-          actions={editedProposal && (
-            <ProposalActions
-              onDelete={async () => { if (await handleDeleteProposal(editedProposal.id)) setContractorForm(null); }}
-            />
-          )}
+          actions={editedProposal && proposalActions(editedProposal, () => setContractorForm(null))}
+          onReadPdf={!contractorForm.existing && requests.length > 0 ? handleReadPdf : undefined}
           onSave={handleSaveContractorBudget}
           onClose={() => setContractorForm(null)}
+        />
+      )}
+
+      {filledPdf && (
+        <FilledRequestDialog
+          {...filledPdf}
+          onSaved={async () => {
+            await loadResponses(activeBudgetId!);
+            setFilledPdf(null);
+          }}
+          onClose={() => setFilledPdf(null)}
         />
       )}
 
       {vatProposal && (
         <VatDialog
           proposal={vatProposal}
-          isExcluded={contractorBudgets.find(c => c.id === vatProposal.id)?.vat_included === false}
+          isExcluded={(vatProposal.responses?.[0].content.vatIncluded ?? contractorBudgets.find(c => c.id === vatProposal.id)?.vat_included) === false}
           onSave={handleSaveVat}
           onClose={() => setVatProposalId(null)}
+        />
+      )}
+      {shownProposal?.responses && (
+        <QuoteResponseDialog
+          responses={shownProposal.responses}
+          actions={proposalActions(shownProposal, () => setShownProposalId(null))}
+          onClose={() => setShownProposalId(null)}
         />
       )}
     </>

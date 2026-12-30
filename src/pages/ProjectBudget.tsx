@@ -83,6 +83,7 @@ export default function ProjectBudget() {
   if (projectFromState && projectFromState.divisions.length > 0) {
     return (
       <ConsolidatedBudgetView
+        key={savedBudgetId ?? 'new'}
         project={projectFromState}
         savedBudgetId={savedBudgetId}
         unsavedDivisionId={unsavedDivisionId}
@@ -95,7 +96,7 @@ export default function ProjectBudget() {
 
   // Case 2: load from Supabase by savedBudgetId
   if (savedBudgetId) {
-    return <LoadedBudgetView savedBudgetId={savedBudgetId} />;
+    return <LoadedBudgetView key={savedBudgetId} savedBudgetId={savedBudgetId} />;
   }
 
   return <NoProject />;

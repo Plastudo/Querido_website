@@ -25,6 +25,7 @@
  *     onDiscard={handleDiscard}
  *     onAddDivision={() => onAddDivision(currentProject(), activeBudgetId)}
  *     onDownloadPdf={downloadPdf}
+ *     onRequestQuotes={openQuoteRequests}
  *     onBack={onBack}
  *     onAddProposal={openContractorForm}
  *   />
@@ -78,6 +79,7 @@ export interface BudgetWorkspaceProps {
   onDiscard: () => void;
   onAddDivision: () => void;
   onDownloadPdf: () => void;
+  onRequestQuotes: () => void;
   onBack: () => void;
   /** sem divisão, é o formulário que pergunta para qual é */
   onAddProposal: () => void;
@@ -85,6 +87,8 @@ export interface BudgetWorkspaceProps {
   onDeleteProposal: (id: string) => void;
   /** Falta saber o IVA desta proposta */
   onSetVat: (id: string) => void;
+  /** Abre uma proposta recebida pelo link ou em PDF */
+  onShowProposal: (id: string) => void;
 }
 
 // ─── Paleta local (o que não existe em tokens.css) ───────────────────────────
@@ -183,7 +187,8 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const {
     projectTitle, onProjectTitleChange, divisions, targetBudget, proposals = [], editedItemIds = [],
     pendingCount = 0, isSaved, savedTotal, isSaving = false, onTargetBudgetChange, onSave, onDiscard, onAddDivision,
-    tab, onTabChange: setTab, onDownloadPdf, onBack, onAddProposal, onEditProposal, onDeleteProposal, onSetVat,
+    tab, onTabChange: setTab, onDownloadPdf, onRequestQuotes, onBack, onAddProposal, onEditProposal, onDeleteProposal, onSetVat,
+    onShowProposal,
   } = props;
 
   const [openDivision, setOpenDivision] = useState<number | null>(0);
@@ -201,7 +206,6 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
   const addAction = tab === 'orcamentos'
     ? { label: t('Adicionar proposta'), run: onAddProposal }
     : { label: t('Adicionar divisão'), run: onAddDivision };
-  const showsAdd = tab === 'simulacoes' || needsSave;
   const unsavedDiff = pendingCount > 0 ? Math.round(grandTotal) - Math.round(savedTotal) : 0;
 
   return (
@@ -270,10 +274,12 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
               proposals={proposals}
               targetBudget={target}
               simulationTotal={grandTotal}
+              onRequestQuotes={onRequestQuotes}
               onAddProposal={onAddProposal}
               onEditProposal={onEditProposal}
               onDeleteProposal={onDeleteProposal}
               onSetVat={onSetVat}
+              onShowProposal={onShowProposal}
             />
           )}
         </div>
@@ -291,11 +297,12 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
           </div>
           <CostSplit divisions={divisions} title={showsProposal ? t('Como se divide a estimativa') : t('Como se divide o custo')} />
           <div className="bw-side__block bw-actions">
-            {showsAdd && <button onClick={addAction.run}><span><Icon.StepPlus /></span>{addAction.label}</button>}
+            <button onClick={addAction.run}><span><Icon.StepPlus /></span>{addAction.label}</button>
             <button onClick={onDownloadPdf}><span><Icon.Download /></span>{t('Descarregar PDF')}</button>
           </div>
           <div className="bw-side__block bw-quotes">
-            <button className="btn btn-primary btn--full" onClick={onAddProposal}>{t('Adicionar proposta')}</button>
+            <button className="btn btn-primary btn--full" onClick={onRequestQuotes}>{t('Pedir orçamentos')}</button>
+            <p>{t('Envie a lista de trabalhos a empreiteiros, sem os seus preços.')}</p>
           </div>
           <div className={`bw-save${needsSave ? '' : ' bw-save--idle'}`}>
             <strong className="bw-side__mini"><span>{t('Total estimado')}</span>{eur(grandTotal)}</strong>
@@ -318,8 +325,8 @@ export default function BudgetWorkspace(props: BudgetWorkspaceProps) {
             )}
             {needsSave
               ? <button className="btn btn-primary" onClick={onSave} disabled={isSaving}>{saveLabel}</button>
-              : <button className="btn btn-primary" onClick={onAddProposal}>{t('Adicionar proposta')}</button>}
-            {showsAdd && <button className="bw-bar__icon" aria-label={addAction.label} title={addAction.label} onClick={addAction.run}><Icon.StepPlus /></button>}
+              : <button className="btn btn-primary" onClick={onRequestQuotes}>{t('Pedir orçamentos')}</button>}
+            <button className="bw-bar__icon" aria-label={addAction.label} title={addAction.label} onClick={addAction.run}><Icon.StepPlus /></button>
             <button className="bw-bar__icon" aria-label={t('Descarregar PDF')} title={t('Descarregar PDF')} onClick={onDownloadPdf}><Icon.Download /></button>
           </div>
         </aside>
@@ -542,15 +549,19 @@ interface ProposalsTabProps {
   proposals: ContractorProposal[];
   targetBudget: number;
   simulationTotal: number;
+  onRequestQuotes: () => void;
   onAddProposal: () => void;
   onEditProposal: (id: string) => void;
   onDeleteProposal: (id: string) => void;
   /** Falta saber o IVA desta proposta */
   onSetVat: (id: string) => void;
+  /** Abre uma proposta recebida pelo link ou em PDF */
+  onShowProposal: (id: string) => void;
 }
 
 function ProposalsTab(p: ProposalsTabProps) {
   const [comparison, setComparison] = useState<{ divisionId: string; a: string; b: string } | null>(null);
+  const [shownComment, setShownComment] = useState<string | null>(null);
   // Posição do menu "mais opções" em coordenadas de ecrã (não relativas à linha) —
   // o menu é desenhado num portal para `body`, para não ficar cortado pelo
   // `overflow: hidden` do cartão da divisão (usado para arredondar os cantos).
@@ -559,7 +570,10 @@ function ProposalsTab(p: ProposalsTabProps) {
   const picked = p.divisions.map(d => p.proposals
     .filter(x => x.divisionId === d.id && x.isComplete)
     .reduce<ContractorProposal | null>((low, o) => (!low || o.total < low.total ? o : low), null));
-  const combined = p.divisions.reduce((sum, d, i) => sum + (picked[i]?.total ?? divisionTotal(d)), 0);
+  /** As alíneas para toda a obra pagam-se uma vez por proposta escolhida */
+  const generalTotal = [...new Map(picked.flatMap(o => (o?.responses ? [[o.responses[0].id, o.generalTotal ?? 0] as const] : []))).values()]
+    .reduce((a, b) => a + b, 0);
+  const combined = p.divisions.reduce((sum, d, i) => sum + (picked[i]?.total ?? divisionTotal(d)), generalTotal);
   const simulated = picked.filter(o => !o).length;
 
   const byPrice = (a: ContractorProposal, b: ContractorProposal) => Number(b.isComplete) - Number(a.isComplete) || a.total - b.total;
@@ -573,6 +587,7 @@ function ProposalsTab(p: ProposalsTabProps) {
   const lowest = lowestOf(forProject);
   const cheapest = forProject.find(o => o.isComplete);
   const showsCombined = p.divisions.length > 1 && simulated < p.divisions.length && (!cheapest || Math.round(combined) < Math.round(cheapest.total));
+  const withGeneral = forProject.filter(o => o.extras.length > 0 && !o.vatMissing);
   const isPart = (o: ContractorProposal) => !!o.partOf;
   const menuOffer = p.proposals.find(o => o.id === menuAnchor?.id);
   const pickFromMenu = (action: (id: string) => void) => () => {
@@ -583,7 +598,7 @@ function ProposalsTab(p: ProposalsTabProps) {
   const renderOffer = (o: ContractorProposal, isLowest: boolean) => (
     <div key={o.id} data-offer={o.id} className={`bw-offer${o.isComplete ? '' : ' bw-offer--part'}`}>
       {!isPart(o) && (
-        <button type="button" className="bw-offer__open" aria-label={t('Abrir a proposta de {{name}}', { name: o.contractorName })} onClick={() => p.onEditProposal(o.id)}>
+        <button type="button" className="bw-offer__open" aria-label={t('Abrir a proposta de {{name}}', { name: o.contractorName })} onClick={() => (o.responses ? p.onShowProposal : p.onEditProposal)(o.id)}>
           <Icon.PickerDown />
         </button>
       )}
@@ -591,6 +606,13 @@ function ProposalsTab(p: ProposalsTabProps) {
       <div className="bw-offer__who">
         <div className="bw-offer__name">{o.contractorName}</div>
         {o.notes.map(note => <div key={note} className="bw-offer__note">{note}</div>)}
+        {o.comment && (
+          <button type="button" className="btn btn-ghost bw-offer__peek" aria-expanded={shownComment === o.id} onClick={() => changeAndShow(() => setShownComment(id => (id === o.id ? null : o.id)), `[data-offer="${o.id}"]`)}>
+            <span className="bw-offer__long">{t('Observações do empreiteiro')}</span>
+            <span className="bw-offer__short">{t('Observações')}</span>
+            <Icon.PickerDown />
+          </button>
+        )}
       </div>
       <div className="bw-offer__total">
         {isLowest && <span className="bw-tag">{t('mais baixa')}</span>}
@@ -599,9 +621,9 @@ function ProposalsTab(p: ProposalsTabProps) {
       </div>
       {!isPart(o) && (
         <div className="bw-offer__do">
-          {o.vatMissing
-            ? <button className="bw-pill bw-pill--action" onClick={() => p.onSetVat(o.id)}>{t('Indicar IVA')}</button>
-            : <button className="bw-pill bw-pill--action" onClick={() => p.onEditProposal(o.id)}>{t('Editar')}</button>}
+          {o.vatMissing && !o.responses?.[0].link_id && <button className="bw-pill bw-pill--action" onClick={() => p.onSetVat(o.id)}>{t('Indicar IVA')}</button>}
+          {!(o.vatMissing && !o.responses?.[0].link_id) && o.responses && <button className="bw-pill bw-pill--action" onClick={() => p.onShowProposal(o.id)}>{t('Ver proposta')}</button>}
+          {!o.vatMissing && !o.responses && <button className="bw-pill bw-pill--action" onClick={() => p.onEditProposal(o.id)}>{t('Editar')}</button>}
           <button
             onClick={e => {
               const rect = e.currentTarget.getBoundingClientRect();
@@ -614,6 +636,7 @@ function ProposalsTab(p: ProposalsTabProps) {
           </button>
         </div>
       )}
+      {o.comment && shownComment === o.id && <p className="bw-offer__comment">{o.comment}</p>}
     </div>
   );
 
@@ -633,6 +656,15 @@ function ProposalsTab(p: ProposalsTabProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {p.proposals.length === 0 && (
+        <div className="bw-stack bw-ask">
+          <div>
+            <strong>{t('Ainda não tem orçamentos de empreiteiros?')}</strong>
+            <p>{t('Envie-lhes a lista de trabalhos desta obra, sem os seus preços, por link ou PDF.')}</p>
+          </div>
+          <button className="btn btn-primary" onClick={p.onRequestQuotes}>{t('Pedir orçamentos')}</button>
+        </div>
+      )}
       {p.divisions.length > 1 && (
         <section className="bw-offers bw-offers--whole" aria-labelledby="bw-whole">
           <div className="bw-offers__head">
@@ -700,11 +732,29 @@ function ProposalsTab(p: ProposalsTabProps) {
         );
       })}
 
+      {withGeneral.length > 0 && (
+        <section className="bw-offers" aria-labelledby="bw-general">
+          <div className="bw-offers__head"><h2 id="bw-general"><span className="bw-offers__num"><Icon.StepPlus /></span><span>{t('Custos gerais da obra')}</span></h2></div>
+          {withGeneral.flatMap(o => o.extras.map((e, i) => (
+            <div key={`${o.id}:${i}`} className="bw-offer">
+              {mark(o.contractorName)}
+              <div className="bw-offer__who">
+                <div className="bw-offer__name">{e.name}</div>
+                <div className="bw-offer__note">{t('Acrescentado por {{name}}, sem valor na estimativa', { name: o.contractorName })}</div>
+              </div>
+              <div className="bw-offer__total">{eur(e.total)}</div>
+            </div>
+          )))}
+        </section>
+      )}
+
       {menuAnchor && menuOffer && createPortal(
         <>
           <div onClick={() => setMenuAnchor(null)} style={{ position: 'fixed', inset: 0, zIndex: 200 }} />
           <div style={{ position: 'fixed', top: menuAnchor.top, right: menuAnchor.right, background: 'var(--paper, #fff)', border: `1px solid ${LINE}`, borderRadius: 'var(--radius)', boxShadow: '0 14px 32px -10px rgba(26,26,24,0.25)', overflow: 'hidden', minWidth: 172, zIndex: 201 }}>
-            <button className="bw-menu" onClick={pickFromMenu(p.onEditProposal)}><Icon.Edit /> {t('Editar proposta')}</button>
+            {menuOffer.responses
+              ? <button className="bw-menu" onClick={pickFromMenu(p.onShowProposal)}><Icon.Eye /> {t('Ver proposta')}</button>
+              : <button className="bw-menu" onClick={pickFromMenu(p.onEditProposal)}><Icon.Edit /> {t('Editar proposta')}</button>}
             <button className="bw-menu bw-menu--danger" onClick={pickFromMenu(p.onDeleteProposal)}><Icon.Trash /> {t('Eliminar proposta')}</button>
           </div>
         </>,
@@ -855,12 +905,19 @@ export function LineItemComparison({ division, tones, offers, selection, onSelec
     .map(s => ({ title: s.title, items: s.items.filter(i => i.quantity > 0 || priceA(i) || priceB(i)) }))
     .filter(s => s.items.length > 0);
   const items = sections.flatMap(s => s.items);
-  const totalA = amount(items, priceA);
-  const totalB = amount(items, priceB);
+  const extrasOf = (key: string) => offers.find(o => o.id === key)?.extras ?? [];
+  const extrasA = extrasOf(A.key);
+  const extrasB = extrasOf(B.key);
+  const extraTotal = (extras: { total: number }[]) => extras.reduce((sum, e) => sum + e.total, 0);
+  const withExtras = (total: Amount, extras: { total: number }[]): Amount => (
+    extras.length > 0 ? { ...total, value: (total.value ?? 0) + extraTotal(extras) } : total
+  );
+  const totalA = withExtras(amount(items, priceA), extrasA);
+  const totalB = withExtras(amount(items, priceB), extrasB);
   const lead = hasEstimate ? 0 : difference(totalA, totalB);
 
-  const missingFrom = [{ side: A, price: priceA }, { side: B, price: priceB }].flatMap(({ side, price }) => {
-    const names = items.filter(i => price(i) === null).map(i => i.name);
+  const missingFrom = [{ side: A, price: priceA, others: extrasB }, { side: B, price: priceB, others: extrasA }].flatMap(({ side, price, others }) => {
+    const names = [...items.filter(i => price(i) === null), ...others].map(i => i.name);
     if (names.length === 0) return [];
     return [names.length > 2
       ? t('{{name}} não inclui {{n}} alíneas.', { name: side.label, n: names.length })
@@ -901,6 +958,11 @@ export function LineItemComparison({ division, tones, offers, selection, onSelec
     </>
   );
 
+  const notesOn = (item: BudgetItem) => [A, B].flatMap(side => {
+    const note = offers.find(o => o.id === side.key)?.itemNotes?.[item.id];
+    return note ? [`${initials(side.label)}: ${note}`] : [];
+  }).join(' · ');
+
   const estimated = (value: number) => ({
     inline: !hasEstimate && <small className="bw-cmp__est">{t('estimativa {{value}}', { value: eur(value) })}</small>,
     column: <div className="bw-cmp__sim">{!hasEstimate && eur(value)}</div>,
@@ -929,7 +991,10 @@ export function LineItemComparison({ division, tones, offers, selection, onSelec
               </div>
               {section.items.map(item => (
                 <div key={item.id} className="bw-cmp__row">
-                  <div className="bw-cmp__name">{item.name} <small>{qtyFmt(item.quantity)} {unitLabel(item.unit)}</small></div>
+                  <div className="bw-cmp__name">
+                    {item.name} <small>{qtyFmt(item.quantity)} {unitLabel(item.unit)}</small>
+                    {notesOn(item) && <small className="bw-cmp__said">{notesOn(item)}</small>}
+                  </div>
                   <CompareValue value={priceA(item)} />
                   <CompareValue value={priceB(item)} />
                   {estimated(simulated(item)).column}
@@ -938,6 +1003,24 @@ export function LineItemComparison({ division, tones, offers, selection, onSelec
             </div>
           );
         })}
+
+        {extrasA.length + extrasB.length > 0 && (
+          <div className="bw-cmp__part">
+            <div className="bw-cmp__row bw-cmp__row--sub">
+              <div className="bw-cmp__name"><h3>{t('Acrescentado pelo empreiteiro')}</h3></div>
+              <div className="bw-cmp__val">{extrasA.length > 0 && <span>{eur(extraTotal(extrasA))}</span>}</div>
+              <div className="bw-cmp__val">{extrasB.length > 0 && <span>{eur(extraTotal(extrasB))}</span>}</div>
+            </div>
+            {[...extrasA, ...extrasB].map((extra, i) => (
+              <div key={i} className="bw-cmp__row">
+                <div className="bw-cmp__name">{extra.name}</div>
+                <CompareValue value={i < extrasA.length ? extra.total : null} isEstimate={A.key === SIM_KEY} />
+                <CompareValue value={i < extrasA.length ? null : extra.total} isEstimate={B.key === SIM_KEY} />
+                <div className="bw-cmp__sim">{!hasEstimate && <small>{t('sem valor')}</small>}</div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div
           className="bw-cmp__row bw-cmp__row--total"
@@ -966,8 +1049,8 @@ function difference(side: Amount, other: Amount) {
   return side.missing > 0 || other.missing > 0 ? 0 : Math.round(side.value ?? 0) - Math.round(other.value ?? 0);
 }
 
-function CompareValue({ value }: { value: number | null }) {
-  return <div className="bw-cmp__val">{value === null ? <small>{t('não inclui')}</small> : <span>{eur(value)}</span>}</div>;
+function CompareValue({ value, isEstimate }: { value: number | null; isEstimate?: boolean }) {
+  return <div className="bw-cmp__val">{value === null ? <small>{isEstimate ? t('sem valor') : t('não inclui')}</small> : <span>{eur(value)}</span>}</div>;
 }
 
 function CompareAmount({ side, other, isTotal, isLowest }: { side: Amount; other: Amount; isTotal?: boolean; isLowest?: boolean }) {
@@ -1234,6 +1317,7 @@ const Icon = {
   Download: () => svg(<path d="M12 4v11M7 11l5 5 5-5M5 20h14" />, 13, 2.4),
   Rename: () => svg(<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>, 15, 2),
   Revert: () => svg(<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>, 13, 2),
+  Eye: () => svg(<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></>, 13, 2),
   Edit: () => svg(<><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>, 13, 2),
   Trash: () => svg(<><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>, 13, 2),
   More: () => (

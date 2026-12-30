@@ -33,11 +33,19 @@ Tabelas principais: `divisions`, `questions`, `options`, `costs`, `question_rule
 
 Obras dos clientes: `client_budgets`, `client_budget_divisions`, `contractor_budgets`, `contractor_budget_items`. Uma obra pode ter várias divisões do mesmo tipo: `client_budget_divisions.id` (`ProjectDivision.id`) identifica a divisão concreta e `workType` só o tipo. As alíneas só são únicas com a divisão (`itemKey`).
 
+Pedidos a empreiteiros: `quote_requests` (cópia fixa da obra, uma linha por versão) e `quote_request_links` (um token por empreiteiro). O conteúdo é montado no servidor sem preços, a página pública é `/pedido/:token`, e só se escreve e lê em público pelas funções `*_quote_*`.
+
 As perguntas usam índices hierárquicos tipo `2.1`, `2.1.1`. O prefixo identifica a divisão (ex: `2` = cozinha).
 
 Tipos de pergunta: `choice`, `multi_choice`, `boolean`, `numeric`, `text`.
 
-Propostas de empreiteiros: o cliente insere-as à mão, e `utils/proposals.ts` prepara-as para comparar, sempre com IVA, como a estimativa: sem a taxa, a proposta aparece à parte e não entra na comparação. Uma proposta pode ser de uma divisão ou da obra toda (`contractor_budget_items.client_budget_division_id`). Os PDFs anexos ficam no bucket privado `quote-files`, que só o dono da obra lê.
+Respostas dos empreiteiros: `quote_responses` (uma linha por versão; sem `link_id` quando vem de um PDF carregado pelo cliente) e `quote_uploads`. O servidor valida e recalcula tudo em `_quote_response_content`. As propostas mostradas ao cliente juntam estas respostas e as `contractor_budgets` manuais em `utils/proposals.ts`, sempre com IVA, como a estimativa: sem a taxa, a proposta aparece à parte e não entra na comparação. Uma proposta manual pode ser de uma divisão ou da obra toda (`contractor_budget_items.client_budget_division_id`). Um trabalho acrescentado pelo empreiteiro fica na divisão indicada ou, sem divisão, nos custos gerais da obra. Os PDFs ficam no bucket privado `quote-files`, que só o dono da obra lê.
+
+Contas de empreiteiros: `contractor_quotes` liga a conversa (`thread_id`) de um link respondido à conta de quem respondeu, só pelas funções `*_contractor_quote*`. A conta é igual às outras, com `user_metadata.contractor` só para a navegação. Página: `/propostas-enviadas`.
+
+Versões do pedido: os links do mesmo empreiteiro em versões diferentes partilham o `thread_id` (`renew_quote_links`), e as respostas juntam-se numa só proposta.
+
+Notificações: calculadas em `_notifications` a partir dos pedidos e das respostas; `notification_reads` só guarda o que já foi lido. No site, `useNotifications` e `NotificationBell`. Não há envio de emails.
 
 ## Admin Editor
 

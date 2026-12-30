@@ -5,12 +5,13 @@ import { t } from '../../i18n';
 interface Props {
   onSwitchToRegister: () => void;
   onSwitchToForgot: () => void;
+  initialEmail?: string;
 }
 
-export default function LoginForm({ onSwitchToRegister, onSwitchToForgot }: Props) {
+export default function LoginForm({ onSwitchToRegister, onSwitchToForgot, initialEmail = '' }: Props) {
   const { login } = useAuth();
 
-  const [email, setEmail]       = useState('');
+  const [email, setEmail]       = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
