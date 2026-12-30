@@ -84,7 +84,7 @@ export async function readFilledRequest<T extends { version: number; content: Qu
       vat: usesGross ? 'included' : 'excluded',
       ...rateDraft(rate),
       contact: fields.contacto ?? '', duration: fields.prazo ?? '', start: fields.inicio ?? '',
-      validity: fields.validade ?? '', exclusions: fields.exclusoes ?? '', notes: fields.observacoes ?? '',
+      validity: fields.validade ?? '', notes: [fields.exclusoes && t('Fora do preço: {{text}}', { text: fields.exclusoes }), fields.observacoes].filter(Boolean).join('\n').slice(0, 1000),
     },
   };
 }

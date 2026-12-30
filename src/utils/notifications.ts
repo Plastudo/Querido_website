@@ -1,18 +1,18 @@
 import { dateLocale, t, tc } from '../i18n';
 import type { Notification } from '../types/notification';
 import { longDate } from './quoteRequest';
-import { euros, vatDivisor, vatText } from './quoteResponse';
+import { euros, vatFactor, vatText } from './quoteResponse';
 
 export function notificationText(n: Notification): { heading: string; detail: string; action?: string } {
   const title = tc(n.title);
   switch (n.kind) {
     case 'response': {
-      const value = euros(n.price.total / vatDivisor(n.price));
-      const before = n.previous && euros(n.previous.total / vatDivisor(n.previous));
+      const value = euros(n.price.total * vatFactor(n.price));
+      const before = n.previous && euros(n.previous.total * vatFactor(n.previous));
       const vat = vatText(n.price);
       return {
         heading: before ? t('{{name}} corrigiu a proposta', { name: n.name }) : t('{{name}} enviou uma proposta', { name: n.name }),
-        detail: `${title} · ${before && before !== value ? t('passou de {{before}} para {{value}}', { before, value }) : value} · ${vat ? t(vat) : t('sem IVA')}`,
+        detail: `${title} · ${before && before !== value ? t('passou de {{before}} para {{value}}', { before, value }) : value} · ${vat ? t(vat) : t('com IVA')}`,
       };
     }
     case 'opened':

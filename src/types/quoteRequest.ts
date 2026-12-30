@@ -63,7 +63,6 @@ export type PublicQuoteRequest =
   | { status: 'invalid' | 'disabled' | 'expired' }
   | {
     status: 'active';
-    contractor_name: string;
     expires_at: string;
     version: number;
     created_at: string;
@@ -89,13 +88,13 @@ export interface QuoteResponseContent {
   /** As alíneas e divisões que faltam são as que não estão incluídas */
   items?: { id: string; total: number; unitPrice?: number; quantity?: number; note?: string }[];
   /** Trabalhos que faltavam no pedido */
-  extras?: { divisionId: string; name: string; total: number }[];
+  /** Sem `divisionId`, são da obra toda */
+  extras?: { divisionId?: string; name: string; total: number }[];
   divisions?: { id: string; total: number }[];
   total: number;
   duration?: string;
   start?: string;
   validity?: string;
-  exclusions?: string;
   notes?: string;
 }
 

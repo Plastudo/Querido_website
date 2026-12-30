@@ -5,6 +5,8 @@ import type { QuoteAttachment } from '../types/quoteRequest';
 import { removeAttachments, uploadOwnAttachment } from './quoteResponseService';
 
 export interface ContractorItemInput {
+  /** ProjectDivision.id */
+  divisionId: string;
   optionId: number; // options.id — same id BudgetItem.id already uses
   quantity: number | null;
   unitPrice: number | null;
@@ -91,6 +93,7 @@ export async function createContractorBudget(
 
   const itemRows = input.items.map(it => ({
     contractor_budget_id: contractorBudget.id,
+    client_budget_division_id: it.divisionId,
     option_id: it.optionId,
     quantity: it.quantity,
     unit_price: it.unitPrice,
@@ -130,6 +133,7 @@ export async function updateContractorBudget(
 
   const itemRows = input.items.map(it => ({
     contractor_budget_id: contractorBudgetId,
+    client_budget_division_id: it.divisionId,
     option_id: it.optionId,
     quantity: it.quantity,
     unit_price: it.unitPrice,
@@ -140,6 +144,11 @@ export async function updateContractorBudget(
     const { error: itemsErr } = await supabase.from('contractor_budget_items').insert(itemRows);
     if (itemsErr) throw new Error(itemsErr.message);
   }
+}
+
+export async function setContractorBudgetVat(id: string, vatIncluded: boolean | null, vatRate: number | null): Promise<void> {
+  const { error } = await supabase.from('contractor_budgets').update({ vat_included: vatIncluded, vat_rate: vatRate }).eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteContractorBudget({ id, attachment_path: path }: ContractorBudgetWithItems): Promise<void> {

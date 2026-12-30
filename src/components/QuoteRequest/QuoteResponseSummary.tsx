@@ -18,12 +18,12 @@ export default function QuoteResponseSummary({ content, response, attachment }: 
   const net = response.total / vatDivisor(response);
   const rate = response.vatRate;
   const vatNote = vatText(response);
+  const general = response.extras?.filter(e => !e.divisionId) ?? [];
 
   const details = [
     { label: t('Prazo de execução'), value: response.duration },
     { label: t('Data de início possível'), value: response.start },
     { label: t('Validade da proposta'), value: response.validity },
-    { label: t('O que não está incluído'), value: response.exclusions },
     { label: t('Observações'), value: response.notes },
     { label: t('Anexo'), value: attachment },
     { label: t('Empreiteiro'), value: response.name },
@@ -37,7 +37,8 @@ export default function QuoteResponseSummary({ content, response, attachment }: 
           <div><dt>{t('Total')}</dt><dd>{euros(response.total)}</dd></div>
         ) : (
           <>
-            <div><dt>{t('Total sem IVA')}</dt><dd>{euros(net)}</dd></div>
+            {(!response.vatIncluded || rate !== undefined) && <div><dt>{t('Total sem IVA')}</dt><dd>{euros(net)}</dd></div>}
+            {response.vatIncluded && rate === undefined && <div><dt>{t('Total com IVA')}</dt><dd>{euros(response.total)}</dd></div>}
             {rate !== undefined && (
               <>
                 <div><dt>{t('IVA')} ({formatQuantity(rate)} %)</dt><dd>{euros(net * rate / 100)}</dd></div>
@@ -89,7 +90,7 @@ export default function QuoteResponseSummary({ content, response, attachment }: 
                 {extras.map((extra, i) => (
                   <li key={i}>
                     <span className="qr-ref">+</span>
-                    <span>{extra.name}<small>{t('Trabalho acrescentado')}</small></span>
+                    <span>{extra.name}<small>{t('Não estava no pedido')}</small></span>
                     <strong>{euros(extra.total)}</strong>
                   </li>
                 ))}
@@ -98,6 +99,21 @@ export default function QuoteResponseSummary({ content, response, attachment }: 
           </section>
         );
       })}
+
+      {general.length > 0 && (
+        <section className="qr-division">
+          <h3>{t('Toda a obra')}<strong>{euros(general.reduce((sum, e) => sum + e.total, 0))}</strong></h3>
+          <ul>
+            {general.map((extra, i) => (
+              <li key={i}>
+                <span className="qr-ref">+</span>
+                <span>{extra.name}<small>{t('Não estava no pedido')}</small></span>
+                <strong>{euros(extra.total)}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <dl className="qr-context">
         {details.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}

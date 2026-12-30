@@ -26,14 +26,14 @@ export default function VatFields({ draft, onChange, canBeUnknown, vatError, rat
         </div>
         {vatError && <p className="qr-error">{vatError}</p>}
       </div>
-      {draft.vat && draft.vat !== 'unknown' && (
+      {(draft.vat === 'excluded' || (draft.vat === 'included' && !canBeUnknown)) && (
         <div role="group" aria-label={t('Taxa de IVA')} data-field="rate">
           <span className="qa-label">{t('Taxa de IVA')}</span>
           <div className="qr-choices">
             {pill('rate', '6', '6 %')}
             {pill('rate', '23', '23 %')}
             {pill('rate', 'other', t('Outra'))}
-            {draft.vat === 'excluded' && pill('rate', 'unknown', t('Ainda não sei'))}
+            {canBeUnknown && pill('rate', 'unknown', t('Ainda não sei'))}
             {draft.rate === 'other' && (
               <input className="qa-rate" type="text" inputMode="decimal" maxLength={5} aria-label={t('Taxa de IVA, em percentagem')} placeholder="%" value={draft.otherRate} onChange={e => onChange({ otherRate: e.target.value })} />
             )}

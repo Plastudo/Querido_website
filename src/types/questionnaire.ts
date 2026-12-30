@@ -110,7 +110,7 @@ export interface ClientBudgetWithDivisions extends ClientBudget {
 export interface ContractorBudget {
   id: string;
   budget_id: string;
-  /** Vazios quando a proposta é um preço único para a obra */
+  /** Vazios quando a proposta é para a obra toda */
   division_id: number | null;
   client_budget_division_id: string | null;
   user_id: string;
@@ -129,6 +129,8 @@ export interface ContractorBudget {
 export interface ContractorBudgetItem {
   id: string;
   contractor_budget_id: string;
+  /** Vazio nas propostas antigas, que são sempre de uma só divisão */
+  client_budget_division_id: string | null;
   option_id: number;
   quantity: number | null;
   unit_price: number | null;

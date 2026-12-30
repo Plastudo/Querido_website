@@ -237,7 +237,6 @@ BEGIN
   SELECT * INTO v_request FROM quote_requests WHERE id = v_link.request_id;
   RETURN jsonb_build_object(
     'status',          'active',
-    'contractor_name', v_link.contractor_name,
     'expires_at',      v_link.expires_at,
     'version',         v_request.version,
     'created_at',      v_request.created_at,

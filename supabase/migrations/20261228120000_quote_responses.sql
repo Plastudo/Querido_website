@@ -55,11 +55,16 @@ ALTER TABLE public.contractor_budgets
   ADD COLUMN attachment_name TEXT,
   ADD CONSTRAINT contractor_budgets_division_check CHECK (
     (client_budget_division_id IS NULL) = (division_id IS NULL)
-    AND (division_id IS NOT NULL OR total_price IS NOT NULL)
-  ),
-  ADD CONSTRAINT contractor_budgets_vat_check CHECK (
-    vat_included IS NOT TRUE OR vat_rate IS NOT NULL
   );
+
+-- Uma proposta para a obra tem alíneas de várias divisões; vazio nas antigas, que são só de uma.
+ALTER TABLE public.contractor_budget_items
+  ADD COLUMN client_budget_division_id UUID REFERENCES public.client_budget_divisions (id) ON DELETE CASCADE,
+  DROP CONSTRAINT contractor_budget_items_contractor_budget_id_option_id_key,
+  ADD CONSTRAINT contractor_budget_items_line_key
+    UNIQUE NULLS NOT DISTINCT (contractor_budget_id, client_budget_division_id, option_id);
+
+CREATE INDEX idx_contractor_budget_items_division ON public.contractor_budget_items (client_budget_division_id);
 
 -- ── Validação do que o empreiteiro escreve ───────────────────────────────────
 
@@ -106,9 +111,6 @@ BEGIN
   IF jsonb_typeof(p_response->'vatIncluded') = 'boolean' THEN
     v_vat_in := (p_response->>'vatIncluded')::boolean;
   END IF;
-  IF v_vat_in AND v_vat_rate IS NULL THEN
-    RAISE EXCEPTION 'Falta a taxa de IVA' USING ERRCODE = '22023';
-  END IF;
 
   IF v_mode = 'lines' THEN
     SELECT count(*) INTO v_expected FROM _quote_list(p_response->'items');
@@ -149,7 +151,8 @@ BEGIN
       SELECT d.value->>'id' AS division, _quote_text(x.value->>'name', 200) AS name,
         _quote_amount(x.value->'total') AS amount, x.ordinality AS n
       FROM _quote_list(p_response->'extras') WITH ORDINALITY x(value, ordinality)
-      JOIN jsonb_array_elements(p_request->'divisions') d ON d.value->>'id' = x.value->>'divisionId'
+      LEFT JOIN jsonb_array_elements(p_request->'divisions') d ON d.value->>'id' = x.value->>'divisionId'
+      WHERE d.value IS NOT NULL OR x.value->>'divisionId' IS NULL
     ) e
     WHERE name IS NOT NULL AND amount IS NOT NULL;
 
@@ -195,7 +198,6 @@ BEGIN
     'duration',    _quote_text(p_response->>'duration', 120),
     'start',       _quote_text(p_response->>'start', 80),
     'validity',    _quote_text(p_response->>'validity', 80),
-    'exclusions',  _quote_text(p_response->>'exclusions', 1000),
     'notes',       _quote_text(p_response->>'notes', 1000)
   ));
 END;
@@ -231,7 +233,6 @@ BEGIN
   SELECT * INTO v_request FROM quote_requests WHERE id = v_link.request_id;
   RETURN jsonb_build_object(
     'status',          'active',
-    'contractor_name', v_link.contractor_name,
     'expires_at',      v_link.expires_at,
     'version',         v_request.version,
     'created_at',      v_request.created_at,
@@ -320,8 +321,11 @@ BEGIN
 
   SELECT * INTO v_request FROM quote_requests WHERE id = v_link.request_id;
   v_content := _quote_response_content(v_request.content, p_response);
-  IF NOT v_content ? 'contact' OR NOT v_content ? 'vatIncluded' THEN
-    RAISE EXCEPTION 'Faltam o contacto ou o IVA' USING ERRCODE = '22023';
+  IF NOT v_content ? 'vatIncluded' THEN
+    RAISE EXCEPTION 'Falta o IVA' USING ERRCODE = '22023';
+  END IF;
+  IF NOT v_content ? 'vatRate' THEN
+    RAISE EXCEPTION 'Falta a taxa de IVA' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_last FROM quote_responses WHERE link_id = v_link.id ORDER BY version DESC LIMIT 1;
@@ -372,6 +376,24 @@ BEGIN
 END;
 $$;
 
+/* O IVA que faltava numa proposta lida de um PDF. */
+CREATE FUNCTION public.set_quote_response_vat(p_response_id UUID, p_vat_included BOOLEAN, p_vat_rate NUMERIC)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF p_vat_rate NOT BETWEEN 0 AND 30 THEN
+    RAISE EXCEPTION 'A taxa de IVA não é válida' USING ERRCODE = '22023';
+  END IF;
+  UPDATE quote_responses
+  SET content = (content - 'vatIncluded' - 'vatRate')
+    || jsonb_strip_nulls(jsonb_build_object('vatIncluded', p_vat_included, 'vatRate', round(p_vat_rate, 2)))
+  WHERE id = p_response_id AND user_id = auth.uid() AND link_id IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Proposta não encontrada' USING ERRCODE = 'P0002';
+  END IF;
+END;
+$$;
+
 -- ── Ficheiros: privados, só PDF, até 10 MB ───────────────────────────────────
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -416,6 +438,7 @@ REVOKE EXECUTE ON FUNCTION
   public._quote_response_content(JSONB, JSONB), public._quote_link_status(public.quote_request_links),
   public._quote_file_exists(TEXT), public.start_quote_upload(TEXT),
   public.submit_quote_response(TEXT, JSONB, JSONB), public.import_quote_response(UUID, JSONB, JSONB),
+  public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC),
   public.can_upload_quote_file(TEXT), public.owns_quote_file(TEXT)
 FROM PUBLIC, anon, authenticated;
 
@@ -424,4 +447,4 @@ GRANT EXECUTE ON FUNCTION
   public.can_upload_quote_file(TEXT)
 TO anon, authenticated;
 
-GRANT EXECUTE ON FUNCTION public.import_quote_response(UUID, JSONB, JSONB), public.owns_quote_file(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.import_quote_response(UUID, JSONB, JSONB), public.set_quote_response_vat(UUID, BOOLEAN, NUMERIC), public.owns_quote_file(TEXT) TO authenticated;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { QuoteResponse } from '../../types/quoteRequest';
 import { t } from '../../i18n';
 import { downloadAttachment } from '../../services/quoteResponseService';
@@ -9,10 +9,11 @@ import QuoteResponseSummary from './QuoteResponseSummary';
 interface Props {
   /** Da versão mais recente para a mais antiga */
   responses: QuoteResponse[];
+  actions?: ReactNode;
   onClose: () => void;
 }
 
-export default function QuoteResponseDialog({ responses, onClose }: Props) {
+export default function QuoteResponseDialog({ responses, actions, onClose }: Props) {
   const [shown, setShown] = useState(responses[0]);
   const [failed, setFailed] = useState(false);
   const { attachment_path: path, attachment_name: name } = shown;
@@ -48,6 +49,7 @@ export default function QuoteResponseDialog({ responses, onClose }: Props) {
         attachment={path && <button type="button" className="qr-link" onClick={download}>{t('Descarregar {{name}}', { name: name ?? 'PDF' })}</button>}
       />
       {failed && <p className="qr-error" role="alert">{t('Não foi possível descarregar o ficheiro. Tente novamente.')}</p>}
+      {actions}
     </Dialog>
   );
 }

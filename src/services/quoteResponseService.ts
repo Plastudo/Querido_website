@@ -75,6 +75,10 @@ export async function importQuoteResponse(requestId: string, response: QuoteResp
   }
 }
 
+/** Só nas propostas lidas de um PDF; pelo link, é o empreiteiro que indica o IVA. */
+export const setQuoteResponseVat = (id: string, vatIncluded: boolean | null, vatRate: number | null): Promise<void> =>
+  call('set_quote_response_vat', { p_response_id: id, p_vat_included: vatIncluded, p_vat_rate: vatRate });
+
 /** Apaga a proposta com todas as suas versões. */
 export async function deleteQuoteResponses(responses: QuoteResponse[]): Promise<void> {
   await removeAttachments(responses.flatMap(r => r.attachment_path ?? []));

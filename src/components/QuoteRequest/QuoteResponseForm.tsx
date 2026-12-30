@@ -1,7 +1,8 @@
 import { useId, type ReactNode } from 'react';
+import { parseAmount } from '../../utils/numbers';
 import type { QuoteAttachment, QuoteContent, QuoteItem } from '../../types/quoteRequest';
 import { t } from '../../i18n';
-import { formatQuantity, MEASURES_NOTICE, numberedDivisions } from '../../utils/quoteRequest';
+import { formatQuantity, numberedDivisions } from '../../utils/quoteRequest';
 import { linePair, type DraftError, type LineDraft, type ResponseDraft } from '../../utils/quoteResponse';
 import { unitLabel } from '../../utils/units';
 import AttachmentField from './AttachmentField';
@@ -10,7 +11,7 @@ import VatFields from './VatFields';
 const MODES = [
   { value: 'lines', title: 'Preço por linha', text: 'Um preço para cada trabalho. É o mais fácil de comparar.' },
   { value: 'global', title: 'Preço global', text: 'Um valor para a obra toda ou para cada divisão.' },
-  { value: 'pdf', title: 'O meu orçamento em PDF', text: 'Anexa o seu documento e indica o total.' },
+  { value: 'pdf', title: 'O meu PDF', text: 'Anexa o seu documento e indica o total.' },
 ] as const;
 
 interface Props {
@@ -20,14 +21,17 @@ interface Props {
   attachment: File | QuoteAttachment | null;
   onAttachmentChange: (file: File | null) => void;
   errors: DraftError[];
-  /** O empreiteiro tem de indicar o contacto e o IVA; o cliente pode não os saber */
+  /** O empreiteiro tem de indicar o IVA; o cliente pode não o saber */
   strict: boolean;
+  /** Nas obras grandes, só a divisão desta página; depois da última, o IVA e as condições */
+  page?: number;
+  steps?: ReactNode;
 }
 
 const EMPTY_LINE: LineDraft = { basis: 'unit', value: '' };
 
 /** Resposta a um pedido: preenchida pelo empreiteiro no link, ou revista pelo cliente a partir de um PDF. */
-export default function QuoteResponseForm({ content, draft, onChange, attachment, onAttachmentChange, errors, strict }: Props) {
+export default function QuoteResponseForm({ content, draft, onChange, attachment, onAttachmentChange, errors, strict, page, steps }: Props) {
   const errorOf = (field: string) => {
     const found = errors.find(e => e.field === field);
     return found && t(found.message);
@@ -37,8 +41,37 @@ export default function QuoteResponseForm({ content, draft, onChange, attachment
   const setExtra = (index: number, patch: Partial<ResponseDraft['extras'][number]>) =>
     onChange({ extras: draft.extras.map((e, i) => (i === index ? { ...e, ...patch } : e)) });
 
+  const extrasOf = (hint: string, divisionId?: string) => (
+    <>
+      <h4>{t('Não está incluído no pedido')}</h4>
+      {!draft.extras.some(e => e.divisionId === divisionId) && <p className="qr-hint">{hint}</p>}
+      {draft.extras.map((extra, i) => extra.divisionId === divisionId && (
+        <div key={i} className="qa-extra" data-field={`extra:${i}`}>
+          <label>
+            <span>{t('Descrição')}</span>
+            <input type="text" maxLength={200} autoFocus={!extra.name && !extra.total} aria-invalid={!!errorOf(`extra:${i}`) && !extra.name.trim()} value={extra.name} onChange={e => setExtra(i, { name: e.target.value })} />
+          </label>
+          <label>
+            <span>{t('Valor (€)')}</span>
+            <input type="text" inputMode="decimal" maxLength={15} aria-invalid={!!errorOf(`extra:${i}`) && parseAmount(extra.total) === null} value={extra.total} onChange={e => setExtra(i, { total: e.target.value })} />
+          </label>
+          <button type="button" className="qr-link" aria-label={`${t('Retirar')}: ${extra.name || i + 1}`} onClick={() => onChange({ extras: draft.extras.filter((_, j) => j !== i) })}>{t('Retirar')}</button>
+          <ErrorText>{errorOf(`extra:${i}`)}</ErrorText>
+        </div>
+      ))}
+      {draft.extras.length < 50 && (
+        <button type="button" className="bw-more" onClick={() => onChange({ extras: [...draft.extras, { divisionId, name: '', total: '' }] })}>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
+          {t('Adicionar alínea')}
+        </button>
+      )}
+    </>
+  );
+
   const question = strict ? t('Como quer responder?') : t('Tipo de preço');
   const divisions = numberedDivisions(content);
+  const firstItem = divisions[0]?.sections[0]?.items[0]?.id;
+  const isLastPage = page === undefined || page === divisions.length;
   const asksByDivision = draft.mode === 'global' && divisions.length > 1;
   const field = (key: 'name' | 'contact' | 'duration' | 'start' | 'validity', label: string, maxLength: number, placeholder = '') => (
     <Field label={t(label)} name={key} error={errorOf(key)}>
@@ -48,29 +81,29 @@ export default function QuoteResponseForm({ content, draft, onChange, attachment
 
   return (
     <div className="qa">
-      <section data-field="mode">
-        <h2>{question}</h2>
+      {!page && <section data-field="mode">
         <div className="qa-modes" role="radiogroup" aria-label={question}>
           {MODES.filter(m => strict || m.value !== 'pdf').map(m => (
             <button key={m.value} type="button" role="radio" aria-checked={draft.mode === m.value} onClick={() => onChange({ mode: m.value })}>
-              <strong>{t(m.title)}</strong>
-              <span>{t(m.text)}</span>
+              {t(m.title)}
             </button>
           ))}
         </div>
+        {draft.mode !== 'lines' && draft.mode && <p className="qr-hint">{t(MODES.find(m => m.value === draft.mode)!.text)}</p>}
         <ErrorText>{errorOf('mode')}</ErrorText>
-      </section>
+      </section>}
+
+      {steps}
 
       {draft.mode && (
         <section data-field="prices">
-          <h2>{t('Preços')}</h2>
-          {strict && <p className="qr-notice">{t(MEASURES_NOTICE)}</p>}
+          {page === undefined && <h2>{t('Preços')}</h2>}
 
           {draft.mode === 'lines' && (
             <>
-              <p className="qr-hint">{t('Escreva o preço por unidade ou o total: o outro é calculado. As linhas sem preço ficam como não incluídas.')}</p>
-              <ErrorText>{errorOf('prices')}</ErrorText>
-              {divisions.map(division => (
+              {!page && <p className="qr-hint">{t('Preencha um dos campos: o outro é calculado. Sem preço, o trabalho segue como não incluído.')}</p>}
+              {!page && <ErrorText>{errorOf('prices')}</ErrorText>}
+              {divisions.filter((_, i) => page === undefined || i === page).map(division => (
                 <div key={division.id} className="qr-division qa-division">
                   <h3>{division.title}</h3>
                   {division.sections.map((section, i) => (
@@ -83,6 +116,7 @@ export default function QuoteResponseForm({ content, draft, onChange, attachment
                             item={item}
                             line={draft.lines[item.id]}
                             onChange={patch => setLine(item.id, patch)}
+                            isMissing={item.id === firstItem && !!errorOf('prices')}
                             error={errorOf(`line:${item.id}`)}
                             quantityError={errorOf(`quantity:${item.id}`)}
                           />
@@ -90,27 +124,15 @@ export default function QuoteResponseForm({ content, draft, onChange, attachment
                       </ul>
                     </div>
                   ))}
-                  {draft.extras.map((extra, i) => extra.divisionId === division.id && (
-                    <div key={i} className="qa-extra" data-field={`extra:${i}`}>
-                      <label>
-                        <span>{t('Trabalho em falta')}</span>
-                        <input type="text" maxLength={200} value={extra.name} onChange={e => setExtra(i, { name: e.target.value })} />
-                      </label>
-                      <label>
-                        <span>{t('Total (€)')}</span>
-                        <input type="text" inputMode="decimal" maxLength={15} value={extra.total} onChange={e => setExtra(i, { total: e.target.value })} />
-                      </label>
-                      <button type="button" className="qr-link" onClick={() => onChange({ extras: draft.extras.filter((_, j) => j !== i) })}>{t('Retirar')}</button>
-                      <ErrorText>{errorOf(`extra:${i}`)}</ErrorText>
-                    </div>
-                  ))}
-                  {draft.extras.length < 50 && (
-                    <button type="button" className="qr-link" onClick={() => onChange({ extras: [...draft.extras, { divisionId: division.id, name: '', total: '' }] })}>
-                      {t('Acrescentar um trabalho em falta')}
-                    </button>
-                  )}
+                  {extrasOf(t('Falta algum trabalho? Acrescente-o com o seu preço: soma ao total.'), division.id)}
                 </div>
               ))}
+              {isLastPage && (divisions.length > 1 || draft.extras.some(e => !e.divisionId)) && (
+                <div className="qr-division qa-division">
+                  <h3>{t('Toda a obra')}</h3>
+                  {extrasOf(t('Custos que não são de uma só divisão, como licenças ou estaleiro. Somam ao total.'))}
+                </div>
+              )}
             </>
           )}
 
@@ -148,36 +170,33 @@ export default function QuoteResponseForm({ content, draft, onChange, attachment
             </div>
           )}
 
-          <VatFields draft={draft} onChange={onChange} canBeUnknown={!strict} vatError={errorOf('vat')} rateError={errorOf('rate')} />
+          {isLastPage && <VatFields draft={draft} onChange={onChange} canBeUnknown={!strict} vatError={errorOf('vat')} rateError={errorOf('rate')} />}
         </section>
       )}
 
-      {draft.mode && (
-        <section>
-          <h2>{t('Condições')}</h2>
-          <div className="qr-fields">
-            {field('duration', 'Prazo de execução', 120, 'Ex.: 3 semanas')}
-            {field('start', 'Data de início possível', 80, 'Ex.: março')}
-            {field('validity', 'Validade da proposta', 80, 'Ex.: 30 dias')}
-          </div>
-          <Field label={t('O que não está incluído')} name="exclusions">
-            {props => <textarea {...props} rows={3} maxLength={1000} placeholder={t('Ex.: licenças, remoção de entulho')} value={draft.exclusions} onChange={e => onChange({ exclusions: e.target.value })} />}
-          </Field>
-          <Field label={t('Observações')} name="notes">
-            {props => <textarea {...props} rows={3} maxLength={1000} value={draft.notes} onChange={e => onChange({ notes: e.target.value })} />}
-          </Field>
-        </section>
-      )}
-
-      {draft.mode && (
+      {draft.mode && isLastPage && (
         <section>
           <h2>{strict ? t('Quem responde') : t('Empreiteiro')}</h2>
           <div className="qr-fields">
             {field('name', 'Nome ou empresa', 80)}
-            {field('contact', 'Telefone ou email', 120)}
+            {!strict && field('contact', 'Telefone ou email', 120)}
           </div>
         </section>
       )}
+      {draft.mode && isLastPage && (
+        <section>
+          <h2>{t('Condições')} <small>{t('opcional')}</small></h2>
+          <div className="qr-fields qa-terms">
+            {field('duration', 'Prazo de execução', 120, 'Ex.: 3 semanas')}
+            {field('start', 'Data de início possível', 80, 'Ex.: março')}
+            {field('validity', 'Validade da proposta', 80, 'Ex.: 30 dias')}
+          </div>
+          <Field label={t('Observações')} name="notes">
+            {props => <textarea placeholder={t('Ex.: não inclui pintura nem mudança de canalização')} {...props} rows={1} maxLength={1000} value={draft.notes} onChange={e => onChange({ notes: e.target.value })} />}
+          </Field>
+        </section>
+      )}
+
     </div>
   );
 }
@@ -186,20 +205,22 @@ interface LineProps {
   item: QuoteItem & { ref: string };
   line?: LineDraft;
   onChange: (patch: Partial<LineDraft>) => void;
+  isMissing: boolean;
   error?: string;
   quantityError?: string;
 }
 
-function Line({ item, line, onChange, error, quantityError }: LineProps) {
+function Line({ item, line, onChange, isMissing, error, quantityError }: LineProps) {
   const { unit, total } = linePair(item, line);
   const changesQuantity = line?.quantity !== undefined;
   const label = `${item.ref} ${item.name}`;
+  const isLump = item.unit === 'vb' && item.quantity === 1 && !changesQuantity;
 
   return (
     <li data-field={`line:${item.id}`} className={line?.excluded ? 'qa-line--out' : undefined}>
       <span className="qr-ref">{item.ref}</span>
       <span>{item.name}</span>
-      <strong>{formatQuantity(item.quantity)} {unitLabel(item.unit)}</strong>
+      {!isLump && <strong>{formatQuantity(item.quantity)} {unitLabel(item.unit)}</strong>}
       <div className="qa-line">
         {line?.excluded ? (
           <>
@@ -209,13 +230,13 @@ function Line({ item, line, onChange, error, quantityError }: LineProps) {
         ) : (
           <>
             <div className="qa-line__prices">
-              <label>
+              {!isLump && <label>
                 <span>{t('Preço por {{unit}} (€)', { unit: unitLabel(item.unit) })}</span>
-                <input type="text" inputMode="decimal" maxLength={15} aria-label={`${label}: ${t('Preço un.')}`} aria-invalid={!!error} value={unit} onChange={e => onChange({ basis: 'unit', value: e.target.value })} />
-              </label>
+                <input type="text" inputMode="decimal" maxLength={15} aria-label={`${label}: ${t('Preço un.')}`} aria-invalid={isMissing || !!error} value={unit} onChange={e => onChange({ basis: 'unit', value: e.target.value })} />
+              </label>}
               <label>
-                <span>{t('Total (€)')}</span>
-                <input type="text" inputMode="decimal" maxLength={15} aria-label={`${label}: ${t('Total')}`} aria-invalid={!!error} value={total} onChange={e => onChange({ basis: 'total', value: e.target.value })} />
+                <span>{isLump ? t('Preço (€)') : t('Total (€)')}</span>
+                <input type="text" inputMode="decimal" maxLength={15} aria-label={`${label}: ${isLump ? t('Preço') : t('Total')}`} aria-invalid={isMissing || !!error} value={total} onChange={e => onChange({ basis: 'total', value: e.target.value })} />
               </label>
             </div>
             <ErrorText>{error}</ErrorText>
@@ -234,14 +255,14 @@ function Line({ item, line, onChange, error, quantityError }: LineProps) {
             )}
             <div className="qa-line__links">
               <button type="button" className="qr-link" aria-label={`${t('Não incluo')}: ${label}`} onClick={() => onChange({ excluded: true, value: '', quantity: undefined, note: undefined })}>{t('Não incluo')}</button>
-              <button
+              {!isLump && <button
                 type="button"
                 className="qr-link"
                 aria-label={`${changesQuantity ? t('Usar a quantidade pedida') : t('Outra quantidade')}: ${label}`}
                 onClick={() => onChange(changesQuantity ? { quantity: undefined, note: undefined } : { quantity: formatQuantity(item.quantity) })}
               >
                 {changesQuantity ? t('Usar a quantidade pedida') : t('Outra quantidade')}
-              </button>
+              </button>}
             </div>
           </>
         )}

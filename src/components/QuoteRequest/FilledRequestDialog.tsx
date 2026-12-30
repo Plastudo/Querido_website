@@ -22,7 +22,7 @@ export default function FilledRequestDialog({ file, filled: { request, draft: re
   const [failed, setFailed] = useState(false);
 
   const save = async () => {
-    const found = draftErrors(draft, request.content, true, false);
+    const found = draftErrors(draft, request.content, true, true);
     setErrors(found);
     if (found.length > 0) {
       const target = document.querySelector<HTMLElement>(`.qr [data-field="${CSS.escape(found[0].field)}"]`);

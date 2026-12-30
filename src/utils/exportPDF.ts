@@ -133,7 +133,7 @@ export function renderPDF(content: BudgetDocument | RequestDocument, fonts: Font
       }
       fill(left, y, right - left, M.sumTotal + 1, COLOR.ink);
       text(t('Total geral'), left + 19, y + 27, { font: 'body600', size: 13.5, color: COLOR.white });
-      text(t('Valores estimados, sem IVA'), left + 19, y + 47, { size: 11, color: COLOR.onDark });
+      text(t('Valores estimados, com IVA'), left + 19, y + 47, { size: 11, color: COLOR.onDark });
       text(content.grandTotal, right - 19, y + M.sumTotal / 2, { font: 'display700', size: 22, color: COLOR.white, align: 'right', spacing: -0.5 });
     });
     content.note.forEach((line, i) =>

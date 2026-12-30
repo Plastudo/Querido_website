@@ -15,7 +15,7 @@ export interface ResponseDraft {
   mode: 'lines' | 'global' | 'pdf' | null;
   scope: 'divisions' | 'total';
   lines: Record<string, LineDraft>;
-  extras: { divisionId: string; name: string; total: string }[];
+  extras: { divisionId?: string; name: string; total: string }[];
   divisions: Record<string, string>;
   total: string;
   vat: 'excluded' | 'included' | 'unknown' | null;
@@ -26,14 +26,13 @@ export interface ResponseDraft {
   duration: string;
   start: string;
   validity: string;
-  exclusions: string;
   notes: string;
 }
 
 export const emptyDraft = (name = ''): ResponseDraft => ({
   mode: null, scope: 'divisions', lines: {}, extras: [], divisions: {}, total: '',
   vat: null, rate: null, otherRate: '',
-  name, contact: '', duration: '', start: '', validity: '', exclusions: '', notes: '',
+  name, contact: '', duration: '', start: '', validity: '', notes: '',
 });
 
 /** Duas casas decimais, como o servidor guarda */
@@ -83,8 +82,33 @@ export function draftTotal(d: ResponseDraft, content: QuoteContent): number {
 
 export interface DraftError { field: string; message: string }
 
-/** `strict` é para o empreiteiro; o cliente pode não saber o contacto nem o IVA do que recebeu. */
-export function draftErrors(d: ResponseDraft, content: QuoteContent, hasAttachment: boolean, strict: boolean): DraftError[] {
+const MAX_SINGLE_PAGE_ITEMS = 8;
+
+/** Uma página por divisão só compensa quando a lista é comprida. */
+export const hasDivisionPages = (d: ResponseDraft, content: QuoteContent) =>
+  d.mode === 'lines' && content.divisions.length > 1 && requestItems(content).length > MAX_SINGLE_PAGE_ITEMS;
+
+/** A página onde se corrige um erro: a da divisão ou, no fim, a das condições */
+export function errorPage(field: string, d: ResponseDraft, content: QuoteContent): number {
+  if (field === 'prices') return 0;
+  const [kind, ...rest] = field.split(':');
+  const id = rest.join(':');
+  const index = kind === 'extra'
+    ? content.divisions.findIndex(div => div.id === d.extras[Number(id)]?.divisionId)
+    : content.divisions.findIndex(div => div.sections.some(s => s.items.some(i => i.id === id)));
+  return index < 0 ? content.divisions.length : index;
+}
+
+/** O cliente pode não saber o IVA; e, se já estiver incluído, a taxa não lhe faz falta. */
+export function vatProblem(d: Pick<ResponseDraft, 'vat' | 'rate' | 'otherRate'>, canBeUnknown: boolean): { key: 'vat' | 'rate'; message: string } | null {
+  if (!d.vat) return { key: 'vat', message: 'Indique se os preços incluem IVA.' };
+  if (canBeUnknown && d.vat !== 'excluded') return null;
+  if (!d.rate || (!canBeUnknown && d.rate === 'unknown')) return { key: 'rate', message: 'Escolha a taxa de IVA.' };
+  const rate = draftRate(d);
+  return d.rate === 'other' && (rate === null || rate > 30) ? { key: 'rate', message: 'Escreva a taxa de IVA, entre 0 e 30.' } : null;
+}
+
+export function draftErrors(d: ResponseDraft, content: QuoteContent, hasAttachment: boolean, canBeUnknown = false): DraftError[] {
   if (!d.mode) return [{ field: 'mode', message: 'Escolha como quer responder.' }];
   const errors: DraftError[] = [];
   const add = (field: string, message: string) => errors.push({ field, message });
@@ -114,14 +138,10 @@ export function draftErrors(d: ResponseDraft, content: QuoteContent, hasAttachme
   }
   if (d.mode === 'pdf' && !hasAttachment) add('attachment', 'Anexe o seu orçamento em PDF.');
 
-  const rate = draftRate(d);
-  if (!d.vat) add('vat', 'Indique se os preços incluem IVA.');
-  else if (d.vat !== 'unknown' && !d.rate) add('rate', 'Escolha a taxa de IVA.');
-  else if (d.rate === 'other' && d.vat !== 'unknown' && (rate === null || rate > 30)) add('rate', 'Escreva a taxa de IVA, entre 0 e 30.');
-  else if (d.vat === 'included' && rate === null) add('rate', 'Para comparar preços com IVA é preciso saber a taxa.');
+  const vat = vatProblem(d, canBeUnknown);
+  if (vat) add(vat.key, vat.message);
 
   if (!d.name.trim()) add('name', 'Indique o nome ou a empresa.');
-  if (strict && !d.contact.trim()) add('contact', 'Indique um telefone ou email.');
   return errors;
 }
 
@@ -133,7 +153,7 @@ export function toResponseInput(d: ResponseDraft, content: QuoteContent): QuoteR
     vatIncluded: d.vat === 'unknown' || !d.vat ? undefined : d.vat === 'included',
     vatRate: rate ?? undefined,
     duration: text(d.duration), start: text(d.start), validity: text(d.validity),
-    exclusions: text(d.exclusions), notes: text(d.notes),
+    notes: text(d.notes),
   };
   if (d.mode === 'lines') {
     return {
@@ -198,7 +218,7 @@ export function toDraft(r: QuoteResponseContent, content: QuoteContent, hasAttac
     vat: r.vatIncluded === undefined ? 'unknown' : r.vatIncluded ? 'included' : 'excluded',
     ...rateDraft(r.vatRate),
     contact: r.contact ?? '', duration: r.duration ?? '', start: r.start ?? '',
-    validity: r.validity ?? '', exclusions: r.exclusions ?? '', notes: r.notes ?? '',
+    validity: r.validity ?? '', notes: r.notes ?? '',
   };
 }
 
@@ -222,7 +242,7 @@ export function renewedDraft(previous: { content: QuoteResponseContent; has_atta
     ...draft,
     lines: Object.fromEntries(Object.entries(draft.lines).filter(([id]) => !changed.items.has(id))),
     divisions: Object.fromEntries(Object.entries(draft.divisions).filter(([id]) => ids.has(id) && !changed.divisions.has(id))),
-    extras: draft.extras.filter(e => ids.has(e.divisionId)),
+    extras: draft.extras.filter(e => !e.divisionId || ids.has(e.divisionId)),
     total: changed.any ? '' : draft.total,
   };
 }
@@ -236,10 +256,14 @@ export const rateDraft = (rate: number | null | undefined): Pick<ResponseDraft, 
 
 type Vat = { vatIncluded?: boolean | null; vatRate?: number | null };
 
-/** Divide por isto para obter o valor sem IVA; é por aí que se compara. */
+/** Divide por isto para obter o valor sem IVA. */
 export const vatDivisor = ({ vatIncluded, vatRate }: Vat) => (vatIncluded && vatRate ? 1 + vatRate / 100 : 1);
 
+/** Multiplica por isto para obter o valor com IVA; é por aí que o cliente compara. */
+export const vatFactor = ({ vatIncluded, vatRate }: Vat) => (vatIncluded === false && vatRate ? 1 + vatRate / 100 : 1);
+
+/** O que falta saber para ter o valor com IVA; vazio se já se sabe. */
 export function vatText({ vatIncluded, vatRate }: Vat): string {
   if (vatIncluded === undefined || vatIncluded === null) return 'IVA por confirmar';
-  return vatRate === undefined || vatRate === null ? 'Taxa de IVA por indicar' : '';
+  return !vatIncluded && (vatRate === undefined || vatRate === null) ? 'Sem IVA, falta a taxa' : '';
 }

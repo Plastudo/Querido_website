@@ -17,7 +17,7 @@ interface ReplyRow { cells: { id: string; label: string }[]; height: number }
 const REPLY_ROWS: ReplyRow[] = [
   { cells: [{ id: 'total_sem_iva', label: 'Total sem IVA' }, { id: 'taxa_iva', label: 'Taxa de IVA' }, { id: 'total_com_iva', label: 'Total com IVA' }], height: 54 },
   { cells: [{ id: 'prazo', label: 'Prazo de execução' }, { id: 'inicio', label: 'Data de início possível' }, { id: 'validade', label: 'Validade da proposta' }], height: 54 },
-  { cells: [{ id: 'exclusoes', label: 'O que não está incluído' }], height: 84 },
+  { cells: [{ id: 'exclusoes', label: 'O que fica de fora do preço' }], height: 84 },
   { cells: [{ id: 'observacoes', label: 'Observações' }], height: 72 },
   { cells: [{ id: 'empresa', label: 'Empresa' }, { id: 'contacto', label: 'Contacto' }, { id: 'assinatura', label: 'Data e assinatura' }], height: 60 },
 ];

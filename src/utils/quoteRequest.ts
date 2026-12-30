@@ -44,7 +44,7 @@ export const REPLY_ITEMS = [
   'Taxa de IVA',
   'Prazo de execução',
   'Validade da proposta',
-  'O que não está incluído',
+  'O que fica de fora do preço',
 ];
 
 export const divisionTitle = (d: QuoteDivision): string =>

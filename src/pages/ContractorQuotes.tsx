@@ -46,7 +46,7 @@ export default function ContractorQuotes() {
                   </div>
                   <div className="cq-total">
                     <strong>{euros(content.total / vatDivisor(content))}</strong>
-                    <span>{vatNote ? t(vatNote) : t('sem IVA')}</span>
+                    <span>{vatNote ? t(vatNote) : content.vatIncluded && content.vatRate == null ? t('com IVA') : t('sem IVA')}</span>
                   </div>
                   <div className="cq-actions">
                     <button type="button" className="btn btn-secondary btn--sm" onClick={() => setShown(q)}>{t('Ver proposta')}</button>

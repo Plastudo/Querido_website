@@ -17,21 +17,26 @@ import {
   createContractorBudget,
   updateContractorBudget,
   deleteContractorBudget,
+  setContractorBudgetVat,
   type ContractorBudgetInput,
 } from '../../services/contractorBudgetService';
 import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
 import { fetchQuoteRequests } from '../../services/quoteRequestService';
-import { deleteQuoteResponses, downloadAttachment, fetchQuoteResponses } from '../../services/quoteResponseService';
+import { deleteQuoteResponses, downloadAttachment, fetchQuoteResponses, setQuoteResponseVat } from '../../services/quoteResponseService';
 import type { QuoteRequest, QuoteResponse } from '../../types/quoteRequest';
 import { readFilledRequest, type FilledRequest } from '../../utils/filledRequest';
-import { buildProposals } from '../../utils/proposals';
+import { changeAndShow } from '../../utils/scroll';
+import { buildProposals, type ContractorProposal } from '../../utils/proposals';
 import FilledRequestDialog from '../QuoteRequest/FilledRequestDialog';
 import QuoteRequestDialog from '../QuoteRequest/QuoteRequestDialog';
 import QuoteResponseDialog from '../QuoteRequest/QuoteResponseDialog';
 import ContractorBudgetForm from './ContractorBudgetForm';
+import ProposalActions from './ProposalActions';
+import VatDialog from '../QuoteRequest/VatDialog';
 import BudgetPreview from './BudgetPreview';
 import BudgetWorkspace, { type BudgetTab } from './BudgetWorkspace';
+import { useDivisions } from '../../hooks/useDivisions';
 import { useNotifications } from '../../hooks/useNotifications';
 import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
 import { isEnglish, t, tc } from '../../i18n';
@@ -110,6 +115,10 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   // fechar, mas abre por cima da obra: sair desta página perderia as edições.
   const showPdf = new URLSearchParams(location.search).has('pdf');
 
+  const { divisions: divisionTypes, isLoading: isLoadingTypes } = useDivisions(preview ? 'draft' : 'live');
+  const divisionIcon = (division: ProjectDivision) =>
+    isLoadingTypes ? undefined : divisionTypes.find(d => d.prefix === division.workType)?.icon_type ?? 'outros';
+
   const [divisions, setDivisions] = useState<ProjectDivision[]>(() => cloneDivisions(project.divisions));
   // Última versão conhecida como "guardada" (ou a carregada inicialmente, se ainda
   // por guardar) — usada para saber que alíneas têm edição pendente e para as
@@ -141,12 +150,12 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const [contractorBudgets, setContractorBudgets] = useState<ContractorBudgetWithItems[]>([]);
   const [contractorForm, setContractorForm] = useState<{
     divisions: ProposalDivision[];
-    canBeWholeProject: boolean;
     existing?: ContractorBudgetWithItems;
   } | null>(null);
   const [responses, setResponses] = useState<QuoteResponse[]>([]);
   const [requests, setRequests] = useState<QuoteRequest[]>([]);
-  const [shownResponses, setShownResponses] = useState<QuoteResponse[] | null>(null);
+  const [vatProposalId, setVatProposalId] = useState<string | null>(null);
+  const [shownProposalId, setShownProposalId] = useState<string | null>(null);
   const [filledPdf, setFilledPdf] = useState<{ file: File; filled: FilledRequest<QuoteRequest> } | null>(null);
 
   const loadResponses = useCallback((budgetId: string) =>
@@ -317,13 +326,11 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
 
   const handleSaveContractorBudget = async (divisionId: string | null, input: ContractorBudgetInput) => {
     if (!activeBudgetId || !contractorForm) return;
-    if (contractorForm.existing) {
-      await updateContractorBudget(contractorForm.existing, input);
-    } else {
-      await createContractorBudget(activeBudgetId, divisionId, input);
-    }
+    const { existing } = contractorForm;
+    if (existing) await updateContractorBudget(existing, input);
+    const id = existing?.id ?? await createContractorBudget(activeBudgetId, divisionId, input);
     setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
-    setContractorForm(null);
+    changeAndShow(() => setContractorForm(null), `[data-offer="${id}"]`);
   };
 
   const showNotice = (message: string) => {
@@ -332,15 +339,15 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   };
 
   const toProposalDivision = (division: ProjectDivision): ProposalDivision => ({
-    id: division.id, label: names[divisions.indexOf(division)], items: buildAlineas(division),
+    id: division.id, label: names[divisions.indexOf(division)], icon: divisionIcon(division), items: buildAlineas(division),
   });
 
-  const handleAddProposal = (divisionId?: string) => {
+  const handleAddProposal = () => {
     if (preview) { setSaveError(t(PREVIEW_MESSAGE)); return; }
     if (!activeBudgetId) { showNotice(t('Guarde o orçamento antes de adicionar propostas.')); return; }
-    const options = divisions.filter(d => originalDivisions.some(o => o.id === d.id) && (!divisionId || d.id === divisionId));
+    const options = divisions.filter(d => originalDivisions.some(o => o.id === d.id));
     if (options.length === 0) { showNotice(t('Guarde o orçamento antes de adicionar propostas.')); return; }
-    withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision), canBeWholeProject: !divisionId && divisions.length > 1 }));
+    withAuth(() => setContractorForm({ divisions: options.map(toProposalDivision) }));
   };
 
   /** Se for um pedido preenchido, abre-o para confirmar; se não, devolve o motivo. */
@@ -361,26 +368,28 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const handleEditProposal = (id: string) => {
     const cb = contractorBudgets.find(c => c.id === id);
     if (!cb) return;
-    const division = divisions.find(d => d.id === cb.client_budget_division_id);
-    if (!division && cb.client_budget_division_id) return;
-    setContractorForm({ divisions: division ? [toProposalDivision(division)] : [], canBeWholeProject: false, existing: cb });
+    const covered = cb.client_budget_division_id ? divisions.filter(d => d.id === cb.client_budget_division_id) : divisions;
+    if (covered.length === 0) return;
+    setContractorForm({ divisions: covered.map(toProposalDivision), existing: cb });
   };
 
-  const handleDeleteProposal = async (id: string) => {
+  const handleDeleteProposal = async (id: string): Promise<boolean> => {
     const received = proposals.find(p => p.id === id)?.responses;
     const cb = contractorBudgets.find(c => c.id === id);
     try {
       if (received) {
-        if (!confirm(t('Eliminar a proposta de "{{name}}", com todas as divisões e versões? Esta ação não pode ser desfeita.', { name: received[0].content.name }))) return;
+        if (!confirm(t('Eliminar a proposta de "{{name}}", com todas as divisões e versões? Esta ação não pode ser desfeita.', { name: received[0].content.name }))) return false;
         await deleteQuoteResponses(received);
         setResponses(prev => prev.filter(r => !received.includes(r)));
       } else if (cb) {
-        if (!confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return;
+        if (!confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return false;
         await deleteContractorBudget(cb);
         setContractorBudgets(prev => prev.filter(c => c.id !== id));
       }
+      return true;
     } catch {
       showNotice(t('Não foi possível eliminar a proposta. Tente novamente.'));
+      return false;
     }
   };
 
@@ -418,6 +427,28 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   })), [divisions, multiplier, english]);
 
   const proposals = buildProposals(displayDivisions, contractorBudgets, responses, requests[0]?.version ?? 0);
+  const vatProposal = proposals.find(p => p.id === vatProposalId);
+  const shownProposal = proposals.find(p => p.id === shownProposalId);
+  const editedProposal = proposals.find(p => p.id === contractorForm?.existing?.id);
+  const proposalActions = (proposal: ContractorProposal, close: () => void) => (
+    <ProposalActions
+      onSetVat={proposal.vatMissing && proposal.responses && !proposal.responses[0].link_id ? () => { close(); setVatProposalId(proposal.id); } : undefined}
+      onDownload={proposal.attachment && !proposal.responses ? () => handleDownloadAttachment(proposal.id) : undefined}
+      onDelete={async () => { if (await handleDeleteProposal(proposal.id)) close(); }}
+    />
+  );
+
+  const handleSaveVat = async (vatIncluded: boolean | null, vatRate: number | null) => {
+    if (!vatProposal || !activeBudgetId) return;
+    if (vatProposal.responses) {
+      await setQuoteResponseVat(vatProposal.responses[0].id, vatIncluded, vatRate);
+      setResponses(await fetchQuoteResponses(activeBudgetId));
+    } else {
+      await setContractorBudgetVat(vatProposal.id, vatIncluded, vatRate);
+      setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
+    }
+    changeAndShow(() => setVatProposalId(null), `[data-offer="${vatProposal.id}"]`);
+  };
 
   // ── Callbacks ────────────────────────────────────────────────────────────────
 
@@ -524,6 +555,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           projectTitle={title}
           onProjectTitleChange={handleNameChange}
           divisions={displayDivisions}
+          divisionIcon={divisionIcon}
           targetBudget={targetBudget ?? null}
           proposals={proposals}
           editedItemIds={editedItemIds}
@@ -547,7 +579,8 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           onAddProposal={handleAddProposal}
           onEditProposal={handleEditProposal}
           onDeleteProposal={handleDeleteProposal}
-          onShowProposal={id => setShownResponses(proposals.find(p => p.id === id)?.responses ?? null)}
+          onSetVat={setVatProposalId}
+          onShowProposal={setShownProposalId}
           onDownloadAttachment={handleDownloadAttachment}
         />
       </div>
@@ -639,7 +672,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
         <ContractorBudgetForm
           divisions={contractorForm.divisions}
           existing={contractorForm.existing}
-          canBeWholeProject={contractorForm.canBeWholeProject}
+          actions={editedProposal && proposalActions(editedProposal, () => setContractorForm(null))}
           onReadPdf={!contractorForm.existing && requests.length > 0 ? handleReadPdf : undefined}
           onSave={handleSaveContractorBudget}
           onClose={() => setContractorForm(null)}
@@ -657,7 +690,21 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
         />
       )}
 
-      {shownResponses && <QuoteResponseDialog responses={shownResponses} onClose={() => setShownResponses(null)} />}
+      {vatProposal && (
+        <VatDialog
+          proposal={vatProposal}
+          isExcluded={(vatProposal.responses?.[0].content.vatIncluded ?? contractorBudgets.find(c => c.id === vatProposal.id)?.vat_included) === false}
+          onSave={handleSaveVat}
+          onClose={() => setVatProposalId(null)}
+        />
+      )}
+      {shownProposal?.responses && (
+        <QuoteResponseDialog
+          responses={shownProposal.responses}
+          actions={proposalActions(shownProposal, () => setShownProposalId(null))}
+          onClose={() => setShownProposalId(null)}
+        />
+      )}
     </>
   );
 }
