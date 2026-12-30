@@ -1,5 +1,5 @@
 import type { ProjectDivision } from '../types';
-import type { Attachment, ContractorBudgetWithItems } from '../types/questionnaire';
+import type { ContractorBudgetWithItems } from '../types/questionnaire';
 import { t } from '../i18n';
 import { vatFactor, vatText } from './vat';
 
@@ -19,7 +19,6 @@ export interface ContractorProposal {
   /** Falta informação do IVA: o total é o que foi escrito e não se compara */
   vatMissing?: string;
   notes: string[];
-  attachment?: Attachment;
 }
 
 const activeItems = (d: ProjectDivision) => d.budget.sections.flatMap(s => s.items).filter(i => i.quantity > 0);
@@ -41,7 +40,6 @@ function toProposals(cb: ContractorBudgetWithItems, divisions: ProjectDivision[]
   const base = {
     id: cb.id,
     contractorName: cb.contractor_name,
-    attachment: cb.attachment_path ? { path: cb.attachment_path, name: cb.attachment_name ?? '' } : undefined,
     vatMissing,
   };
 

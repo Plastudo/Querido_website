@@ -22,7 +22,6 @@ import {
 } from '../../services/contractorBudgetService';
 import { applyItemOverride, resolveSplit } from '../../utils/budgetOverrides';
 import { useProtectedAction } from '../../hooks/useProtectedAction';
-import { downloadAttachment } from '../../services/attachmentService';
 import { changeAndShow } from '../../utils/scroll';
 import { buildProposals } from '../../utils/proposals';
 import ContractorBudgetForm from './ContractorBudgetForm';
@@ -290,7 +289,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
   const handleSaveContractorBudget = async (divisionId: string | null, input: ContractorBudgetInput) => {
     if (!activeBudgetId || !contractorForm) return;
     const { existing } = contractorForm;
-    if (existing) await updateContractorBudget(existing, input);
+    if (existing) await updateContractorBudget(existing.id, input);
     const id = existing?.id ?? await createContractorBudget(activeBudgetId, divisionId, input);
     setContractorBudgets(await fetchContractorBudgets(activeBudgetId));
     changeAndShow(() => { setContractorForm(null); setTab('orcamentos'); }, `[data-offer="${id}"]`);
@@ -325,7 +324,7 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     const cb = contractorBudgets.find(c => c.id === id);
     if (!cb || !confirm(t('Eliminar a proposta de "{{name}}"? Esta ação não pode ser desfeita.', { name: cb.contractor_name }))) return false;
     try {
-      await deleteContractorBudget(cb);
+      await deleteContractorBudget(cb.id);
       setContractorBudgets(prev => prev.filter(c => c.id !== id));
       return true;
     } catch {
@@ -334,10 +333,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
     }
   };
 
-  const handleDownloadAttachment = (id: string) => {
-    const attachment = proposals.find(p => p.id === id)?.attachment;
-    if (attachment) downloadAttachment(attachment).catch(() => showNotice(t('Não foi possível descarregar o ficheiro. Tente novamente.')));
-  };
 
   const divisionCount = divisions.length;
 
@@ -501,7 +496,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           onEditProposal={handleEditProposal}
           onDeleteProposal={handleDeleteProposal}
           onSetVat={setVatProposalId}
-          onDownloadAttachment={handleDownloadAttachment}
         />
       </div>
 
@@ -580,7 +574,6 @@ export default function ConsolidatedBudgetView({ project, savedBudgetId, unsaved
           existing={contractorForm.existing}
           actions={editedProposal && (
             <ProposalActions
-              onDownload={editedProposal.attachment && (() => handleDownloadAttachment(editedProposal.id))}
               onDelete={async () => { if (await handleDeleteProposal(editedProposal.id)) setContractorForm(null); }}
             />
           )}
