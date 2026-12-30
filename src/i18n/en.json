@@ -413,5 +413,8 @@
   "Proposta para": "Quote for",
   "estimativa:": "estimate:",
   "Preço único para a obra": "Single price for the project",
-  "Sem IVA, falta a taxa": "Excluding VAT, rate missing"
+  "Sem IVA, falta a taxa": "Excluding VAT, rate missing",
+  "estimativa {{value}}": "estimate {{value}}",
+  "falta 1 alínea": "1 item missing",
+  "faltam {{n}} alíneas": "{{n}} items missing"
 }

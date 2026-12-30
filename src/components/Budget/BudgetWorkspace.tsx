@@ -797,7 +797,7 @@ function ProposalPicker({ label, value, options, onChange }: PickerProps) {
       <button
         ref={buttonRef}
         type="button"
-        className="bw-pill bw-picker"
+        className="bw-picker"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={`${label}: ${selected?.label}`}
@@ -826,71 +826,133 @@ function ProposalPicker({ label, value, options, onChange }: PickerProps) {
   );
 }
 
+interface Amount {
+  /** Vazio quando não inclui nenhuma das alíneas */
+  value: number | null;
+  missing: number;
+}
+
 export function LineItemComparison({ division, tones, offers, selection, onSelect }: ComparisonProps) {
+  const estimate = divisionTotal(division);
   const options = [
     ...offers.map(o => ({ key: o.id, label: o.contractorName, tone: tones.get(o.contractorName), total: o.total })),
-    { key: SIM_KEY, label: t('A sua estimativa'), tone: undefined, total: divisionTotal(division) },
+    { key: SIM_KEY, label: t('A sua estimativa'), tone: undefined, total: estimate },
   ];
   const pick = (k: string) => options.find(o => o.key === k) ?? options[0];
   const A = pick(selection.a);
   const B = pick(selection.b) === A ? options[options.length - 1] : pick(selection.b);
+  const hasEstimate = [A, B].some(side => side.key === SIM_KEY);
 
-  const valuesOf = (key: string): Record<string, number | null> => {
-    if (key === SIM_KEY) {
-      const m: Record<string, number> = {};
-      division.budget.sections.forEach(s => s.items.forEach(it => { m[it.id] = it.unitPrice * it.quantity; }));
-      return m;
-    }
-    return offers.find(o => o.id === key)?.itemTotals ?? {};
+  const simulated = (item: BudgetItem) => item.unitPrice * item.quantity;
+  const priceIn = (key: string) => {
+    const itemTotals = offers.find(o => o.id === key)?.itemTotals ?? {};
+    return key === SIM_KEY ? simulated : (item: BudgetItem): number | null => itemTotals[item.id] ?? null;
+  };
+  const priceA = priceIn(A.key);
+  const priceB = priceIn(B.key);
+  const amount = (items: BudgetItem[], price: (item: BudgetItem) => number | null): Amount => {
+    const prices = items.map(price).filter(p => p !== null);
+    return { value: prices.length > 0 ? prices.reduce((sum, p) => sum + p, 0) : null, missing: items.length - prices.length };
   };
 
-  const mA = valuesOf(A.key);
-  const mB = valuesOf(B.key);
+  const sections = division.budget.sections
+    .map(s => ({ title: s.title, items: s.items.filter(i => i.quantity > 0 || priceA(i) || priceB(i)) }))
+    .filter(s => s.items.length > 0);
+  const items = sections.flatMap(s => s.items);
+  const totalA = amount(items, priceA);
+  const totalB = amount(items, priceB);
+  const lead = hasEstimate ? 0 : difference(totalA, totalB);
 
-  const compareItem = (item: BudgetItem) => {
-    const va = mA[item.id] ?? null;
-    const vb = mB[item.id] ?? null;
-    return { item, va, vb };
-  };
-
-  const rows = division.budget.sections.map(s => ({ title: s.title, items: s.items.map(compareItem) }));
-  const compared = rows.flatMap(s => s.items);
-  const totalA = compared.reduce((sum, r) => sum + (r.va ?? 0), 0);
-  const totalB = compared.reduce((sum, r) => sum + (r.vb ?? 0), 0);
-
-  const missingFrom = [A, B].flatMap((side, i) => {
-    const names = compared.filter(r => (i === 0 ? r.va : r.vb) == null).map(r => r.item.name);
+  const missingFrom = [{ side: A, price: priceA }, { side: B, price: priceB }].flatMap(({ side, price }) => {
+    const names = items.filter(i => price(i) === null).map(i => i.name);
     if (names.length === 0) return [];
     return [names.length > 2
       ? t('{{name}} não inclui {{n}} alíneas.', { name: side.label, n: names.length })
       : t('{{name}} não inclui: {{items}}.', { name: side.label, items: names.join(', ') })];
   });
 
-  return (
-    <div className="bw-cmp" role="region" aria-label={t('Comparação alínea a alínea')}>
-      <div className="bw-cmp__pick">
+  const barRef = useRef<HTMLDivElement>(null);
+  const [isBarShown, setIsBarShown] = useState(false);
+  useEffect(() => {
+    const update = () => {
+      const bar = barRef.current!;
+      const top = bar.getBoundingClientRect().top;
+      const head = bar.previousElementSibling!.getBoundingClientRect();
+      const total = bar.parentElement!.lastElementChild!.getBoundingClientRect();
+      setIsBarShown(head.bottom < top - 1 && total.top > top + bar.firstElementChild!.clientHeight);
+    };
+    window.addEventListener('scroll', update, { capture: true, passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  const heading = (isBar: boolean) => (
+    <>
+      <div className="bw-cmp__name">{isBar && division.label}</div>
+      <div className="bw-cmp__side">
         <ProposalPicker label={t('Primeira proposta a comparar')} value={A.key} options={options} onChange={k => onSelect('a', k)} />
-        <span>vs.</span>
-        <ProposalPicker label={t('Segunda proposta a comparar')} value={B.key} options={options} onChange={k => onSelect('b', k)} />
+        {isBar && <span>{eur(totalA.value ?? 0)}</span>}
       </div>
+      <div className="bw-cmp__side">
+        <ProposalPicker label={t('Segunda proposta a comparar')} value={B.key} options={options} onChange={k => onSelect('b', k)} />
+        {isBar && <span>{eur(totalB.value ?? 0)}</span>}
+      </div>
+      <div className="bw-cmp__sim">{!hasEstimate && <>{t('A sua estimativa')}{isBar && <span>{eur(estimate)}</span>}</>}</div>
+      <span className="bw-cmp__vs">vs.</span>
+    </>
+  );
 
-      {rows.map(section => (
-        <div key={section.title} className="bw-cmp__part">
-          <h3>{section.title}</h3>
-          {section.items.map(r => (
-            <div key={r.item.id} className="bw-cmp__row">
-              <div>{r.item.name}<small>{qtyFmt(r.item.quantity)} {unitLabel(r.item.unit)}</small></div>
-              <CompareValue value={r.va} other={r.vb} />
-              <CompareValue value={r.vb} other={r.va} />
-            </div>
-          ))}
+  const estimated = (value: number) => ({
+    inline: !hasEstimate && <small className="bw-cmp__est">{t('estimativa {{value}}', { value: eur(value) })}</small>,
+    column: <div className="bw-cmp__sim">{!hasEstimate && eur(value)}</div>,
+  });
+
+  return (
+    <div className={`bw-cmp${hasEstimate ? ' bw-cmp--pair' : ''}`} role="region" aria-label={t('Comparação alínea a alínea')}>
+      <div className="bw-cmp__table">
+        <div className="bw-cmp__cols" aria-hidden="true"><span /><span /></div>
+        <div className="bw-cmp__row bw-cmp__row--head">{heading(false)}</div>
+        <div ref={barRef} className="bw-cmp__bar" data-shown={isBarShown || undefined}>
+          <div className="bw-cmp__row">{heading(true)}</div>
         </div>
-      ))}
 
-      <div className="bw-cmp__row bw-cmp__row--total">
-        <div>{t('Total da divisão')}</div>
-        <CompareValue value={totalA} other={totalB} />
-        <CompareValue value={totalB} other={totalA} />
+        {sections.map(section => {
+          const a = amount(section.items, priceA);
+          const b = amount(section.items, priceB);
+          const sim = estimated(section.items.reduce((sum, i) => sum + simulated(i), 0));
+          return (
+            <div key={section.title} className="bw-cmp__part">
+              <div className="bw-cmp__row bw-cmp__row--sub">
+                <div className="bw-cmp__name"><h3>{section.title}</h3>{sim.inline}</div>
+                <CompareAmount side={a} other={b} />
+                <CompareAmount side={b} other={a} />
+                {sim.column}
+              </div>
+              {section.items.map(item => (
+                <div key={item.id} className="bw-cmp__row">
+                  <div className="bw-cmp__name">{item.name} <small>{qtyFmt(item.quantity)} {unitLabel(item.unit)}</small></div>
+                  <CompareValue value={priceA(item)} />
+                  <CompareValue value={priceB(item)} />
+                  {estimated(simulated(item)).column}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+
+        <div
+          className="bw-cmp__row bw-cmp__row--total"
+          data-lowest={lead < 0 ? 'a' : lead > 0 ? 'b' : undefined}
+          data-digits={Math.round(Math.max(totalA.value ?? 0, totalB.value ?? 0)).toFixed().length}
+        >
+          <div className="bw-cmp__name"><h3>{t('Total da divisão')} <small>{t('com IVA')}</small></h3>{estimated(estimate).inline}</div>
+          <CompareAmount side={totalA} other={totalB} isTotal isLowest={lead < 0} />
+          <CompareAmount side={totalB} other={totalA} isTotal isLowest={lead > 0} />
+          {estimated(estimate).column}
+        </div>
       </div>
 
       {missingFrom.length > 0 && (
@@ -903,14 +965,26 @@ export function LineItemComparison({ division, tones, offers, selection, onSelec
   );
 }
 
-/** A diferença é entre os valores arredondados, para bater certo com os que se veem. */
-function CompareValue({ value, other }: { value: number | null; other: number | null }) {
-  if (value == null) return <div className="bw-cmp__none">{t('não inclui')}</div>;
-  const diff = other == null ? 0 : Math.round(value) - Math.round(other);
+/** Entre os valores arredondados, para bater certo com os que se veem; só quando nenhum deixa alíneas de fora. */
+function difference(side: Amount, other: Amount) {
+  return side.missing > 0 || other.missing > 0 ? 0 : Math.round(side.value ?? 0) - Math.round(other.value ?? 0);
+}
+
+function CompareValue({ value }: { value: number | null }) {
+  return <div className="bw-cmp__val">{value === null ? <small>{t('não inclui')}</small> : <span>{eur(value)}</span>}</div>;
+}
+
+function CompareAmount({ side, other, isTotal, isLowest }: { side: Amount; other: Amount; isTotal?: boolean; isLowest?: boolean }) {
+  if (side.value === null) return <CompareValue value={null} />;
+  const diff = difference(side, other);
   return (
-    <div>
-      <span className={diff < 0 ? 'bw-cmp__low' : undefined}>{eur(value)}</span>
+    <div className={`bw-cmp__val${diff > 0 || side.missing > 0 ? ' bw-cmp__val--muted' : ''}`}>
+      <span>{eur(side.value)}</span>
       {diff > 0 && <small>+{eur(diff)}</small>}
+      {isLowest && <span className="bw-tag">{t('mais baixa')}</span>}
+      {isTotal && side.missing > 0 && (
+        <small className="bw-cmp__missing">{side.missing === 1 ? t('falta 1 alínea') : t('faltam {{n}} alíneas', { n: side.missing })}</small>
+      )}
     </div>
   );
 }
