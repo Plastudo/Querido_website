@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import type { ContractorItemInput } from '../../services/contractorBudgetService';
-import type { ContractorBudgetWithItems } from '../../types/questionnaire';
-import type { DivisionAlinea, ProposalDivision } from './contractorBudgetTypes';
+import { useState, type ReactNode } from 'react';
+import type { ContractorBudgetInput, ContractorItemInput } from '../../services/contractorBudgetService';
+import type { Attachment, ContractorBudgetWithItems } from '../../types/questionnaire';
+import type { ProposalDivision } from './contractorBudgetTypes';
+import DivisionPlan from './DivisionPlan';
 import { t } from '../../i18n';
+import { draftRate, rateDraft, vatProblem, type VatDraft } from '../../utils/vat';
+import AttachmentField from './AttachmentField';
+import VatFields from './VatFields';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n);
@@ -20,8 +24,10 @@ interface RowState {
   total: string;
 }
 
-function buildInitialRows(items: DivisionAlinea[], existing?: ContractorBudgetWithItems): RowState[] {
-  const byOption = new Map((existing?.contractor_budget_items ?? []).map(it => [it.option_id, it]));
+function buildInitialRows({ id, items }: ProposalDivision, existing?: ContractorBudgetWithItems): RowState[] {
+  const byOption = new Map((existing?.contractor_budget_items ?? [])
+    .filter(it => (it.client_budget_division_id ?? existing!.client_budget_division_id) === id)
+    .map(it => [it.option_id, it]));
   return items.map(alinea => {
     const row = byOption.get(alinea.optionId);
     if (!row) {
@@ -48,16 +54,16 @@ function parseNum(v: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function rowToInput(row: RowState): ContractorItemInput | null {
+function rowToInput(divisionId: string, row: RowState): ContractorItemInput | null {
   if (row.mode === 'detail') {
     const quantity = parseNum(row.quantity);
     const unitPrice = parseNum(row.unitPrice);
     if (quantity == null || unitPrice == null) return null;
-    return { optionId: row.optionId, quantity, unitPrice, totalPrice: quantity * unitPrice };
+    return { divisionId, optionId: row.optionId, quantity, unitPrice, totalPrice: quantity * unitPrice };
   }
   const total = parseNum(row.total);
   if (total == null) return null;
-  return { optionId: row.optionId, quantity: null, unitPrice: null, totalPrice: total };
+  return { divisionId, optionId: row.optionId, quantity: null, unitPrice: null, totalPrice: total };
 }
 
 function rowTotal(row: RowState): number | null {
@@ -71,57 +77,78 @@ function rowTotal(row: RowState): number | null {
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface Props {
-  /** com mais do que uma, o formulário pergunta para qual é a proposta */
+  /** com mais do que uma, a proposta pode ser para todas ou só para uma */
   divisions: ProposalDivision[];
   existing?: ContractorBudgetWithItems;
-  onSave: (divisionId: string, contractorName: string, items: ContractorItemInput[]) => Promise<void>;
+  actions?: ReactNode;
+  onSave: (divisionId: string | null, input: ContractorBudgetInput) => Promise<void>;
   onClose: () => void;
 }
 
-export default function ContractorBudgetForm({ divisions, existing, onSave, onClose }: Props) {
+const WHOLE = 'whole';
+
+export default function ContractorBudgetForm({ divisions, existing, actions, onSave, onClose }: Props) {
   const [contractorName, setContractorName] = useState(existing?.contractor_name ?? '');
-  const [division, setDivision] = useState<ProposalDivision | null>(divisions.length === 1 ? divisions[0] : null);
-  const [rowsByDivision, setRowsByDivision] = useState<Record<string, RowState[]>>(
-    () => Object.fromEntries(divisions.map(d => [d.id, buildInitialRows(d.items, existing)])),
+  const [scope, setScope] = useState<string>(
+    existing ? existing.client_budget_division_id ?? WHOLE : divisions.length === 1 ? divisions[0].id : WHOLE,
   );
-  const rows = division ? rowsByDivision[division.id] : [];
+  const [isGlobal, setIsGlobal] = useState(existing?.total_price != null);
+  const [globalPrice, setGlobalPrice] = useState(existing?.total_price != null ? String(existing.total_price) : '');
+  const [vat, setVat] = useState<VatDraft>(() => {
+    const included = existing?.vat_included;
+    if (!existing) return { vat: null, rate: null, otherRate: '' };
+    return { vat: included == null ? 'unknown' : included ? 'included' : 'excluded', ...rateDraft(existing.vat_rate) };
+  });
+  const [attachment, setAttachment] = useState<File | Attachment | null>(
+    existing?.attachment_path ? { path: existing.attachment_path, name: existing.attachment_name ?? '' } : null,
+  );
+  const [rowsByDivision, setRowsByDivision] = useState<Record<string, RowState[]>>(
+    () => Object.fromEntries(divisions.map(d => [d.id, buildInitialRows(d, existing)])),
+  );
+  const priced = isGlobal ? [] : divisions.filter(d => scope === WHOLE || d.id === scope);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const setRows = (update: (rows: RowState[]) => RowState[]) => {
-    if (division) setRowsByDivision(prev => ({ ...prev, [division.id]: update(prev[division.id]) }));
+  const updateRow = (divisionId: string, optionId: number, patch: Partial<RowState>) =>
+    setRowsByDivision(prev => ({ ...prev, [divisionId]: prev[divisionId].map(r => (r.optionId === optionId ? { ...r, ...patch } : r)) }));
+
+  const toggleMode = (divisionId: string, row: RowState) =>
+    updateRow(divisionId, row.optionId, { mode: row.mode === 'detail' ? 'total' : 'detail', quantity: '', unitPrice: '', total: '' });
+
+  const divisionSum = (id: string) => rowsByDivision[id].reduce((sum, r) => sum + (rowTotal(r) ?? 0), 0);
+  const grandTotal = isGlobal ? parseNum(globalPrice) ?? 0 : priced.reduce((sum, d) => sum + divisionSum(d.id), 0);
+
+  const sectionsOf = (id: string) => {
+    const sections: Array<{ title: string; rows: RowState[] }> = [];
+    for (const row of rowsByDivision[id]) {
+      let section = sections.find(s => s.title === row.sectionTitle);
+      if (!section) { section = { title: row.sectionTitle, rows: [] }; sections.push(section); }
+      section.rows.push(row);
+    }
+    return sections;
   };
-
-  const updateRow = (optionId: number, patch: Partial<RowState>) =>
-    setRows(prev => prev.map(r => (r.optionId === optionId ? { ...r, ...patch } : r)));
-
-  const toggleMode = (optionId: number) =>
-    setRows(prev => prev.map(r => (r.optionId === optionId
-      ? { ...r, mode: r.mode === 'detail' ? 'total' : 'detail', quantity: '', unitPrice: '', total: '' }
-      : r)));
-
-  const grandTotal = rows.reduce((sum, r) => sum + (rowTotal(r) ?? 0), 0);
-
-  // Group rows by section, mirroring how the system budget itself is laid out.
-  const sections: Array<{ title: string; rows: RowState[] }> = [];
-  for (const row of rows) {
-    let section = sections.find(s => s.title === row.sectionTitle);
-    if (!section) { section = { title: row.sectionTitle, rows: [] }; sections.push(section); }
-    section.rows.push(row);
-  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!contractorName.trim()) { setError(t('Indique o nome do empreiteiro.')); return; }
-    if (!division) { setError(t('Escolha a divisão.')); return; }
 
-    const itemInputs = rows.map(rowToInput).filter((it): it is ContractorItemInput => it !== null);
-    if (itemInputs.length === 0) { setError(t('Introduza pelo menos um valor.')); return; }
+    const itemInputs = priced.flatMap(d => rowsByDivision[d.id].map(r => rowToInput(d.id, r))).filter((it): it is ContractorItemInput => it !== null);
+    if (isGlobal ? grandTotal <= 0 : itemInputs.length === 0) { setError(t('Introduza pelo menos um valor.')); return; }
+    const problem = vatProblem(vat, true);
+    if (problem) { setError(t(problem.message)); return; }
+    const vatRate = vat.vat === 'excluded' ? draftRate(vat) : null;
 
     try {
       setIsSaving(true);
-      await onSave(division.id, contractorName.trim(), itemInputs);
+      await onSave(scope === WHOLE ? null : scope, {
+        contractorName: contractorName.trim(),
+        items: isGlobal ? [] : itemInputs,
+        totalPrice: isGlobal ? grandTotal : null,
+        vatIncluded: vat.vat === 'unknown' ? null : vat.vat === 'included',
+        vatRate,
+        attachment,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Erro ao guardar a proposta.'));
     } finally {
@@ -146,9 +173,8 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
             {existing ? t('Editar proposta de empreiteiro') : t('Nova proposta de empreiteiro')}
           </h2>
           <p>
-            {divisions.length === 1
-              ? <>{t('Divisão:')} <strong style={{ color: 'var(--ink)' }}>{divisions[0].label}</strong> {t('· introduza o valor recebido para cada alínea já prevista no orçamento do sistema.')}</>
-              : t('Escolha a divisão e introduza o valor recebido para cada alínea.')}
+            {divisions.length === 1 && <><strong style={{ color: 'var(--ink)' }}>{divisions[0].label}</strong> · </>}
+            {t('Deixe em branco o que o empreiteiro não incluiu.')}
           </p>
         </div>
 
@@ -164,18 +190,18 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
               autoFocus
               type="text"
               value={contractorName}
-              onChange={e => setContractorName(e.target.value)}
+              onChange={e => { setError(null); setContractorName(e.target.value); }}
               placeholder={t('Ex.: Construções Silva & Filhos')}
             />
 
-            {divisions.length > 1 && (
+            {divisions.length > 1 && !existing && (
               <div role="group" aria-labelledby="cf-division">
                 <div id="cf-division" className="cf__label">
-                  {t('Divisão')}
+                  {t('Proposta para')}
                 </div>
                 <div className="cf__divisions">
-                  {divisions.map(d => (
-                    <button key={d.id} type="button" className="bw-pill" aria-pressed={division?.id === d.id} onClick={() => { setError(null); setDivision(d); }}>
+                  {[{ id: WHOLE, label: t('Toda a obra') }, ...divisions].map(d => (
+                    <button key={d.id} type="button" className="bw-pill" aria-pressed={scope === d.id} onClick={() => { setError(null); setScope(d.id); }}>
                       {d.label}
                     </button>
                   ))}
@@ -183,44 +209,72 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
               </div>
             )}
 
-            {sections.map(section => (
-              <div key={section.title} className="cf__section">
-                {section.title && <div className="cf__title">{section.title}</div>}
-                {section.rows.map(row => (
-                  <div key={row.optionId} className="cf__row">
-                    <div>
-                      <div>{row.name}</div>
-                      <small>{t('sistema:')} {fmt(row.systemTotal)}</small>
-                    </div>
-                    <div className="cf__fields">
-                      {row.mode === 'detail' ? (
-                        <>
-                          <label>
-                            <span>{t('Quantidade')}</span>
-                            <input type="number" min={0} step={0.01} value={row.quantity}
-                              onChange={e => updateRow(row.optionId, { quantity: e.target.value })} />
-                          </label>
-                          <label>
-                            <span>{t('Preço unit. (€)')}</span>
-                            <input type="number" min={0} step={0.01} value={row.unitPrice}
-                              onChange={e => updateRow(row.optionId, { unitPrice: e.target.value })} />
-                          </label>
-                        </>
-                      ) : (
-                        <label>
-                          <span>{t('Valor total (€)')}</span>
-                          <input type="number" min={0} step={0.01} value={row.total}
-                            onChange={e => updateRow(row.optionId, { total: e.target.value })} />
-                        </label>
-                      )}
-                      <button type="button" onClick={() => toggleMode(row.optionId)}>
-                        {row.mode === 'detail' ? t('usar total') : t('usar qtd. × preço')}
-                      </button>
-                    </div>
+            <div role="group" aria-labelledby="cf-price">
+              <div id="cf-price" className="cf__label">{t('Tipo de preço')}</div>
+              <div className="cf__divisions">
+                <button type="button" className="bw-pill" aria-pressed={!isGlobal} onClick={() => setIsGlobal(false)}>{t('Preço por alínea')}</button>
+                <button type="button" className="bw-pill" aria-pressed={isGlobal} onClick={() => setIsGlobal(true)}>{t('Preço global')}</button>
+              </div>
+            </div>
+
+            {isGlobal && (
+              <div className="cf__global">
+                <label className="cf__label" htmlFor="cf-global">{scope === WHOLE ? t('Preço para a obra toda (€)') : t('Preço para a divisão (€)')}</label>
+                <input id="cf-global" className="cf__name" type="number" min={0} step={0.01} value={globalPrice} onChange={e => setGlobalPrice(e.target.value)} />
+              </div>
+            )}
+
+            {priced.map(d => (
+              <section key={d.id} className="cf__division" aria-label={d.label}>
+                {priced.length > 1 && (
+                  <h3><DivisionPlan icon={d.icon} /><span>{d.label}</span><strong>{fmt(divisionSum(d.id))}</strong></h3>
+                )}
+                {sectionsOf(d.id).map(section => (
+                  <div key={section.title} className="cf__section">
+                    {section.title && <div className="cf__title">{section.title}</div>}
+                    {section.rows.map(row => (
+                      <div key={row.optionId} className="cf__row">
+                        <div>
+                          <div>{row.name}</div>
+                          <small>{t('estimativa:')} {fmt(row.systemTotal)}</small>
+                        </div>
+                        <div className="cf__fields">
+                          {row.mode === 'detail' ? (
+                            <>
+                              <label>
+                                <span>{t('Quantidade')}</span>
+                                <input type="number" min={0} step={0.01} value={row.quantity}
+                                  onChange={e => updateRow(d.id, row.optionId, { quantity: e.target.value })} />
+                              </label>
+                              <label>
+                                <span>{t('Preço unit. (€)')}</span>
+                                <input type="number" min={0} step={0.01} value={row.unitPrice}
+                                  onChange={e => updateRow(d.id, row.optionId, { unitPrice: e.target.value })} />
+                              </label>
+                            </>
+                          ) : (
+                            <label>
+                              <span>{t('Valor total (€)')}</span>
+                              <input type="number" min={0} step={0.01} value={row.total}
+                                onChange={e => updateRow(d.id, row.optionId, { total: e.target.value })} />
+                            </label>
+                          )}
+                          <button type="button" onClick={() => toggleMode(d.id, row)}>
+                            {row.mode === 'detail' ? t('usar total') : t('usar qtd. × preço')}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ))}
-              </div>
+              </section>
             ))}
+
+            <div className="cf__more">
+              <VatFields draft={vat} onChange={patch => { setError(null); setVat(v => ({ ...v, ...patch })); }} canBeUnknown />
+              <AttachmentField label={t('Orçamento do empreiteiro (PDF, opcional)')} attachment={attachment} onChange={setAttachment} />
+            </div>
+            {actions}
           </div>
 
           {/* Rodapé */}
@@ -229,7 +283,7 @@ export default function ContractorBudgetForm({ divisions, existing, onSave, onCl
               <span>{t('Total')} </span>
               <strong>{fmt(grandTotal)}</strong>
             </div>
-            {error && <span style={{ fontSize: 12, color: 'var(--danger)' }}>{error}</span>}
+            {error && <span className="cf__error" role="alert">{error}</span>}
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
               {t('Cancelar')}
             </button>

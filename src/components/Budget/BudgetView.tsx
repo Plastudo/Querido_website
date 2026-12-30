@@ -204,8 +204,8 @@ export default function BudgetView({
                 background: 'none', border: 'none', cursor: 'pointer', padding: 0,
                 transition: 'color var(--transition-base)',
               }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-text-secondary)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
+              onPointerEnter={e => { if (e.pointerType === 'mouse') e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
+              onPointerLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
             >
               ← Início
             </button>
@@ -341,8 +341,8 @@ export default function BudgetView({
                   background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
                   transition: 'background var(--transition-fast)',
                 }}
-                onMouseEnter={e => (e.currentTarget.style.background = 'var(--color-bg-surface)')}
-                onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+                onPointerEnter={e => { if (e.pointerType === 'mouse') e.currentTarget.style.background = 'var(--color-bg-surface)'; }}
+                onPointerLeave={e => (e.currentTarget.style.background = 'none')}
               >
                 {/* Icon */}
                 <div style={{
@@ -422,8 +422,8 @@ export default function BudgetView({
                             borderBottom: '1px solid var(--color-border-subtle)',
                             transition: 'background var(--transition-fast)',
                           }}
-                          onMouseEnter={e => (e.currentTarget.style.background = 'var(--color-primary-bg)')}
-                          onMouseLeave={e => (e.currentTarget.style.background = '')}
+                          onPointerEnter={e => { if (e.pointerType === 'mouse') e.currentTarget.style.background = 'var(--color-primary-bg)'; }}
+                          onPointerLeave={e => (e.currentTarget.style.background = '')}
                         >
                           {/* Name */}
                           <td style={{ padding: '4px 12px 4px 28px' }}>
@@ -488,8 +488,8 @@ export default function BudgetView({
                               title="Eliminar linha"
                               className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded"
                               style={{ color: 'var(--color-text-tertiary)', background: 'none', border: 'none', cursor: 'pointer', transition: 'color var(--transition-base)' }}
-                              onMouseEnter={e => (e.currentTarget.style.color = 'var(--danger)')}
-                              onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
+                              onPointerEnter={e => { if (e.pointerType === 'mouse') e.currentTarget.style.color = 'var(--danger)'; }}
+                              onPointerLeave={e => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
                             >
                               <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -517,8 +517,8 @@ export default function BudgetView({
                         fontFamily: 'var(--font-family)',
                         transition: 'color var(--transition-base)',
                       }}
-                      onMouseEnter={e => (e.currentTarget.style.color = 'var(--color-primary-hover)')}
-                      onMouseLeave={e => (e.currentTarget.style.color = 'var(--color-primary)')}
+                      onPointerEnter={e => { if (e.pointerType === 'mouse') e.currentTarget.style.color = 'var(--color-primary-hover)'; }}
+                      onPointerLeave={e => (e.currentTarget.style.color = 'var(--color-primary)')}
                     >
                       <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
